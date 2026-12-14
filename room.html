@@ -8,11 +8,12 @@
     <link rel="icon" href="./favicon.svg"/>
     <script>window.__ETUDE_PAGES__ = true;</script>
     <link rel="stylesheet" href="./assets/index-Cx8FIHwm.css">
-  <script src="./study/navigation.js"></script>
-  <script src="./study/preferences.js"></script>
-<link rel="stylesheet" href="./study/room-night.css">
-<link rel="stylesheet" href="./study/preferences.css">
-  <link rel="stylesheet" href="./study/navigation.css">
+  <script src="./Upload-1/study/navigation.js"></script>
+  <script src="./Upload-1/study/preferences.js"></script>
+<link rel="stylesheet" href="./Upload-1/study/room-night.css">
+<link rel="stylesheet" href="./Upload-1/study/preferences.css">
+  <link rel="stylesheet" href="./Upload-1/study/navigation.css">
+<script type="importmap">{"imports": {"./assets/index-BSBdXifD.js": "./room-v13.js"}}</script>
 </head>
   <body class="room-shell">
     <header class="etude-bar"><div id="header"></div></header>
@@ -25,12 +26,12 @@
 }
 
 </style>
-<script src="./study/room-cards.js"></script>
-<script src="./study/bridge.js"></script>
+<script src="./Upload-1/study/room-cards.js"></script>
+<script src="./Upload-1/study/bridge.js"></script>
 <script>
   const entry=document.createElement('script');
-  if(location.protocol==='file:')entry.src='./assets/room-local.js';
-  else {entry.type='module';entry.src='./assets/index-BSBdXifD.js';}
+  if(location.protocol==='file:')entry.src='./room-v13-local.js';
+  else {entry.type='module';entry.src='./room-v13.js';}
   entry.onerror=()=>{document.querySelector('#root p').textContent='Could not open Study room. Check that you extracted the complete ZIP, including the assets folder.';};
   document.body.append(entry);
 </script>

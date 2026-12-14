@@ -23,7 +23,7 @@
           ? 'Étude could not load ' + firstMissing + '. Check the uploaded files and try again.'
           : 'Étude could not start. Reload this page or check that JavaScript is enabled.';
         const help = document.createElement('p');
-        help.textContent = 'For a full ZIP installation, keep the study and ai-backend folders next to index.html.';
+        help.textContent = 'Keep Upload-1, Upload-2, Upload-3 and ai-backend beside index.html in your EtudeV13 repository.';
         const retry = document.createElement('button');
         retry.textContent = 'Try again';
         retry.style.cssText = 'border:0;border-radius:9px;background:#2651cf;padding:12px 20px;color:white;font:inherit;cursor:pointer';
@@ -36,38 +36,15 @@
     if (['study','planner'].includes(route.get('app')) || (route.has('view') && !route.has('app')))
       location.replace('./room.html' + location.search + location.hash);
   </script>
-  <script src="./study/navigation.js"></script>
-  <script src="./study/preferences.js"></script>
-  <link rel="stylesheet" href="./study/study.css">
-  <link rel="stylesheet" href="./study/expanded.css">
-  <link rel="stylesheet" href="./study/preferences.css">
-  <link rel="stylesheet" href="./study/gallery.css">
-  <script defer src="./ai-backend/contract.js"></script>
-  <script defer src="./study/questions.js"></script>
-  <script defer src="./study/world.js"></script>
-  <script defer src="./study/countries.js"></script>
-  <script defer src="./study/geography.js"></script>
-  <script defer src="./study/expansion.js"></script>
-  <script defer src="./study/more.js"></script>
-  <script defer src="./study/field.js"></script>
-  <script defer src="./study/discover.js"></script>
-  <script defer src="./study/catalog.js"></script>
-  <script defer src="./study/directory.js"></script>
-  <script defer src="./study/gallery.js"></script>
-  <script defer src="./study/audio.js"></script>
-  <script defer src="./study/download.js"></script>
-  <script defer src="./study/difficulty.js"></script>
-  <script defer src="./study/levels.js"></script>
-  <script defer src="./study/challenge.js"></script>
-  <script defer src="./study/review.js"></script>
-  <script defer src="./study/card-art.js"></script>
-  <script defer src="./study/coach.js"></script>
-  <script defer src="./study/studio.js"></script>
-  <script defer src="./study/pack.js"></script>
-  <script defer src="./study/app.js"></script>
-  <link rel="stylesheet" href="./study/navigation.css">
-  <link rel="stylesheet" href="./study/challenge.css">
-  <link rel="stylesheet" href="./study/studio.css">
+  <script src="./Upload-1/study/navigation.js"></script>
+  <script src="./Upload-1/study/preferences.js"></script>
+  <link rel="stylesheet" href="./Upload-1/study/study.css">
+  <link rel="stylesheet" href="./Upload-1/study/expanded.css">
+  <link rel="stylesheet" href="./Upload-1/study/preferences.css">
+  <link rel="stylesheet" href="./Upload-1/study/gallery.css">
+  <link rel="stylesheet" href="./Upload-1/study/navigation.css">
+  <link rel="stylesheet" href="./Upload-1/study/challenge.css">
+  <link rel="stylesheet" href="./Upload-1/study/studio.css">
 </head>
 <body>
   <header class="etude-bar"><div id="header"></div></header>
@@ -75,5 +52,1448 @@
   <dialog id="dialog"></dialog>
   <div role="status" id="notice" hidden></div>
   <noscript>Enable JavaScript to use Étude.</noscript>
+<script src="./ai-backend/contract.js"></script>
+<script src="./Upload-1/study/questions.js"></script>
+<script src="./Upload-1/study/world.js"></script>
+<script src="./Upload-1/study/countries.js"></script>
+<script>
+// Each geography question has its own permanent country-based progress key.
+(() => {
+  const records=window.ETUDE_COUNTRIES;
+  const topics=['Africa','Asia','Europe','North America','South America','Oceania'];
+  const exceptions={
+    af:['What is the capital of Afghanistan?','Kabul is in eastern Afghanistan. The illustration shows the tricolour used by the former republic.'],
+    kp:['Which capital city stands on the Taedong River in North Korea?','Pyongyang is the country’s political centre. The river flows west from the city toward the Yellow Sea.'],
+    bo:['Which city is Bolivia’s constitutional capital?','The national government and legislature sit in La Paz. Sucre remains the constitutional capital.'],
+    za:['Which city is South Africa’s executive capital?','Parliament sits in Cape Town. Pretoria hosts the executive, and Bloemfontein is home to the Supreme Court of Appeal.'],
+    sz:['Which city is the administrative capital of Eswatini?','Lobamba is the royal and legislative capital. The main administrative offices are in Mbabane.'],
+    nr:['Nauru has no official capital. Which district houses its parliament?','Yaren District is the seat of government on the south coast of the island.'],
+    il:['In which city does Israel’s parliament, the Knesset, meet?','Israel designates Jerusalem as its capital. The city’s international status remains disputed.'],
+    ps:['Which West Bank city serves as the administrative centre of the Palestinian Authority?','Ramallah hosts the administration. Palestinians claim East Jerusalem as their capital.'],
+    ch:['Which city serves as Switzerland’s federal city and seat of government?','Switzerland calls Bern its federal city. Parliament meets in the Federal Palace.'],
+    nl:['Which city is the constitutional capital of the Netherlands?','Amsterdam is the capital. The government and parliament sit in The Hague.'],
+    lk:['Which city is Sri Lanka’s legislative capital and home of its parliament?','Sri Jayawardenepura Kotte is near Colombo, the country’s major commercial centre.'],
+    id:['Which city on Java was still Indonesia’s capital at the start of 2026?','Indonesia has been developing Nusantara on Borneo as a new capital. Jakarta is on Java.'],
+    gq:['Which city did Equatorial Guinea designate as its capital in January 2026?','The new capital is on the mainland. Malabo, the previous capital, is on Bioko Island.'],
+    ye:['What is the constitutional capital of Yemen?','Sana’a is the constitutional capital. Aden has served as a temporary seat of the internationally recognized government.'],
+    my:['Which city is Malaysia’s national capital, home to the Petronas Twin Towers?','Kuala Lumpur is the national capital. Much of the federal administration operates in Putrajaya.'],
+    bj:['Which city is the official capital of Benin?','Porto-Novo is the official capital, while Cotonou houses much of the national government.'],
+    ci:['Which city became the political capital of Côte d’Ivoire in 1983?','Yamoussoukro replaced Abidjan, which remains the economic centre.'],
+    bi:['What is the political capital of Burundi?','Gitega became the political capital in 2019. Bujumbura remains the economic capital.'],
+    tz:['Which city replaced Dar es Salaam as the capital of Tanzania?','Dodoma is in the interior. Dar es Salaam is a port on the Indian Ocean.'],
+    au:['Which planned city serves as Australia’s national capital?','Canberra was built between two larger rivals, Sydney and Melbourne.'],
+    sd:['What is the official capital of Sudan, at the meeting of the Blue and White Nile?','Khartoum is the official capital, even as conflict has displaced government functions.']
+  };
+  // Where the name would disclose the answer, ask about the location or a landmark.
+  // These clues also keep constitutional capitals and seats of government distinct.
+  const prompts={
+    ad:'Which small country has its capital in the Pyrenees between Spain and France?',
+    dj:'Which country has a namesake capital on the Gulf of Tadjoura in the Horn of Africa?',
+    gt:'In which country did the capital move from Antigua to the Valley of the Ermita after the earthquakes of 1773?',
+    gw:'Which Portuguese-speaking mainland country in West Africa has its capital on the Geba estuary?',
+    kw:'The three towers on the waterfront of this Gulf capital share their name with which country bordering Iraq and Saudi Arabia?',
+    lu:'Which grand duchy has a namesake capital whose old quarters and fortifications are a UNESCO World Heritage site?',
+    mc:'In which Mediterranean principality would you visit the Prince’s Palace on the Rock above Port Hercule?',
+    mx:'In which country does the national capital occupy the site of the Aztec capital Tenochtitlan?',
+    pa:'In which Central American country does the capital sit near the Pacific entrance to a major interoceanic canal?',
+    sg:'Which island city-state just south of the Malay Peninsula has a capital that shares its name?',
+    sm:'Which republic surrounded by Italy has a capital on Mount Titano?',
+    st:'Which two-island nation in the Gulf of Guinea has a capital named after its larger island?',
+    tn:'Which North African country has a capital whose suburbs include the ancient city of Carthage?',
+    va:'Which independent city-state has St. Peter’s Basilica at the heart of its capital?',
+    bo:'Which country has its constitutional capital in Sucre and its seat of government in La Paz?',
+    za:'Which country has its executive in Pretoria and its national parliament in Cape Town?',
+    sz:'Which kingdom divides capital functions between Mbabane and Lobamba?',
+    nr:'Which Pacific island nation has its parliament in Yaren District and no official capital?',
+    il:'Which country’s legislature meets in Jerusalem and is called the Knesset?',
+    ps:'Ramallah is the administrative centre of the authority that governs parts of the West Bank. Which state claims East Jerusalem as its capital?',
+    ch:'Which country uses the title “federal city” for Bern, the seat of its government?',
+    nl:'Which country has Amsterdam as its capital and The Hague as its seat of government?',
+    lk:'In which country does the national parliament sit in Sri Jayawardenepura Kotte, near Colombo?',
+    id:'At the start of 2026, Jakarta was the capital of which country developing Nusantara?',
+    gq:'Which country designated Ciudad de la Paz as its capital in January 2026?',
+    ye:'Sana’a is the constitutional capital of which country on the Arabian Peninsula?',
+    my:'Which country has Kuala Lumpur as its capital and many federal offices in Putrajaya?',
+    bj:'Which West African country has its official capital at Porto-Novo and many government offices in Cotonou?',
+    ci:'Which country moved its political capital from Abidjan to Yamoussoukro?',
+    bi:'Which country moved its political capital from Bujumbura to Gitega?',
+    tz:'Which country moved its capital inland from Dar es Salaam to Dodoma?',
+    sd:'Khartoum, at the confluence of the Blue and White Nile, is the official capital of which country?'
+  };
+  const withArticle=new Set('ae cd cf cg do fm gb km mh mv nl ph sb sc us'.split(' '));
+  const confusing=[['mc','id'],['td','ro'],['lu','nl'],['ie','ci'],['gn','ml'],['pl','id'],['pl','mc'],['ni','sv'],['nz','au']];
+  // On higher levels, include plausible alternatives. Keep all four answers
+  // on the same continent and retain the exclusions for nearly identical flags.
+  const byCode=new Map(records.map(r=>[r[0],r]));
+  function motifs(description){
+    return new Set(description.toLowerCase().match(/\b(?:red|blue|white|green|black|orange|yellow|gold|horizontal|vertical|cross|star|stars|crescent|sun|diagonal|triangle|shield|eagle|coat of arms)\b/g)||[]);
+  }
+  const patterns=new Map(records.map(([code,,,,desc])=>[code,motifs(desc)]));
+  window.etudeGeographyOptions=(q,level)=>{
+    if(!q.place||level<2)return q.options;
+    const [code,,,region]=byCode.get(q.place);
+    const flags=!!q.flag||q.id.startsWith('pickflag-');
+    const field=q.id.startsWith('capital-')?2:q.id.startsWith('pickflag-')?4:1;
+    const candidates=records.filter(r=>r[0]!==code&&r[3]===region&&
+      !(flags&&confusing.some(pair=>pair.includes(code)&&pair.includes(r[0]))));
+    function similarity(r){
+      if(flags){
+        const a=patterns.get(code),b=patterns.get(r[0]);
+        return [...a].filter(token=>b.has(token)).length/Math.max(1,a.size+b.size);
+      }
+      const a=q.answer.toLowerCase(),b=r[field].toLowerCase();
+      return (a[0]===b[0]?3:0)+(a.slice(-2)===b.slice(-2)?2:0)+1/(1+Math.abs(a.length-b.length));
+    }
+    const ranked=shuffle(candidates).map(r=>({value:r[field],weight:similarity(r)}))
+      .sort((a,b)=>b.weight-a.weight);
+    const close=level<4?1:level<5?2:3;
+    return [q.answer,...ranked.slice(0,close).map(r=>r.value),
+      ...shuffle(ranked.slice(close)).slice(0,3-close).map(r=>r.value)];
+  };
+  const bank={flags:[],capitals:[]};
+  for(const [code,country,capital,region,description] of records){
+    const special=exceptions[code];
+    const label=(withArticle.has(code)?'the ':'')+country;
+    const explanation=special?.[1]||label[0].toUpperCase()+label.slice(1)+' is in '+region+'. Its capital is '+capital+'.';
+    const tag=topics.indexOf(region);
+    const nearby=records.filter(r=>r[3]===region&&r[0]!==code);
+    // Avoid near-identical flag pairs. Choices still come from the same continent.
+    const choices=nearby.filter(r=>!confusing.some(pair=>pair.includes(code)&&pair.includes(r[0])));
+    function variants(group,field){
+      const sorted=group.map(row=>row[field]);
+      let seed=code.charCodeAt(0)*197+code.charCodeAt(1)+field;
+      for(let i=sorted.length-1;i>0;i--){
+        seed=(seed*16807)%2147483647;
+        const j=seed%(i+1);
+        [sorted[i],sorted[j]]=[sorted[j],sorted[i]];
+      }
+      return sorted.slice(0,3);
+    }
+    const flagQuestion=code==='af'?'Which country used this tricolour before the 2021 change of government?':'Which country does this flag represent?';
+    bank.flags.push(['flag-'+code,tag,flagQuestion+' '+description+'.',country,...variants(choices,1),description+'. '+explanation,code,flagQuestion,description]);
+    bank.capitals.push(['capital-'+code,tag,special?.[0]||'What is the capital of '+label+'?',capital,...variants(nearby,2),special?.[1]||capital+' is the capital of '+label+' in '+region+'. The flag features '+description[0].toLowerCase()+description.slice(1)+'.',null,null,null,code]);
+    const pick=code==='af'?'Which tricolour did Afghanistan use before its 2021 change of government?':'Which flag represents '+label+'?';
+    bank.flags.push(['pickflag-'+code,tag,pick,description,...variants(choices,4),explanation,null,null,description,code]);
+    const clue=prompts[code]||capital+' is the capital of which country?';
+    bank.capitals.push(['findcountry-'+code,tag,clue,country,...variants(nearby,1),explanation,null,null,description,code]);
+  }
+  Object.assign(window.STUDY_BANK,bank);
+  window.CONTINENTS=topics;
+  window.STUDY_READING.flags=[['United Nations · Member states','https://www.un.org/en/about-us/member-states'],['Flag illustrations and credits','./Upload-1/study/flags/CREDITS.txt']];
+  window.STUDY_READING.capitals=[['World capitals · Countries and seats of government','https://worldcapitals.com/capitals/'],['Equatorial Guinea · 2026 capital decree (Spanish)','https://www.guineaecuatorialpress.com/noticias/decreto_ley_por_el_que_se_declara_la_ciudad_de_la_paz_djibloho_capital_de_la_republica_de_guinea_ecuatorial'],['Sri Lanka · National profile','https://www.mfa.gov.lk/national-profile-and-geography'],['UNESCO · World Heritage sites','https://whc.unesco.org/en/list/'],['Geography data and credits','./Upload-1/study/flags/CREDITS.txt']];
+})();
+
+</script>
+<script src="./Upload-1/study/expansion.js"></script>
+<script src="./Upload-1/study/more.js"></script>
+<script src="./Upload-1/study/field.js"></script>
+<script src="./Upload-1/study/discover.js"></script>
+<script src="./Upload-1/study/catalog.js"></script>
+<script src="./Upload-1/study/directory.js"></script>
+<script src="./Upload-1/study/gallery.js"></script>
+<script src="./Upload-1/study/audio.js"></script>
+<script>
+// The hosted release is a complete ZIP. Use short, verified transfers, then
+// expose a normal Save link so no auto-download permission is required.
+const archiveName='EtudeV13-Pages.zip';
+const archiveFolder='';
+async function websiteBlob(report){
+  const get=async path=>{
+    const r=await fetch(path,{cache:'no-cache',signal:AbortSignal.timeout(60000)});
+    if(!r.ok||r.headers.get('content-type')?.includes('text/html')&&!path.endsWith('.html'))throw Error('Could not retrieve '+path);
+    return r;
+  };
+  try{
+    if(!archiveFolder)throw Error("Use the file manifest");
+    const metadata=await (await get(archiveFolder+'index.json')).json();
+    if(metadata.name!==archiveName||!Array.isArray(metadata.parts)||metadata.parts.length<1)throw Error('Different release');
+    const parts=[];
+    let amount=0;
+    for(const [index,part] of metadata.parts.entries()){
+      if(!/^site-[a-f0-9]+\.bin$/.test(part.path))throw Error('Unexpected file');
+      for(let attempt=0;attempt<2;attempt++){
+        try{
+          const bytes=await (await get(archiveFolder+part.path)).arrayBuffer();
+          if(bytes.byteLength!==part.length)throw Error('Incomplete transfer');
+          if(globalThis.crypto?.subtle){
+            const sum=await crypto.subtle.digest('SHA-256',bytes);
+            const hex=Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');
+            if(hex!==part.sha256)throw Error('Transfer checksum failed');
+          }
+          parts.push(bytes);amount+=bytes.byteLength;
+          report('Preparing ZIP · '+Math.round(amount*100/metadata.length)+'%',amount/metadata.length);
+          break;
+        }catch(err){if(attempt)throw err;}
+      }
+    }
+    if(amount!==metadata.length)throw Error('Missing data');
+    return new Blob(parts,{type:'application/zip'});
+  }catch{
+    // A copy published by the user may not include the optional release cache.
+    report('Building a fresh ZIP from the website…',0);
+    const manifest=[".nojekyll","AI_SETUP.md","QUESTION_COUNTS.md","README.md","Upload-1/study/DMSans_400Regular.ttf","Upload-1/study/DMSans_700Bold.ttf","Upload-1/study/Lora_700Bold.ttf","Upload-1/study/app.js","Upload-1/study/atlas.png","Upload-1/study/audio.js","Upload-1/study/bridge.js","Upload-1/study/canada.pdf","Upload-1/study/card-art.js","Upload-1/study/catalog.js","Upload-1/study/challenge.css","Upload-1/study/challenge.js","Upload-1/study/coach.js","Upload-1/study/countries.js","Upload-1/study/difficulty.js","Upload-1/study/directory.js","Upload-1/study/discover.js","Upload-1/study/dm-sans-OFL.txt","Upload-1/study/download.js","Upload-1/study/expanded.css","Upload-1/study/expansion.js","Upload-1/study/field.js","Upload-1/study/files.json","Upload-1/study/flags/CREDITS.txt","Upload-1/study/flags/ODbL.txt","Upload-1/study/gallery.css","Upload-1/study/gallery.js","Upload-1/study/geography.js","Upload-1/study/levels.js","Upload-1/study/lora-OFL.txt","Upload-1/study/more.js","Upload-1/study/navigation.css","Upload-1/study/navigation.js","Upload-1/study/pack.js","Upload-1/study/preferences.css","Upload-1/study/preferences.js","Upload-1/study/questions-1.webp","Upload-1/study/questions-2.webp","Upload-1/study/questions-3.webp","Upload-1/study/questions-4.webp","Upload-1/study/questions-5.webp","Upload-1/study/questions-6.webp","Upload-1/study/questions.js","Upload-1/study/review.js","Upload-1/study/room-cards.js","Upload-1/study/room-night.css","Upload-1/study/studio.css","Upload-1/study/studio.js","Upload-1/study/study.css","Upload-1/study/subjects-1.webp","Upload-1/study/subjects-10.webp","Upload-1/study/subjects-11.webp","Upload-1/study/subjects-12.webp","Upload-1/study/subjects-13.webp","Upload-1/study/subjects-14.webp","Upload-1/study/subjects-15.webp","Upload-1/study/subjects-16.webp","Upload-1/study/subjects-17.webp","Upload-1/study/subjects-18.webp","Upload-1/study/subjects-2.webp","Upload-1/study/subjects-3.webp","Upload-1/study/subjects-4.webp","Upload-1/study/subjects-5.webp","Upload-1/study/subjects-6.webp","Upload-1/study/subjects-7.webp","Upload-1/study/subjects-8.webp","Upload-1/study/subjects-9.webp","Upload-1/study/world-1.webp","Upload-1/study/world-2.webp","Upload-1/study/world-3.webp","Upload-1/study/world-4.webp","Upload-1/study/world-5.webp","Upload-1/study/world-6.webp","Upload-1/study/world-7.webp","Upload-1/study/world.js","Upload-2/study/flags/ad.svg","Upload-2/study/flags/ae.svg","Upload-2/study/flags/af.svg","Upload-2/study/flags/ag.svg","Upload-2/study/flags/al.svg","Upload-2/study/flags/am.svg","Upload-2/study/flags/ao.svg","Upload-2/study/flags/ar.svg","Upload-2/study/flags/at.svg","Upload-2/study/flags/au.svg","Upload-2/study/flags/az.svg","Upload-2/study/flags/ba.svg","Upload-2/study/flags/bb.svg","Upload-2/study/flags/bd.svg","Upload-2/study/flags/be.svg","Upload-2/study/flags/bf.svg","Upload-2/study/flags/bg.svg","Upload-2/study/flags/bh.svg","Upload-2/study/flags/bi.svg","Upload-2/study/flags/bj.svg","Upload-2/study/flags/bn.svg","Upload-2/study/flags/bo.svg","Upload-2/study/flags/br.svg","Upload-2/study/flags/bs.svg","Upload-2/study/flags/bt.svg","Upload-2/study/flags/bw.svg","Upload-2/study/flags/by.svg","Upload-2/study/flags/bz.svg","Upload-2/study/flags/ca.svg","Upload-2/study/flags/cd.svg","Upload-2/study/flags/cf.svg","Upload-2/study/flags/cg.svg","Upload-2/study/flags/ch.svg","Upload-2/study/flags/ci.svg","Upload-2/study/flags/cl.svg","Upload-2/study/flags/cm.svg","Upload-2/study/flags/cn.svg","Upload-2/study/flags/co.svg","Upload-2/study/flags/cr.svg","Upload-2/study/flags/cu.svg","Upload-2/study/flags/cv.svg","Upload-2/study/flags/cy.svg","Upload-2/study/flags/cz.svg","Upload-2/study/flags/de.svg","Upload-2/study/flags/dj.svg","Upload-2/study/flags/dk.svg","Upload-2/study/flags/dm.svg","Upload-2/study/flags/do.svg","Upload-2/study/flags/dz.svg","Upload-2/study/flags/ec.svg","Upload-2/study/flags/ee.svg","Upload-2/study/flags/eg.svg","Upload-2/study/flags/er.svg","Upload-2/study/flags/es.svg","Upload-2/study/flags/et.svg","Upload-2/study/flags/fi.svg","Upload-2/study/flags/fj.svg","Upload-2/study/flags/fm.svg","Upload-2/study/flags/fr.svg","Upload-2/study/flags/ga.svg","Upload-2/study/flags/gb.svg","Upload-2/study/flags/gd.svg","Upload-2/study/flags/ge.svg","Upload-2/study/flags/gh.svg","Upload-2/study/flags/gm.svg","Upload-2/study/flags/gn.svg","Upload-2/study/flags/gq.svg","Upload-2/study/flags/gr.svg","Upload-2/study/flags/gt.svg","Upload-2/study/flags/gw.svg","Upload-2/study/flags/gy.svg","Upload-2/study/flags/hn.svg","Upload-2/study/flags/hr.svg","Upload-2/study/flags/ht.svg","Upload-2/study/flags/hu.svg","Upload-2/study/flags/id.svg","Upload-2/study/flags/ie.svg","Upload-2/study/flags/il.svg","Upload-2/study/flags/in.svg","Upload-2/study/flags/iq.svg","Upload-2/study/flags/ir.svg","Upload-2/study/flags/is.svg","Upload-2/study/flags/it.svg","Upload-2/study/flags/jm.svg","Upload-2/study/flags/jo.svg","Upload-2/study/flags/jp.svg","Upload-2/study/flags/ke.svg","Upload-2/study/flags/kg.svg","Upload-2/study/flags/kh.svg","Upload-2/study/flags/ki.svg","Upload-2/study/flags/km.svg","Upload-2/study/flags/kn.svg","Upload-2/study/flags/kp.svg","Upload-2/study/flags/kr.svg","Upload-2/study/flags/kw.svg","Upload-2/study/flags/kz.svg","Upload-3/study/flags/la.svg","Upload-3/study/flags/lb.svg","Upload-3/study/flags/lc.svg","Upload-3/study/flags/li.svg","Upload-3/study/flags/lk.svg","Upload-3/study/flags/lr.svg","Upload-3/study/flags/ls.svg","Upload-3/study/flags/lt.svg","Upload-3/study/flags/lu.svg","Upload-3/study/flags/lv.svg","Upload-3/study/flags/ly.svg","Upload-3/study/flags/ma.svg","Upload-3/study/flags/mc.svg","Upload-3/study/flags/md.svg","Upload-3/study/flags/me.svg","Upload-3/study/flags/mg.svg","Upload-3/study/flags/mh.svg","Upload-3/study/flags/mk.svg","Upload-3/study/flags/ml.svg","Upload-3/study/flags/mm.svg","Upload-3/study/flags/mn.svg","Upload-3/study/flags/mr.svg","Upload-3/study/flags/mt.svg","Upload-3/study/flags/mu.svg","Upload-3/study/flags/mv.svg","Upload-3/study/flags/mw.svg","Upload-3/study/flags/mx.svg","Upload-3/study/flags/my.svg","Upload-3/study/flags/mz.svg","Upload-3/study/flags/na.svg","Upload-3/study/flags/ne.svg","Upload-3/study/flags/ng.svg","Upload-3/study/flags/ni.svg","Upload-3/study/flags/nl.svg","Upload-3/study/flags/no.svg","Upload-3/study/flags/np.svg","Upload-3/study/flags/nr.svg","Upload-3/study/flags/nz.svg","Upload-3/study/flags/om.svg","Upload-3/study/flags/pa.svg","Upload-3/study/flags/pe.svg","Upload-3/study/flags/pg.svg","Upload-3/study/flags/ph.svg","Upload-3/study/flags/pk.svg","Upload-3/study/flags/pl.svg","Upload-3/study/flags/ps.svg","Upload-3/study/flags/pt.svg","Upload-3/study/flags/pw.svg","Upload-3/study/flags/py.svg","Upload-3/study/flags/qa.svg","Upload-3/study/flags/ro.svg","Upload-3/study/flags/rs.svg","Upload-3/study/flags/ru.svg","Upload-3/study/flags/rw.svg","Upload-3/study/flags/sa.svg","Upload-3/study/flags/sb.svg","Upload-3/study/flags/sc.svg","Upload-3/study/flags/sd.svg","Upload-3/study/flags/se.svg","Upload-3/study/flags/sg.svg","Upload-3/study/flags/si.svg","Upload-3/study/flags/sk.svg","Upload-3/study/flags/sl.svg","Upload-3/study/flags/sm.svg","Upload-3/study/flags/sn.svg","Upload-3/study/flags/so.svg","Upload-3/study/flags/sr.svg","Upload-3/study/flags/ss.svg","Upload-3/study/flags/st.svg","Upload-3/study/flags/sv.svg","Upload-3/study/flags/sy.svg","Upload-3/study/flags/sz.svg","Upload-3/study/flags/td.svg","Upload-3/study/flags/tg.svg","Upload-3/study/flags/th.svg","Upload-3/study/flags/tj.svg","Upload-3/study/flags/tl.svg","Upload-3/study/flags/tm.svg","Upload-3/study/flags/tn.svg","Upload-3/study/flags/to.svg","Upload-3/study/flags/tr.svg","Upload-3/study/flags/tt.svg","Upload-3/study/flags/tv.svg","Upload-3/study/flags/tz.svg","Upload-3/study/flags/ua.svg","Upload-3/study/flags/ug.svg","Upload-3/study/flags/us.svg","Upload-3/study/flags/uy.svg","Upload-3/study/flags/uz.svg","Upload-3/study/flags/va.svg","Upload-3/study/flags/vc.svg","Upload-3/study/flags/ve.svg","Upload-3/study/flags/vn.svg","Upload-3/study/flags/vu.svg","Upload-3/study/flags/ws.svg","Upload-3/study/flags/ye.svg","Upload-3/study/flags/za.svg","Upload-3/study/flags/zm.svg","Upload-3/study/flags/zw.svg","ai-backend/contract.js","ai-backend/worker.js","ai-backend/wrangler.jsonc","ai-config.json","assets/index-BSBdXifD.js","assets/index-Cx8FIHwm.css","assets/pages-storage-B4GcCBb-.js","assets/pdf-Dpg6WJzL.js","assets/pdf-import-qyZllMnj.js","assets/room-local.js","assets/src-GQ84cXgG.js","download.html","favicon.svg","index.html","planner.html","planner/index.html","room-v13-local.js","room-v13.js","room.html","science/audio/equipment.wav","science/audio/method.wav","science/audio/microscope.wav","science/audio/recap.wav","science/audio/safety.wav","science/audio/tools.wav","science/balance.png","science/becher.png","science/cisaille.png","science/colle.png","science/crochet.png","science/cylindre.png","science/dynamo.png","science/erlen.png","science/introduction.pdf","science/microscope.png","science/pincec.png","science/pinces.png","science/scie.png","science/simdut.pdf","science/study-pack.pdf","science/study-preview.png","science/symbol0.png","science/symbol1.png","science/symbol2.png","science/symbol3.png","science/symbol4.png","science/symbol5.png","science/symbol6.png","science/symbol7.png","science/thermo.png","vendor/mespeak/License.txt","vendor/mespeak/mespeak-core.js","vendor/mespeak/mespeak.js","vendor/mespeak/source.zip","vendor/mespeak/voices/de.json","vendor/mespeak/voices/en/en-us.json","vendor/mespeak/voices/es.json","vendor/mespeak/voices/fr.json","vendor/mespeak/voices/it.json","vendor/mespeak/voices/pt.json","vendor/ocr/CORE-LICENSE","vendor/ocr/LICENSE.md","vendor/ocr/lang/eng.traineddata.gz","vendor/ocr/lang/fra.traineddata.gz","vendor/ocr/tesseract-core-lstm.wasm","vendor/ocr/tesseract-core-lstm.wasm.js","vendor/ocr/tesseract-core-relaxedsimd-lstm.wasm","vendor/ocr/tesseract-core-relaxedsimd-lstm.wasm.js","vendor/ocr/tesseract-core-simd-lstm.wasm","vendor/ocr/tesseract-core-simd-lstm.wasm.js","vendor/ocr/worker.min.js","vendor/pdfjs/CMAP-LICENSE","vendor/pdfjs/LICENSE","vendor/pdfjs/cmaps.json","vendor/pdfjs/pdf.worker.min.mjs","vendor/pdfjs/standard_fonts/FoxitDingbats.pfb","vendor/pdfjs/standard_fonts/FoxitFixed.pfb","vendor/pdfjs/standard_fonts/FoxitFixedBold.pfb","vendor/pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb","vendor/pdfjs/standard_fonts/FoxitFixedItalic.pfb","vendor/pdfjs/standard_fonts/FoxitSerif.pfb","vendor/pdfjs/standard_fonts/FoxitSerifBold.pfb","vendor/pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb","vendor/pdfjs/standard_fonts/FoxitSerifItalic.pfb","vendor/pdfjs/standard_fonts/FoxitSymbol.pfb","vendor/pdfjs/standard_fonts/LICENSE_FOXIT","vendor/pdfjs/standard_fonts/LICENSE_LIBERATION","vendor/pdfjs/standard_fonts/LiberationSans-Bold.ttf","vendor/pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf","vendor/pdfjs/standard_fonts/LiberationSans-Italic.ttf","vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf","vendor/pdfjs/wasm/LICENSE_JBIG2","vendor/pdfjs/wasm/LICENSE_OPENJPEG","vendor/pdfjs/wasm/LICENSE_PDFJS_JBIG2","vendor/pdfjs/wasm/LICENSE_PDFJS_OPENJPEG","vendor/pdfjs/wasm/LICENSE_PDFJS_QCMS","vendor/pdfjs/wasm/LICENSE_QCMS","vendor/pdfjs/wasm/jbig2.wasm","vendor/pdfjs/wasm/openjpeg.wasm","vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js","vendor/pdfjs/wasm/qcms_bg.wasm"];
+    const entries=[];
+    for(let i=0;i<manifest.length;i+=6){
+      report('Collecting files · '+i+' / '+manifest.length,i/manifest.length);
+      const batch=await Promise.all(manifest.slice(i,i+6).map(async name=>{
+        if(name==='.nojekyll')return [name,new Uint8Array()];
+        let last;
+        for(let tries=0;tries<3;tries++){
+          try{return [name,new Uint8Array(await (await get('./'+name)).arrayBuffer())];}
+          catch(err){last=err;}
+        }
+        throw last;
+      }));
+      entries.push(...batch);
+    }
+    return makeZip(entries);
+  }
+}
+async function downloadProject(page=false){
+  const label=document.getElementById('download-status');
+  const trigger=document.querySelector('[data-do="download"]');
+  const progress=document.getElementById('release-progress');
+  const links=document.getElementById('save-link')||label;
+  const report=(message,amount)=>{
+    label.textContent=message;
+    if(progress){progress.hidden=false;progress.value=amount;}
+  };
+  trigger.disabled=true;
+  report('Preparing your website ZIP…',0);
+  try{
+    if(location.protocol==='file:')throw Error('This folder already contains the website. Open the online version to download a new copy.');
+    const blob=await websiteBlob(report);
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);
+    link.download=archiveName;
+    link.className=page?'btn solid ready':'simple';
+    link.textContent='Save ZIP · '+(blob.size/1000000).toFixed(1)+' MB';
+    label.textContent='Your ZIP is ready.';
+    links.replaceChildren(link);
+    trigger.hidden=page;
+    if(!page){
+      link.click();
+      setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove();},600000);
+    }
+  }catch(error){
+    label.textContent=location.protocol==='file:'?error.message:'The download was interrupted. Check your connection and try again.';
+    trigger.textContent='Try again';
+    trigger.hidden=location.protocol==='file:';
+  }finally{
+    if(progress)progress.hidden=true;
+    trigger.disabled=false;
+  }
+}
+function makeZip(entries){
+  const table=Uint32Array.from({length:256},(_,i)=>{
+    for(let j=0;j<8;j++)i=i&1?0xedb88320^(i>>>1):i>>>1;
+    return i;
+  });
+  const records=[],directory=[];
+  let offset=0,size=0;
+  const encoder=new TextEncoder();
+  for(const [path,bytes] of entries){
+    let crc=0xffffffff;
+    for(const byte of bytes)crc=table[(crc^byte)&255]^(crc>>>8);
+    const name=encoder.encode(path);
+    const header=new DataView(new ArrayBuffer(30));
+    header.setUint32(0,0x04034b50,true);
+    header.setUint16(4,20,true);
+    header.setUint16(6,0x800,true);
+    header.setUint16(12,0x21,true);
+    header.setUint32(14,~crc,true);
+    header.setUint32(18,bytes.length,true);
+    header.setUint32(22,bytes.length,true);
+    header.setUint16(26,name.length,true);
+    records.push(header.buffer,name,bytes);
+    const entry=new DataView(new ArrayBuffer(46));
+    entry.setUint32(0,0x02014b50,true);
+    entry.setUint16(4,20,true);
+    new Uint8Array(entry.buffer).set(new Uint8Array(header.buffer,4),6);
+    entry.setUint32(42,offset,true);
+    directory.push(entry.buffer,name);
+    size+=46+name.length;
+    offset+=30+name.length+bytes.length;
+  }
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);
+  end.setUint16(8,entries.length,true);
+  end.setUint16(10,entries.length,true);
+  end.setUint32(12,size,true);
+  end.setUint32(16,offset,true);
+  return new Blob([...records,...directory,end.buffer],{type:'application/zip'});
+}
+
+</script>
+<script src="./Upload-1/study/difficulty.js"></script>
+<script src="./Upload-1/study/levels.js"></script>
+<script src="./Upload-1/study/challenge.js"></script>
+<script src="./Upload-1/study/review.js"></script>
+<script>
+// Match prompt cues first. On the back, add answer and explanation cues.
+// The source topic remains available in mixed sessions.
+const cardPicture=(()=>{
+  const scenes=[
+    'bluenose|schooner|fishing boats','lunenburg|nova scotia port','coin|coins|nickel|dime|centennial coins|loonie|toonie|quarter dollar','maple leaf|maple leaves|maple tree',
+    'peggys cove|lighthouse|halifax harbour','transcontinental|canadian pacific|railroad|railway|steam engine|locomotive|rail line','bison|buffalo jump|wood buffalo','parliament hill|parliament buildings|parliament of canada|peace tower|ottawa',
+    'canoe|algonquin|lake louise|canadian shield|muskoka|great lakes|huron|lake superior|georgian bay','poutine|cheese curds','maple syrup|sugar bush','polar bear|nunavut|hudson bay|churchill manitoba',
+    'quebec city|chateau frontenac|old quebec','niagara|horseshoe falls','curling|bonspiel','beaver|beavers|fur trade',
+    'solar system|inner planets|outer planets|sun|sunlight|solar wind|solar flare|solar eclipse','lunar|moon|luna|apollo|crater|moonlight','mars|martian|phobos|deimos|olympus mons','jupiter|jovian|great red spot|europa|ganymede|callisto',
+    'saturn|enceladus|titan|rhea','spiral|galaxy|galaxies|milky way|andromeda|galactic','asteroid|asteroids|meteorite|meteorites|meteors|dwarf planet|ceres|kuiper belt','rockets|rocket|space station|capsule|spacecraft|astronaut|astronauts|spaceflight|orbiting earth|launch',
+    'comet|comets|meteor shower|meteor','nebula|supernova|supernovae|nebulae|stars|star formation|pulsar','quasar|black hole|event horizon|black holes|singularity','venus|hottest planet|mercury is closer',
+    'microscope|microscopic|bacteria|organisms|mitosis|cells|dna|gene|genes|genetics|pathogen','atoms|atom|atomic|proton|protons|neutron|electron|electrons|nucleus|nuclear|quantum|isotopes|photon','heart|blood|artery|valve|circulation of blood|aorta','programming|computing|memory chip|circuits|computer|microprocessor|processor|semiconductor|software|computer science|algorithm|artificial intelligence',
+    'supercontinent|pangaea|first dinosaurs|footprints|fossil tracks|trace fossil','velociraptor|raptor|feathered|deinonychus','stegosaurus|stegosaurs|plates along','pterosaurs|pterosaur|pteranodon|quetzalcoatlus',
+    'chicxulub|asteroid impact|impact crater|end cretaceous','woolly rhinoceros|rhino|rhinoceros','smilodon|saber toothed|sabre toothed|sabre tooth','eggs|monotreme|monotremes|platypus|nesting|echidna',
+    'snake|snakes|boa|viper|python|cobra','owl|owls|snowy owl','fox|foxes|arctic fox','whales|whale|humpback|cetaceans|whaling',
+    'lion|lions|lioness|serengeti','salmon|trout|freshwater fish|spawning','frog|frogs|toad|amphibians|amphibian','butterfly|butterflies|pollinators|insects|moths|caterpillar',
+    'qin|terracotta|first emperor|warring states','forbidden city|ming|qing|beijing|imperial palace','great wall|wall of china','porcelain|calligraphy|paper|printing|chinese characters|mandarin|movable type',
+    'cahokia|earthwork|mississippian','new york harbor|liberty island|ellis island|statue of liberty|new york city','roman bridge|rubicon|caesar cross|roman aqueduct','rome|roman|roman empire|ancient romans|romans|romulus',
+    'alhambra|granada|moorish|al andalus','portuguese|lisbon|vasco da gama|pedro alvares|sailing ship|maritime trade','korean kingdom|gyeongju|joseon|silla|pyongyang|seoul|goryeo','kremlin|moscow|russian empire|tsar|saint petersburg',
+    'olmec|colossal stone heads','aboriginal|uluru|outback|ayers rock','polynesian|polynesia|pacific voyagers|double hulled|maori','fired clay|pottery|ceramic|potsherds',
+    'three peat|nba finals|nba championship|wnba finals|wnba championships|nba titles|most nba','basketball|nba|wnba|slam dunk|three pointer|assists|rebounds|triple double','football pitch|soccer|penalty kick|golden boot|ballon d or|penalties','fifa|world cup final|world cup trophy',
+    'super bowl|nfl|touchdown|quarterback|running back|wide receiver','hockey|nhl|stanley cup|hat trick|hart trophy|vezina','mlb|baseball|home run|pitcher|world series|batter|pitching','swimmer|swimming|freestyle|olympic pool|butterfly stroke|medley',
+    'athletics|sprinter|sprint|marathon|track and field|relay|decathlon|long jump','tennis|wimbledon|grand slam|roland garros','film|cinema|movie|oscar|screenplay|director|academy award','singer|k pop|vocals|singing|song contest|sang',
+    'guitar|guitarist|album|band|rock music|grammy|hip hop|rap|jazz|blues','video game|gaming|games console|game studio|video games|arcade|nintendo|playstation|minecraft','theater|theatre|playwright|drama|stage play|broadway|shakespeare|opera|tragedy','novel|novelist|author|writer|wrote|poet|poem|fiction|literature|verse|literary|narrator',
+    'franz ferdinand|sarajevo|austria hungary|austro hungarian|armistice','broadcast|radio|bbc|television|journalism|newspaper|propaganda','napoleon|waterloo|napoleonic|bonaparte','remembrance|poppies|flanders|vimy ridge|remembrance day|memorial|cenotaph',
+    'magellan|voyage|caravel|sea route|pacific expedition|navigator|crew|strait of magellan|expedition ship','polaris|latitude|longitude|sextant|navigation|north star','mount logan|yukon|glacier|ice sheet|glaciers|polar regions|ice cap','cairo|nile|aswan|alexandria|egyptian city',
+    'grand canyon|canyon|colorado river','teff|injera|flatbread|bread|wheat|sourdough|yeast','spices|spice|pepper|saffron|cinnamon|curry|nutmeg','ram|aries|zodiac ram',
+    'pharaoh|egyptian king|pharaohs|tutankhamun|egyptian tomb','language family|language families|descend from|linguistic ancestry','shabbat|sabbath|judaism|jewish','piping plover|shorebird|sandy beach|plover'
+  ];
+  const hints=scenes.flatMap((keys,i)=>keys.split('|').map(w=>[i,' '+w+' '])).sort((a,b)=>b[1].length-a[1].length);
+  const special={nba:65,wnba:65,fifa:66,nhl:69,nfl:68,mlb:70};
+  const match=text=>{
+    const corpus=' '+studyCatalog.normalize(text)+' ';
+    return hints.find(([,word])=>corpus.includes(word))?.[0];
+  };
+  return function(q,back=false){
+    const id=q.origin||section,item=studyCatalog.byID.get(id),subject=q.sourceTopic||q.topic;
+    if(q.packId==='science-8'){
+      const idx=Number(q.packCard.slice(1));
+      if(idx>=3&&idx<=9)return '<img alt="Study symbol" src="./science/symbol'+(idx===3?0:idx-2)+'.png">';
+      if([10,11,13].includes(idx))return '<img alt="Lab equipment" src="./science/'+({10:'balance',11:'cylindre',13:'microscope'})[idx]+'.png">';
+      return '<span class="illustration" style="--sheet:url(./Upload-1/study/questions-2.webp);--col:0%;--row:100%" aria-hidden="true"></span>';
+    }
+    if(q.flag)return flagGraphic(q);
+    if(back&&q.reverseFlag)return flagGraphic(q);
+    if(id==='capitals'&&q.place&&!q.reverse)return flagGraphic({flag:q.place,description:'National flag of the country in the question'});
+    if(q.reverseFlag||id==='flags'||id==='capitals')return galleryArt(item,id==='flags'?'~reverse':'~forward');
+    let index=match(q.prompt);
+    if(back&&index==null)index=match(q.answer+' '+q.explanation);
+    if(id==='nhl'&&index===66||id==='nfl'&&index===66)index=special[id];
+    if(id==='fifa'&&index===64)index=67;
+    if(index==null)index=special[id];
+    if(index!=null)return '<span aria-hidden="true" class="illustration" style="--sheet:url(./Upload-1/study/questions-'+(Math.floor(index/16)+1)+'.webp);--col:'+((index%4)*100/3)+'%;--row:'+(Math.floor(index%16/4)*100/3)+'%"></span>';
+    if(q.packId)return '';
+    if(item&&!q.set){
+      const context=id==='parks'?subject:q.era||subject;
+      return galleryArt(item,context);
+    }
+    return '<span class="art books" aria-hidden="true"></span>';
+  };
+})();
+
+</script>
+<script src="./Upload-1/study/coach.js"></script>
+<script>
+// A compact study workspace. The illustrated gallery and search stay on the browse route.
+const studio=(()=>{
+  let focus=false,drawer=false,collapsed,filter='',shelfGroup='',bandKey='',scroll=0;
+  const active=()=>!inGallery&&!['studies','challenge'].includes(section)&&!(section==='learn'&&['new','All topics'].includes(topic));
+  const details=(label,body,cl='')=>'<details class="study-menu '+cl+'"><summary>'+label+icon('down',15)+'</summary><div class="menu-body">'+body+'</div></details>';
+  const pick=(action,label,selected,ic,note='')=>button(action,(ic?icon(ic,17):'')+'<span>'+esc(label)+(note?'<small>'+esc(note)+'</small>':'')+'</span>'+(selected?icon('check',17):''),'text menu-item',selected?'aria-current="true"':'');
+  const progressBar=(known,total,description='Cards mastered')=>'<span class="topic-track" role="progressbar" aria-label="'+description+'"  aria-valuemin="0" aria-valuenow="'+known+'" aria-valuemax="'+Math.max(1,total)+'"><i style="width:'+100*known/Math.max(total,1)+'%"></i></span>';
+  function daily(){
+    const days=review.streak();
+    return '<span class="daily" title="Rate a card or answer a question each day to keep your streak">'+icon('flame',18)+'<b>'+days+'</b><span>-day streak</span></span>';
+  }
+  function modeMenu(){
+    return details(icon(mode,18)+modes[mode],Object.entries(modes).map(([key,name])=>pick('mode:'+key,name,mode===key,key)).join(''),'choose-mode');
+  }
+  function levelMenu(){
+    if(!studyCatalog.byID.has(section))return '';
+    const index=studyLevels.level(section), labels=studyLevels.labels;
+    const busy=session&&!session.result&&(session.kind!=='quiz'||session.answers.length>0||studyLevels.seconds(section)>0);
+    return details((inGallery?'Difficulty ':'')+'<i class="difficulty-dot tone-'+index+'"></i>'+labels[index],busy?'<p>Finish this round or return to subtopics to change difficulty.</p>':
+      labels.map((label,i)=>pick('level:'+i,label,index===i,'',studyLevels.description(i))).join(''),'choose-level');
+  }
+  function options(){
+    const activeSet=sets.some(s=>s.id===topic);
+    let contents=mode==='cards'&&deck.length?'<div class="menu-label">Cards per session</div><div class="lengths">'+[5,10,20,50,-1].map(n=>button('cards-length:'+n,n===-1?'All':n,'text','aria-pressed="'+(review.size===n)+'"')).join('')+'</div>':'';
+    if(mode==='cards'&&deck.length&&!review.state().closed){
+      if(review.count(deck)&&!review.state().progress&&!review.dueOnly)contents+=pick('cards-due','Review due cards',false,'clock');
+      contents+=pick('shuffle','Shuffle remaining',false,'shuffle');
+      if(review.state().progress)contents+=pick('cards-finish','Finish session',false,'check');
+    }
+    if(isGeography()){
+      const arr=section==='flags'?['Mixed','Name the country','Pick the flag']:['Mixed','Name the capital','Name the country'];
+      contents+='<div class="menu-label">Question type</div>'+['mixed','forward','reverse'].map((k,i)=>pick('direction:'+k,arr[i],direction===k)).join('');
+    }
+    if(window.STUDY_READING[section]?.length||section==='parks')contents+=pick('reading','Further reading',false,'book');
+    if(section==='canada')contents+='<a class="menu-item" href="./Upload-1/study/canada.pdf" target="_blank" rel="noopener">'+icon('book',17)+'Study guide</a>';
+    if(!session||session.result)contents+=pick('expand','Create a related set',false,'spark');
+    if(activeSet)contents+=pick('remove','Remove this set',false,'close');
+    contents+=pick('settings','Settings',false,'settings');
+    return '<details class="study-menu more-menu"><summary aria-label="Study options" title="Study options">'+icon('dots',21)+'</summary><div class="menu-body">'+contents+'</div></details>';
+  }
+  function breadcrumbs(){
+    const custom=section==='learn';
+    const levels=custom?button('section:learn','Learn anything','crumb text'):button('section:studies',icon('grid',15)+'General Studies','crumb home-crumb text')+icon('next',14)+button('gallery',esc(pageTitle()),'crumb text');
+    return '<div class="study-path"><div class="breadcrumbs" aria-label="Study breadcrumb">'+levels+icon('next',14)+'<h1 title="'+esc(topicName())+'">'+esc(topicName())+'</h1></div>'+
+      '<div class="study-meta">'+daily()+button('focus',icon('focus',17)+'Focus','text focus-start','title="Focus mode (F)"')+'</div></div>';
+  }
+  function shelf(){
+    const item=studyCatalog.byID.get(section),all=allCards(),cards=directionCards(all);
+    const groups=item?gallerySections(item,all):[];
+    const options=[['','All subjects'],...groups.filter(g=>g.id!=='personal').map(g=>[g.id,g.label])];
+    const choices=options.length>2?details(esc(options.find(a=>a[0]===shelfGroup)?.[1]||'All subjects'),options.map(([id,name])=>pick('shelf:'+id,name,shelfGroup)).join(''),'shelf-choose'):'';
+    const saved=all.filter(q=>record(q).saved),later=all.filter(q=>record(q).review),due=all.filter(review.due);
+    const entry=(id,title,rows,ic)=>{
+      const completed=rows.reduce((n,q)=>n+Number(!!record(q).known),0);
+      return button('filter:'+id,'<span class="topic-line">'+(ic?icon(ic,16):'')+'<span>'+esc(title)+'</span><small>'+completed+'/'+rows.length+'</small></span>'+progressBar(completed,rows.length),
+        'side-topic text'+(topic===id?' selected-topic':''),'data-needle="'+esc(studyCatalog.normalize(title))+'"'+(topic===id?' aria-current="true"':''));
+    };
+    const pinned=(key,name,ic,rows)=>button('filter:'+key,icon(ic,16)+name+'<small>'+rows.length+'</small>','pin-topic text'+(topic===key?' selected-topic':''),rows.length?'':'disabled');
+    const custom=sets.filter(s=>s.section===section);
+    const list=groups.filter(g=>g.id!=='personal'&&(!shelfGroup||g.id===shelfGroup)).map(g=>{
+      const body=g.items.filter(r=>r.id!=='All topics').map(r=>entry(r.id,r.label,
+        r.id.startsWith('~')?r.cards:directionCards(r.cards),r.id.startsWith('@')?'grid':'')).join('');
+      return body?'<div class="shelf-section">'+(!shelfGroup&&g.id!=='main'?'<h3>'+esc(g.label)+'</h3>':'')+body+'</div>':'';
+    }).join('');
+    return '<aside class="topic-shelf" aria-label="Topics" id="topic-shelf"><div class="shelf-head"><h2>Topics</h2>'+tool('collapse','sidebar','Collapse topics')+'</div>'+choices+
+      '<div class="shelf-search">'+icon('search',16)+'<input type="search" id="find-topic" aria-label="Find a topic" placeholder="Find a topic" value="'+esc(filter)+'"></div>'+
+      '<div class="shelf-list">'+entry('All topics','All topics',cards,'grid')+list+
+      (custom.length?'<div class="shelf-section"><h3>Your sets</h3>'+custom.map(s=>entry(s.id,s.title,s.cards,'spark')).join('')+'</div>':'')+
+      '<p class="no-topics" hidden>No matching topics</p></div>'+
+      '<div class="shelf-foot">'+pinned('Due now','Due now','clock',due)+pinned('Saved','Saved','bookmark',saved)+pinned('Review later','Review later','history',later)+'</div></aside>';
+  }
+  function bar(){
+    const s=mode==='cards'&&deck.length?review.state():null;
+    const reviewCount=review.count(deck);
+    return '<div class="study-bar">'+button('sidebar',icon('sidebar',18)+'Topics','text show-shelf','aria-label="Topics" aria-controls="topic-shelf"')+modeMenu()+levelMenu()+
+      '<div class="bar-tail">'+(s&&reviewCount&&!s.closed&&!s.progress&&!review.dueOnly?button('cards-due',icon('clock',16)+reviewCount+' due','text due-now'):'')+
+      (s?.progress&&!s.closed?button('cards-finish','Finish session','text finish-now'):'')+options()+'</div></div>';
+  }
+  function frame(){
+    collapsed??=load('compact-shelf',false);
+    if(bandKey!==section){shelfGroup='';filter='';scroll=0;bandKey=section;}
+    const body=activity();
+    app.innerHTML='<div class="study-frame'+(collapsed?' is-collapsed':'')+(focus?' is-focused':'')+(drawer?' has-drawer':'')+'">'+
+      '<div class="focus-return">'+button('focus',icon('shrink',17)+'Exit focus','text','title="Exit focus (Esc)"')+'</div>'+
+      breadcrumbs()+'<div class="study-layout">'+shelf()+
+      '<div class="drawer-shade" data-do="sidebar"></div><div class="study-center">'+bar()+
+      (review.canUndo&&mode==='quiz'?button('undo',icon('undo',16)+'Undo answer','text quiz-undo'):'')+
+      '<div id="activity" aria-live="polite">'+body+'</div></div></div></div>';
+    applyFilter();
+    const list=app.querySelector('.shelf-list');
+    if(list){
+      list.scrollTop=scroll;
+      const selected=list.querySelector('.selected-topic');
+      if(selected&&selected.offsetTop>list.clientHeight+list.scrollTop)list.scrollTop=selected.offsetTop-32;
+      list.addEventListener('scroll',()=>{if(list.isConnected)scroll=list.scrollTop;});
+    }
+    studyLevels.clock();
+  }
+  function applyFilter(){
+    const words=studyCatalog.normalize(filter).split(' ');
+    let any=false;
+    for(const b of app.querySelectorAll('[data-needle]')){
+      b.hidden=!words.every(w=>b.dataset.needle.includes(w));
+      if(!b.hidden)any=true;
+    }
+    for(const g of app.querySelectorAll('.shelf-section'))g.hidden=!g.querySelector('[data-needle]:not([hidden])');
+    const msg=app.querySelector('.no-topics');if(msg)msg.hidden=any;
+  }
+  function move(){
+    const el=app.querySelector('.focus-card,.recap');
+    if(!el?.getBoundingClientRect)return;
+    const r=el.getBoundingClientRect();
+    if(r.top<0||r.top>window.innerHeight*.44)el.scrollIntoView({block:'start'});
+  }
+  function setFocus(value){
+    focus=value;drawer=false;
+    if(inPack())packConnector.focus(value);
+    document.body?.classList.toggle('studying-only',value);
+    const f=app.querySelector('.study-frame');f?.classList.toggle('is-focused',value);
+    f?.classList.remove('has-drawer');
+    if(f&&!inPack()){f.querySelector('.study-center').inert=false;f.querySelector('.topic-shelf').inert=false;}
+    window.scrollTo(0,0);
+  }
+  function leave(){
+    drawer=false;focus=false;filter='';scroll=0;bandKey='';
+    document.body?.classList.remove('studying-only');
+  }
+  window.addEventListener('resize',()=>{
+    if(!drawer||window.matchMedia('(max-width: 940px)').matches)return;
+    drawer=false;const f=app.querySelector('.study-frame');
+    if(f){f.classList.remove('has-drawer');f.querySelector('.study-center').inert=false;f.querySelector('.topic-shelf').inert=false;}
+  });
+  function toggle(){
+    const f=app.querySelector('.study-frame');
+    if(window.matchMedia('(max-width: 940px)').matches){
+      drawer=!drawer;f.classList.toggle('has-drawer',drawer);
+      f.querySelector('.topic-shelf').inert=!drawer;
+      f.querySelector('.study-center').inert=drawer;
+      f.querySelector(drawer?'#find-topic':'.show-shelf')?.focus({preventScroll:true});
+    }else{
+      collapsed=!collapsed;save('compact-shelf',collapsed);
+      f.classList.toggle('is-collapsed',collapsed);
+      f.querySelector(collapsed?'.show-shelf':'.shelf-head button')?.focus({preventScroll:true});
+    }
+  }
+  function act(a,v){
+    if(a==='sidebar'){toggle();return true;}
+    if(a==='focus'){setFocus(!focus);return true;}
+    if(a==='shelf'){
+      shelfGroup=v;filter='';scroll=0;
+      const old=app.querySelector('.topic-shelf');old.outerHTML=shelf();
+      app.querySelector('.shelf-choose summary')?.focus({preventScroll:true});
+      return true;
+    }
+    if(a==='filter'){
+      drawer=false;scroll=0;filter='';
+      if(v.startsWith('~')){handle('study:'+v);return true;}
+      if(section==='learn'&&v==='All topics'){handle('section:learn');return true;}
+
+    }
+    return false;
+  }
+  function answerButtons(q){
+    return '<section class="coach-row" aria-label="Study help">'+coach.actions(q)+'</section>';
+  }
+  function cards(){
+    const r=review.state();
+    if(r.closed)return review.results();
+    if(!r.queue.length)return '<div class="panel centre"><h2>You’re caught up</h2>'+button('cards-more','Study other cards','solid')+'</div>';
+    const entry=r.queue[r.index],q=entry.q;
+    const content=flipped?'<div class="eyebrow">Answer</div><h2>'+esc(q.answer)+'</h2><p>'+esc(q.explanation)+'</p>'+source(q):
+      '<div class="eyebrow">'+(entry.repeat?'Try again':review.due(q)?'Due for review':'Question')+'</div><h2>'+esc(q.caption||q.prompt)+'</h2>'+
+      (r.hint?'<div class="card-hint">'+icon('idea',17)+'<span>'+esc(coach.hint(q))+'</span></div>':'')+
+      '<div class="face-actions">'+button('flip','Show answer <kbd>Space</kbd>','solid reveal')+
+      button('hint',icon('idea',17)+(r.hint?'Hide hint':'Hint'),'text hint-btn','aria-pressed="'+r.hint+'"')+'</div>';
+    const bottom=flipped?entry.done?'<div class="rated-note">Rated '+['Again','Hard','Good','Easy'][entry.grade]+'. '+button('next','Continue','text link')+'</div>':
+      '<div class="rate-question">How well did you remember?</div>'+review.ratings(q):'';
+    return '<article class="focus-card panel '+(flipped?'is-answer':'is-question')+'"><div class="card-utilities"><div class="card-topic">'+icon('cards',17)+'<span>'+esc(q.era||q.topic)+'</span></div><div class="row">'+
+      tool('volume','listen','Read aloud')+(inPack()?'':tool('bookmark','save',record(q).saved?'Remove bookmark':'Bookmark',record(q).saved))+'</div></div>'+
+      '<div class="card-scene"><div class="card-copy">'+content+'</div><div class="card-art">'+cardPicture(q,flipped)+'</div></div>'+
+      bottom+'<div class="session-meter"><div class="meter-caption"><span>Card '+(r.index+1)+' of '+r.queue.length+'</span><span>'+r.progress+' reviewed</span></div>'+progressBar(r.progress,r.queue.length,'Reviewed this session')+'</div></article>'+
+      '<div class="card-controls">'+button('prev',icon('prev',17)+'Previous','text')+
+      '<div class="center-controls">'+button('undo',icon('undo',17)+'Undo','text','title="Undo last rating (U)"'+(review.canUndo?'':' disabled'))+
+      (flipped?button('flip',icon('flip',17)+'Question','text'):tool('shuffle','shuffle','Shuffle remaining cards'))+'</div>'+
+      button('next','Next'+icon('next',17),'text')+'</div>'+
+      (flipped?answerButtons(q):'')+
+      '<div class="key-legend"><span><kbd>Space</kbd> Reveal</span><span><kbd>1</kbd>–<kbd>4</kbd> Rate</span><span><kbd>←</kbd> <kbd>→</kbd> Navigate</span><span><kbd>F</kbd> Focus</span></div>';
+  }
+  document.addEventListener('input',e=>{if(e.target.id==='find-topic'){filter=e.target.value;applyFilter();}});
+  document.addEventListener('click',e=>{
+    const keep=e.target.closest('summary')?.parentElement;
+    for(const el of app.querySelectorAll('.study-menu[open]'))if(el!==keep)el.open=false;
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(!active()||e.key!=='Escape'||StudyPrefs.isOpen||modal.open)return;
+    const menu=app.querySelector('.study-menu[open]');
+    if(menu?.open){menu.open=false;menu.querySelector('summary')?.focus();}
+    else if(drawer)toggle();else if(focus)setFocus(false);
+  });
+  return {frame,cards,levelMenu,progressBar,act,leave,move,daily,active,answerButtons,get focused(){return focus;},get drawer(){return drawer;}};
+})();
+
+</script>
+<script src="./Upload-1/study/pack.js"></script>
+<script>
+'use strict';
+const app=document.getElementById('app');
+const header=document.getElementById('header');
+const modal=document.getElementById('dialog');
+const statusBox=document.getElementById('notice');
+const paths={
+  flame:'M12 22C3 22 2 13 7 8c0 4 2 4 2 4 0-3 5-6 3-10 6 3 10 11 7 16-1 2-4 4-7 4Zm0 0c-4-1-3-5 0-8 0 2 5 6 0 8',
+  focus:'M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5',
+  shrink:'M8 3v5H3m13-5v5h5m0 8h-5v5M8 21v-5H3',
+  down:'m6 9 6 6 6-6',
+  dots:'M5 12h.5m6.25 0h.5m6.25 0h.5M5 11.7v.6m7-.6v.6m7-.6v.6',
+  undo:'m8 4-5 5 5 5M4 9h10a6 6 0 1 1 0 12H9',
+  clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2',
+  sidebar:'M3 4h18v16H3zM9 4v16',
+  collapse:'M11 5l-7 7 7 7m8-14-7 7 7 7',
+  brain:'M12 6a4 4 0 0 0-8 0C0 9 3 12 3 12c-3 4 1 7 3 6 1 5 6 4 6 0V6a4 4 0 0 1 8 0c4 3 1 6 1 6 3 4-1 7-3 6-1 5-6 4-6 0M8 9c4 1 4 5 4 5m5-5c-4 1-5 5-5 5',
+  ask:'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4 6a2.5 2.5 0 1 1 4 2l-1.5 1m0 2h.1',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 5.5 5 5',
+  idea:'M9 18v-2a7 7 0 1 1 6 0v2zm1 3h4M9 9a3 3 0 0 1 3-3',
+  person:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 1 1 16 0Z',
+  book:'M12 6Q7 2 2 5v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14',
+  spark:'M10 3C9 10 8 11 2 12c6 1 7 2 8 9 1-7 2-8 8-9-6-1-7-2-8-9ZM19 2v6m-3-3h6m-2 11v5m-2.5-2.5h5',
+  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2C5 8 5 16 12 22 19 16 19 8 12 2Z',
+  stars:'M12 2 9 8l-7 1 5 5-1 7 6-3.5 6 3.5-1-7 5-5-7-1Z',
+  grid:'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
+  history:'M3 11a9 9 0 1 1 1.6 6M3 5v6h6m3-4v6l3 2',
+  bank:'M2 9h20L12 3 2 9Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20',
+  sun:'M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0Zm-5-10v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  art:'M12 2a10 10 0 1 0 0 20c6 0-2-7 5-7s7-13-5-13ZM7 9h.1m4-3h.1m5 2h.1M6 14h.1',
+  lab:'M8 3h8m-6 0v7l-6 9q-1 2 1 2h14q2 0 1-2l-6-9V3M8 14h8',
+  math:'M4 7h6m-3-3v6m7-3h6M4 15l5 5m0-5-5 5m10-4h6m-6 4h6',
+  bookmark:'M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z',
+  shuffle:'M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-7q1-2 3-2h3m-3-3 3 3-3 3',
+  volume:'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14',
+  settings:'M3 6h9m5 0h4M3 18h3m5 0h10M3 12h4m5 0h9M17 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM12 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM11 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',
+  cards:'M4 8 2 8.5l3 12 13-3-.4-2M8 3l14 2-2 12-14-2z',
+  quiz:'M4 6l1.8 2 3-4M12 6h9M4 13l1.8 2 3-4m3.2 2h9M4 20h3m5 0h9',
+  podcast:'M3 16v-5a9 9 0 0 1 18 0v5M3 12h4v8H5a2 2 0 0 1-2-2zm18 0h-4v8h2a2 2 0 0 0 2-2z',
+  test:'M8 5H5v17h14V5h-3M8 2h8v5H8Zm0 10h8m-8 5h5',
+  game:'M7 5h10c4 0 5 7 5 12q0 5-5-1H7q-5 6-5 1C2 12 3 5 7 5ZM8 9v5m-2.5-2.5h5M16 12h.1m2-2h.1',
+  flip:'M3 8q6-8 17 0m0-5v5h-5M21 16q-6 8-17 0m0 5v-5h5',
+  prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',close:'M6 6l12 12M6 18 18 6',check:'M4 12l5 5L20 6',
+  play:'M6 3v18l15-9Z',pause:'M7 5v14M17 5v14',
+  code:'M7 7l-5 5 5 5m10-10 5 5-5 5M14 3l-4 18',
+  timer:'M12 7v5l3 2m6-1a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM9 1h6',
+  calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 4h1m3 0h1m3 0h1m-9 3h1m3 0h1',
+  leaf:'M12 1l-2.1 4-2.3-1.2 1.2 7L5.1 7.1l-.5 2.5-3-.6 1.3 4.4L1 14l6 4.5-.7 2.1 5.2-.8-.2 3h1.4l-.2-3 5.2.8-.7-2.1 6-4.5-1.9-.6L22.4 9l-3 .6-.5-2.5-3.7 3.7 1.2-7L14.1 5Z'
+};
+function icon(name,size=19,filled=false){
+  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+(filled||name==='leaf'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(name==='leaf'?0:1.85)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function button(action,html,style='',extra=''){
+  return '<button type="button" data-do="'+esc(action)+'" class="'+style+'" '+extra+'>'+html+'</button>';
+}
+function tool(name,action,label,active=false){
+  return button(action,icon(name,20,active),'tool '+(active?'selected':''),'aria-label="'+esc(label)+'" title="'+esc(label)+'"');
+}
+function shuffle(arr){
+  const copy=[...arr];
+  for(let i=copy.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  return copy;
+}
+let noticeTimer;
+function notice(s){
+  clearTimeout(noticeTimer);statusBox.hidden=false;statusBox.textContent=s;
+  noticeTimer=setTimeout(()=>statusBox.hidden=true,5200);
+}
+const rootPath=new URL('./',document.baseURI).pathname;
+const prefix='etude-study-v1:'+rootPath;
+const serverKey='etude-ai-server:'+rootPath;
+function load(k,fallback){
+  try{return JSON.parse(localStorage.getItem(prefix+k))??fallback;}catch{return fallback;}
+}
+function save(k,v){
+  try{localStorage.setItem(prefix+k,JSON.stringify(v));return true;}
+  catch{notice('Browser storage is full or blocked. This change lasts until you reload.');return false;}
+}
+const stats=load('progress',{});
+const sets=load('decks',[]);
+const groups=Object.fromEntries([...studyCatalog.byID.values()].map(item=>[item.id,item.topics]));
+const countryIcons=['history','art','idea','person','globe','bank'];
+const topicIcons=['globe','history','sun','bank','book','art','lab','leaf'];
+const generalIcons=['globe','math','lab','history','book','art'];
+const modes={cards:'Flashcards',quiz:'Multiple choice',podcast:'Podcast',test:'Practice test',game:'Games'};
+function routeSection(){
+  const key=new URLSearchParams(location.search).get('app');
+  if((key==='pack'||window.etudeEmbedded)&&window.parent&&window.parent!==window)return 'pack';
+  return key==='learn'||key==='challenge'||studyCatalog.byID.has(key)?key:'studies';
+}
+let section=routeSection();
+let searchSubset=null;
+let direction='mixed';
+const flagCodes=new Map(window.ETUDE_COUNTRIES.map(([code,,,,description])=>[description,code]));
+function isGeography(){
+  return section==='flags'||section==='capitals';
+}
+function directionCards(cards){
+  if(!isGeography()||direction==='mixed')return cards;
+  return cards.filter(q=>q.reverse===(direction==='reverse'));
+}
+const defaultMode=key=>['capitals','flags'].includes(key)?'quiz':'cards';
+let topic='All topics',mode=defaultMode(section),deck=[],position=0,flipped=false,session=null;
+let timer,track=0,playing=false,rate=1,pausedLine=0;
+let code='',server='',generating=null,aiDraft=null;
+try{server=localStorage.getItem(serverKey)||'';}catch{}
+if(!server&&location.protocol!=='file:')fetch('./ai-config.json').then(r=>r.json()).then(data=>{
+  if(!server&&data.serverUrl)server=endpoint(data.serverUrl);
+}).catch(()=>{});
+let localAvailable = false;
+const modelOptions = {expectedOutputs:[{type:'text',languages:['en']}]};
+if(window.LanguageModel?.availability) {
+  window.LanguageModel.availability(modelOptions).then(state=>{
+    localAvailable = state!=='unavailable';
+    const control=document.getElementById('engine');
+    if(control&&localAvailable&&!server&&!control.dataset.edited&&!document.getElementById('import')?.value){
+      control.value='local';
+      changeMethod(control);
+    }
+  }).catch(()=>{});
+}
+function pageTitle(){if(section==='challenge')return 'General knowledge test';return studyCatalog.byID.get(section)?.name||(section==='learn'?'Learn anything':'General Studies');}
+function allCards(){
+  const custom=sets.filter(s=>s.section===section);
+  const base=studyCatalog.byID.get(section)?.cards||[];
+  return [...base,...custom.flatMap(s=>s.cards)];
+}
+function mark(q,values){
+  stats[q.id]={...stats[q.id],...values};
+  save('progress',stats);
+}
+function rememberGrade(q,right,saveNow=true){
+  if(saveNow)review.log();
+  if(!right&&record(q).dueAt)stats[q.id]={...stats[q.id],dueAt:Math.min(record(q).dueAt,Date.now()+60000)};
+  stats[q.id]={...stats[q.id],known:right,review:!right,seenAt:Date.now()};
+  if(saveNow)save('progress',stats);
+}
+function record(q){return stats[q.id]||{};}
+function topicName(){
+  if(topic.startsWith('@'))return studyCatalog.byID.get(section)?.collections[topic.slice(1)]?.name||topic;
+  return topic==='Search results'&&searchSubset?searchSubset.label:sets.find(s=>s.id===topic)?.title || topic;
+}
+function mixTopics(cards){
+  const piles=new Map();
+  for(const q of cards){
+    if(!piles.has(q.topic))piles.set(q.topic,[]);
+    piles.get(q.topic).push(q);
+  }
+  const mixed=[];
+  while(mixed.length<cards.length){
+    for(const pile of piles.values())if(pile.length)mixed.push(pile.shift());
+  }
+  return mixed;
+}
+// Only built-in topics appear in shareable links. Personal sets and search terms stay private.
+function validTopic(section,requested){
+  const item=studyCatalog.byID.get(section);
+  if(item && requested){
+    if(item.topics.includes(requested)||item.periods.includes(requested))return requested;
+    if(Object.hasOwn(item.collections,requested))return '@'+requested;
+  }
+  return 'All topics';
+}
+// Each category has a gallery URL. An explicit topic (including "all") opens study mode.
+// Searches and private titles never appear in a shared URL.
+let inGallery=false;
+function updateTopicURL(push=false){
+  const url=new URL(location.href),value=topic.replace(/^@/,'');
+  if(inPack())return;
+  if(section==='studies')url.searchParams.delete('app');
+  else url.searchParams.set('app',section);
+  url.searchParams.delete('topic');
+  url.searchParams.delete('direction');
+  if(!inGallery&&studyCatalog.byID.has(section)){
+    url.searchParams.set('topic',validTopic(section,value)==='All topics'?'all':value);
+    if(isGeography()&&direction!=='mixed')url.searchParams.set('direction',direction);
+  }
+  if(push||url.href!==location.href){
+    try{history[push?'pushState':'replaceState']({gallery:inGallery},'',url);}
+    catch(err){
+      // Some browsers prevent a file URL from changing its query string.
+      if(location.protocol!=='file:')throw err;
+    }
+  }
+}
+function readRoute(){
+  const params=new URLSearchParams(location.search);
+  const requested=params.get('topic');
+  topic=validTopic(section,requested);
+  inGallery=studyCatalog.byID.has(section)&&topic==='All topics'&&requested!=='all';
+  direction=!inGallery&&isGeography()&&['forward','reverse'].includes(params.get('direction'))?params.get('direction'):'mixed';
+}
+function focusPage(restore){
+  const target=restore&&[...app.querySelectorAll('.category')].find(el=>el.dataset.do===restore);
+  if(target){
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest'});
+  }else{
+    window.scrollTo(0,0);
+    const title=app.querySelector('h1');
+    if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
+  }
+}
+function openLesson(id){
+  inGallery=false;galleryFocus=id;
+  direction=id==='~forward'?'forward':id==='~reverse'?'reverse':'mixed';
+  topic=id.startsWith('~')?'All topics':id;
+  mode=defaultMode(section);
+  updateTopicURL(true);reset();focusPage();
+}
+function showGallery(){
+  studio.leave();
+  topic='All topics';inGallery=true;direction='mixed';
+  updateTopicURL(true);reset();focusPage('study:'+galleryFocus);
+}
+function fillDeck(){
+  const all=allCards(), pool=directionCards(all);
+  if(topic==='All topics')deck=mixTopics(section==='everything'?shuffle(pool):pool);
+  else if(topic.startsWith('@')){
+    const group=studyCatalog.byID.get(section);
+    deck=mixTopics(pool.filter(q=>studyCatalog.inTopic(group,q,topic)));
+  }
+  else if(topic==='Search results'&&searchSubset)deck=searchSubset.cards;
+  else if(topic==='Due now')deck=all.filter(review.due);
+  else if(topic==='Saved')deck=all.filter(q=>record(q).saved);
+  else if(topic==='Review later')deck=all.filter(q=>record(q).review);
+  else deck=(sets.some(s=>s.id===topic)?all:pool).filter(q=>studyCatalog.inTopic(studyCatalog.byID.get(section),q,topic));
+  if(studyCatalog.byID.has(section))deck=studyLevels.order(deck,section);
+  position=0;flipped=false;
+}
+function stop(){
+  studyLevels.stop();clearInterval(timer);window.studyVoice.stop();playing=false;
+}
+function reset(){
+  review.reset();
+  updateTopicURL();stop();session=null;track=0;pausedLine=0;
+  if(inGallery){deck=[];position=0;flipped=false;}
+  else fillDeck();
+  render();
+}
+function chooseSection(value,push=true){
+  if(section==='challenge')knowledgeTest.exit();
+  studio.leave();
+  const from=section;
+  const wasGallery=inGallery;
+  const item=studyCatalog.byID.get(value);
+  if(from!==value){
+    galleryQuery=galleryGroup=galleryFocus=gallerySuggestion='';
+    searchSubset=null;
+  }
+  if(from==='studies'&&item){
+    lastCategory=value;
+    const terms=studyCatalog.normalize(browse.query).split(' ').filter(Boolean);
+    const match=studyCatalog.match(item,terms,sets.filter(s=>s.section===value));
+    // Keep the complete gallery visible, surfacing a match next to All topics.
+    if(match?.rank===1)gallerySuggestion=match.topic.id;
+    if(match?.rank===2)searchSubset={label:browse.query.trim(),cards:match.cards};
+  }
+  if(value==='studies'&&from==='studies')browse={query:'',group:'All categories',region:'All regions',sort:'featured'};
+  section=value;topic='All topics';direction='mixed';mode=defaultMode(value);aiDraft=null;inGallery=!!item;
+  if(!push)readRoute();
+  if(push&&value!==from)updateTopicURL(true);
+  reset();
+  const restore=value==='studies'&&from!=='studies'?'section:'+lastCategory:
+    from===value&&inGallery&&!wasGallery?'study:'+galleryFocus:'';
+  focusPage(restore);
+}
+window.addEventListener('popstate',()=>{
+  generating?.abort();
+  if(modal.open){delete modal.dataset.returnForm;modal.close();}
+  document.querySelector('.pref-dialog[open]')?.close();
+  chooseSection(routeSection(),false);
+});
+function topbar(){
+  header.innerHTML=window.etudeNavigation(section==='learn'?'learn':'studies');
+  document.title=(!inGallery&&studyCatalog.byID.has(section)?topicName()+' · ':'')+pageTitle()+' · Étude';
+}
+function source(q){
+  if(q.packId)return q.pageNum?'<small>From your study pack · p. '+esc(q.pageNum)+'</small>':'';
+  const birth=q.birth?'<div class="birthday">'+icon('calendar',16)+'<span>Born · '+esc(q.birth)+'</span></div>':'';
+  const image=q.reverseFlag&&mode!=='cards'?flagGraphic(q,true):'';
+  if(q.page)return birth+'<a class="simple" href="./Upload-1/study/canada.pdf#page='+q.page+'" target="_blank" rel="noopener">Study guide · p. '+q.page+'</a>';
+  return birth+image+(q.set?'<small>AI-generated · Check key facts against your sources.</small>':'');
+}
+const pagesFlags={"ad":"./Upload-2/study/flags/ad.svg","ae":"./Upload-2/study/flags/ae.svg","af":"./Upload-2/study/flags/af.svg","ag":"./Upload-2/study/flags/ag.svg","al":"./Upload-2/study/flags/al.svg","am":"./Upload-2/study/flags/am.svg","ao":"./Upload-2/study/flags/ao.svg","ar":"./Upload-2/study/flags/ar.svg","at":"./Upload-2/study/flags/at.svg","au":"./Upload-2/study/flags/au.svg","az":"./Upload-2/study/flags/az.svg","ba":"./Upload-2/study/flags/ba.svg","bb":"./Upload-2/study/flags/bb.svg","bd":"./Upload-2/study/flags/bd.svg","be":"./Upload-2/study/flags/be.svg","bf":"./Upload-2/study/flags/bf.svg","bg":"./Upload-2/study/flags/bg.svg","bh":"./Upload-2/study/flags/bh.svg","bi":"./Upload-2/study/flags/bi.svg","bj":"./Upload-2/study/flags/bj.svg","bn":"./Upload-2/study/flags/bn.svg","bo":"./Upload-2/study/flags/bo.svg","br":"./Upload-2/study/flags/br.svg","bs":"./Upload-2/study/flags/bs.svg","bt":"./Upload-2/study/flags/bt.svg","bw":"./Upload-2/study/flags/bw.svg","by":"./Upload-2/study/flags/by.svg","bz":"./Upload-2/study/flags/bz.svg","ca":"./Upload-2/study/flags/ca.svg","cd":"./Upload-2/study/flags/cd.svg","cf":"./Upload-2/study/flags/cf.svg","cg":"./Upload-2/study/flags/cg.svg","ch":"./Upload-2/study/flags/ch.svg","ci":"./Upload-2/study/flags/ci.svg","cl":"./Upload-2/study/flags/cl.svg","cm":"./Upload-2/study/flags/cm.svg","cn":"./Upload-2/study/flags/cn.svg","co":"./Upload-2/study/flags/co.svg","cr":"./Upload-2/study/flags/cr.svg","cu":"./Upload-2/study/flags/cu.svg","cv":"./Upload-2/study/flags/cv.svg","cy":"./Upload-2/study/flags/cy.svg","cz":"./Upload-2/study/flags/cz.svg","de":"./Upload-2/study/flags/de.svg","dj":"./Upload-2/study/flags/dj.svg","dk":"./Upload-2/study/flags/dk.svg","dm":"./Upload-2/study/flags/dm.svg","do":"./Upload-2/study/flags/do.svg","dz":"./Upload-2/study/flags/dz.svg","ec":"./Upload-2/study/flags/ec.svg","ee":"./Upload-2/study/flags/ee.svg","eg":"./Upload-2/study/flags/eg.svg","er":"./Upload-2/study/flags/er.svg","es":"./Upload-2/study/flags/es.svg","et":"./Upload-2/study/flags/et.svg","fi":"./Upload-2/study/flags/fi.svg","fj":"./Upload-2/study/flags/fj.svg","fm":"./Upload-2/study/flags/fm.svg","fr":"./Upload-2/study/flags/fr.svg","ga":"./Upload-2/study/flags/ga.svg","gb":"./Upload-2/study/flags/gb.svg","gd":"./Upload-2/study/flags/gd.svg","ge":"./Upload-2/study/flags/ge.svg","gh":"./Upload-2/study/flags/gh.svg","gm":"./Upload-2/study/flags/gm.svg","gn":"./Upload-2/study/flags/gn.svg","gq":"./Upload-2/study/flags/gq.svg","gr":"./Upload-2/study/flags/gr.svg","gt":"./Upload-2/study/flags/gt.svg","gw":"./Upload-2/study/flags/gw.svg","gy":"./Upload-2/study/flags/gy.svg","hn":"./Upload-2/study/flags/hn.svg","hr":"./Upload-2/study/flags/hr.svg","ht":"./Upload-2/study/flags/ht.svg","hu":"./Upload-2/study/flags/hu.svg","id":"./Upload-2/study/flags/id.svg","ie":"./Upload-2/study/flags/ie.svg","il":"./Upload-2/study/flags/il.svg","in":"./Upload-2/study/flags/in.svg","iq":"./Upload-2/study/flags/iq.svg","ir":"./Upload-2/study/flags/ir.svg","is":"./Upload-2/study/flags/is.svg","it":"./Upload-2/study/flags/it.svg","jm":"./Upload-2/study/flags/jm.svg","jo":"./Upload-2/study/flags/jo.svg","jp":"./Upload-2/study/flags/jp.svg","ke":"./Upload-2/study/flags/ke.svg","kg":"./Upload-2/study/flags/kg.svg","kh":"./Upload-2/study/flags/kh.svg","ki":"./Upload-2/study/flags/ki.svg","km":"./Upload-2/study/flags/km.svg","kn":"./Upload-2/study/flags/kn.svg","kp":"./Upload-2/study/flags/kp.svg","kr":"./Upload-2/study/flags/kr.svg","kw":"./Upload-2/study/flags/kw.svg","kz":"./Upload-2/study/flags/kz.svg","la":"./Upload-3/study/flags/la.svg","lb":"./Upload-3/study/flags/lb.svg","lc":"./Upload-3/study/flags/lc.svg","li":"./Upload-3/study/flags/li.svg","lk":"./Upload-3/study/flags/lk.svg","lr":"./Upload-3/study/flags/lr.svg","ls":"./Upload-3/study/flags/ls.svg","lt":"./Upload-3/study/flags/lt.svg","lu":"./Upload-3/study/flags/lu.svg","lv":"./Upload-3/study/flags/lv.svg","ly":"./Upload-3/study/flags/ly.svg","ma":"./Upload-3/study/flags/ma.svg","mc":"./Upload-3/study/flags/mc.svg","md":"./Upload-3/study/flags/md.svg","me":"./Upload-3/study/flags/me.svg","mg":"./Upload-3/study/flags/mg.svg","mh":"./Upload-3/study/flags/mh.svg","mk":"./Upload-3/study/flags/mk.svg","ml":"./Upload-3/study/flags/ml.svg","mm":"./Upload-3/study/flags/mm.svg","mn":"./Upload-3/study/flags/mn.svg","mr":"./Upload-3/study/flags/mr.svg","mt":"./Upload-3/study/flags/mt.svg","mu":"./Upload-3/study/flags/mu.svg","mv":"./Upload-3/study/flags/mv.svg","mw":"./Upload-3/study/flags/mw.svg","mx":"./Upload-3/study/flags/mx.svg","my":"./Upload-3/study/flags/my.svg","mz":"./Upload-3/study/flags/mz.svg","na":"./Upload-3/study/flags/na.svg","ne":"./Upload-3/study/flags/ne.svg","ng":"./Upload-3/study/flags/ng.svg","ni":"./Upload-3/study/flags/ni.svg","nl":"./Upload-3/study/flags/nl.svg","no":"./Upload-3/study/flags/no.svg","np":"./Upload-3/study/flags/np.svg","nr":"./Upload-3/study/flags/nr.svg","nz":"./Upload-3/study/flags/nz.svg","om":"./Upload-3/study/flags/om.svg","pa":"./Upload-3/study/flags/pa.svg","pe":"./Upload-3/study/flags/pe.svg","pg":"./Upload-3/study/flags/pg.svg","ph":"./Upload-3/study/flags/ph.svg","pk":"./Upload-3/study/flags/pk.svg","pl":"./Upload-3/study/flags/pl.svg","ps":"./Upload-3/study/flags/ps.svg","pt":"./Upload-3/study/flags/pt.svg","pw":"./Upload-3/study/flags/pw.svg","py":"./Upload-3/study/flags/py.svg","qa":"./Upload-3/study/flags/qa.svg","ro":"./Upload-3/study/flags/ro.svg","rs":"./Upload-3/study/flags/rs.svg","ru":"./Upload-3/study/flags/ru.svg","rw":"./Upload-3/study/flags/rw.svg","sa":"./Upload-3/study/flags/sa.svg","sb":"./Upload-3/study/flags/sb.svg","sc":"./Upload-3/study/flags/sc.svg","sd":"./Upload-3/study/flags/sd.svg","se":"./Upload-3/study/flags/se.svg","sg":"./Upload-3/study/flags/sg.svg","si":"./Upload-3/study/flags/si.svg","sk":"./Upload-3/study/flags/sk.svg","sl":"./Upload-3/study/flags/sl.svg","sm":"./Upload-3/study/flags/sm.svg","sn":"./Upload-3/study/flags/sn.svg","so":"./Upload-3/study/flags/so.svg","sr":"./Upload-3/study/flags/sr.svg","ss":"./Upload-3/study/flags/ss.svg","st":"./Upload-3/study/flags/st.svg","sv":"./Upload-3/study/flags/sv.svg","sy":"./Upload-3/study/flags/sy.svg","sz":"./Upload-3/study/flags/sz.svg","td":"./Upload-3/study/flags/td.svg","tg":"./Upload-3/study/flags/tg.svg","th":"./Upload-3/study/flags/th.svg","tj":"./Upload-3/study/flags/tj.svg","tl":"./Upload-3/study/flags/tl.svg","tm":"./Upload-3/study/flags/tm.svg","tn":"./Upload-3/study/flags/tn.svg","to":"./Upload-3/study/flags/to.svg","tr":"./Upload-3/study/flags/tr.svg","tt":"./Upload-3/study/flags/tt.svg","tv":"./Upload-3/study/flags/tv.svg","tz":"./Upload-3/study/flags/tz.svg","ua":"./Upload-3/study/flags/ua.svg","ug":"./Upload-3/study/flags/ug.svg","us":"./Upload-3/study/flags/us.svg","uy":"./Upload-3/study/flags/uy.svg","uz":"./Upload-3/study/flags/uz.svg","va":"./Upload-3/study/flags/va.svg","vc":"./Upload-3/study/flags/vc.svg","ve":"./Upload-3/study/flags/ve.svg","vn":"./Upload-3/study/flags/vn.svg","vu":"./Upload-3/study/flags/vu.svg","ws":"./Upload-3/study/flags/ws.svg","ye":"./Upload-3/study/flags/ye.svg","za":"./Upload-3/study/flags/za.svg","zm":"./Upload-3/study/flags/zm.svg","zw":"./Upload-3/study/flags/zw.svg"};
+function flagGraphic(q,small=false){
+  if(!q.flag&&!q.reverseFlag)return '';
+  return '<img class="flag-picture'+(small?' mini':'')+'" src="'+pagesFlags[q.flag||q.reverseFlag]+'" alt="'+esc(q.description||'National flag')+'">';
+}
+function picture(q){
+  return '<div class="card-art audio-art">'+cardPicture(q,true)+'</div>';
+}
+function questionHeading(q){
+  return '<h2>'+esc(q.caption||q.prompt)+'</h2>'+(q.flag?flagGraphic(q):'');
+}
+function render(){
+  if(inPack()){packFrame();return;}
+  topbar();
+  if(section==='studies'){displayDirectory();return;}
+  if(section==='challenge'){knowledgeTest.render();return;}
+  if(inGallery){displayGallery();return;}
+  if(section==='learn'&&topic==='All topics'){app.innerHTML=learnHome();return;}
+  if(section==='learn'&&topic==='new'){app.innerHTML=learnHome();return;}
+  studio.frame();
+}
+function activity(){
+  if(!deck.length)return '<div class="panel centre">'+icon(topic==='Saved'?'bookmark':'history',36)+'<h2>'+esc(topic)+'</h2><p>'+(topic==='Saved'?'Bookmark a question to find it here.':'Missed questions and cards you mark for review will appear here.')+'</p>'+button('filter:All topics','Browse all topics','solid')+'</div>';
+  if(session?.result)return results();
+  if(mode==='quiz')return quiz();
+  if(mode==='test')return test();
+  if(mode==='podcast')return podcast();
+  if(mode==='game')return games();
+  return flashcards();
+}
+function tag(q){return '<span class="tag">'+esc(q.era||q.topic)+'</span>';}
+function streak(s){
+  return s?.streak>=2?'<span class="streak">'+icon('stars',15,true)+s.streak+' in a row</span>':'';
+}
+function toolbar(q,allowShuffle=false){
+  return '<div class="tools">'+tag(q)+streak(session)+'<div class="row">'+(allowShuffle?tool('shuffle','shuffle','Shuffle cards'):'')+tool('volume','listen','Read aloud')+tool('bookmark','save',record(q).saved?'Remove bookmark':'Bookmark',record(q).saved)+'</div></div>';
+}
+function progress(n,total){
+  return '<div class="progress" aria-label="'+n+' of '+total+'"><span style="width:'+(100*n/total)+'%"></span></div>';
+}
+// The deadline belongs to the activity. The bar only displays it, so a
+// throttled or hidden tab cannot add time or affect scoring.
+const countdown=(()=>{
+  function state(ms,total){
+    const fraction=Math.min(1,Math.max(0,ms/total));
+    // A short reveal can start on a fractional second (e.g. 3.2 s).
+    const seconds=Math.min(Math.ceil(total/100)/10,Math.ceil(Math.max(0,ms)/1000));
+    const reduced=document.documentElement?.dataset.motion==='off';
+    const width=reduced?Math.min(1,seconds*1000/total):fraction;
+    return {seconds,width:width*100+'%',phase:!seconds?'empty':fraction<=0.3?'urgent':fraction<=0.55?'warning':'normal'};
+  }
+  function markup(id,label,total,ms=total,extra=''){
+    const {seconds,width,phase}=state(ms,total);
+    return '<div class="countdown" id="'+id+'" data-phase="'+phase+'">'+
+      '<div class="countdown-line"><span class="eyebrow">'+esc(label)+'</span>'+extra+
+      '<span class="time-value" role="timer" aria-atomic="true" aria-live="off">'+icon('timer',18)+
+      '<b>'+seconds+'s</b></span></div>'+
+      '<div class="time-track" aria-hidden="true"><span class="time-fill" style="width:'+width+'"></span></div></div>';
+  }
+  function follow(id,total,end){
+    const el=document.getElementById(id);
+    if(!el)return;
+    const number=el.querySelector('.time-value b'),fill=el.querySelector('.time-fill');
+    let prior=-1;
+    function draw(){
+      if(!el.isConnected)return;
+      const ms=end-Date.now();
+      const {seconds,width,phase}=state(ms,total);
+      if(fill.style.width!==width)fill.style.width=width;
+      if(el.dataset.phase!==phase)el.dataset.phase=phase;
+      if(prior!==seconds){number.textContent=seconds+'s';prior=seconds;}
+      if(ms>0)requestAnimationFrame(draw);
+    }
+    draw();
+  }
+  return {markup,follow};
+})();
+function flashcards(){return studio.cards();}
+function startSet(kind,n,source=deck){
+  stop();
+  // Randomize ties, then favour cards that have gone the longest without practice.
+  const pool=studyLevels.order(shuffle(source),section,true);
+  const seen=new Set(),first=[],remaining=[];
+  for(const q of pool){
+    // Keep the opposite direction of a geography clue out of the same round when possible.
+    if(q.place&&seen.has(q.place))remaining.push(q);
+    else first.push(q);
+    if(q.place)seen.add(q.place);
+  }
+  const level=studyLevels.level(section);
+  // When the round uses a whole small subtopic, lead with the chosen
+  // difficulty. Otherwise even the first question would be completely random.
+  const selected=[...first,...remaining].slice(0,n);
+  const list=(kind==='quiz'&&source.length<=n?selected:shuffle(selected)).map(q=>({
+    ...q,options:shuffle(q.place?window.etudeGeographyOptions(q,level):q.options)
+  }));
+  session={kind,list,i:0,streak:0,answers:[],start:Date.now(),result:false};
+}
+function activeQuestion(){
+  return session?.list?.[session.i]||(mode==='cards'?review.current():deck[mode==='podcast'?track:position]);
+}
+const letters=['A','B','C','D'];
+function choices(s,locked){
+  const q=s.list[s.i],value=s.answers[s.i];
+  const pictures=q.id.startsWith('pickflag-');
+  return '<div class="choices'+(pictures?' flag-options':'')+'">'+q.options.map((option,i)=>{
+    const on=option===value;
+    const color=locked?(option===q.answer?'right':on?'wrong':''):(on?'picked':'');
+    const content=pictures?flagGraphic({flag:flagCodes.get(option),description:option},true):esc(option);
+    return button('choice:'+i,'<b>'+letters[i]+'</b>'+content,'choice '+color,locked?'disabled':'aria-pressed="'+on+'"');
+  }).join('')+'</div>';
+}
+function advanceControl(last){
+  const hint='<small id="advance-hint">Press <kbd>Enter</kbd>, <kbd aria-label="Right arrow">→</kbd> or <kbd>Space</kbd> to '+(last?'see results':'continue')+'</small>';
+  return '<div class="end advance-control">'+hint+button('advance',last?'See results':'Next question','solid',
+    'aria-keyshortcuts="Enter ArrowRight Space" aria-describedby="advance-hint"')+'</div>';
+}
+function quiz(){
+  if(!session&&studyLevels.seconds(section))return studyLevels.ready();
+  if(!session)startSet('quiz',StudyPrefs.round);
+  const s=session,q=s.list[s.i],answered=s.answers[s.i]!==undefined;
+  const duration=studyLevels.seconds(section)*1000;
+  const label='Question '+(s.i+1)+' of '+s.list.length;
+  const meter=duration?countdown.markup('round-clock',label,duration,answered?s.leftMs:duration):
+    '<p class="eyebrow">'+label+'</p>'+progress(s.i+1,s.list.length);
+  return '<article class="panel exercise">'+toolbar(q)+meter+questionHeading(q)+choices(s,answered)+
+  (answered?'<div class="feedback '+(s.answers[s.i]===q.answer?'positive':'negative')+'"><strong>'+(s.answers[s.i]===q.answer?'✓ Correct!':(s.answers[s.i]===null?'Time’s up. ':'')+'Correct answer · '+esc(q.answer))+'</strong><p>'+esc(q.explanation)+'</p>'+source(q)+'</div>'+advanceControl(s.i===s.list.length-1):'')+'</article>'+(answered?studio.answerButtons(q):'');
+}
+function test(){
+  if(!session){
+    const lengths=[...new Set([5,10,20,40,50,75,100].map(n=>Math.min(n,deck.length)))];
+    return '<div class="panel setup"><div><span class="tag">'+esc(topicName())+'</span><h2>Practice test</h2><p>Choose your answers and flag questions by skipping them. Check your score and explanations after you submit.</p><label>Questions<select id="length">'+lengths.map(n=>'<option '+(n===Math.min(10,deck.length)?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+    button('start-test','Start test','solid')+'</div><div class="art '+(studyCatalog.byID.get(section)?.art||'books')+'"></div></div>';
+  }
+  const s=session,q=s.list[s.i];
+  return '<div class="panel exercise"><div class="between"><strong>Question '+(s.i+1)+' of '+s.list.length+'</strong><small>'+s.answers.filter(Boolean).length+' answered</small></div>'+
+  (s.list.length>20?
+    '<label class="test-jump">Jump to<select id="jump-question">'+s.list.map((_,i)=>'<option value="'+i+'" '+(s.i===i?'selected':'')+'>Question '+(i+1)+(s.answers[i]?' · Answered':' · Unanswered')+'</option>').join('')+'</select></label>'+progress(s.answers.filter(Boolean).length,s.list.length):
+    '<div class="jump">'+s.list.map((_,i)=>button('jump:'+i,i+1,(i===s.i?'solid':s.answers[i]?'picked':''))).join('')+'</div>')+
+  questionHeading(q)+choices(s,false)+'<div class="between">'+button('jump:'+Math.max(0,s.i-1),'Previous','',s.i?'':'disabled')+
+  (s.i===s.list.length-1?'':button('jump:'+(s.i+1),s.answers[s.i]?'Next':'Skip'))+button('submit','Submit test','solid')+'</div></div>';
+}
+function finish(){
+  stop();const s=session;
+  s.result=true;
+  s.score=s.list.reduce((n,q,i)=>{
+    const correct=q.answer===s.answers[i];
+    if(s.kind==='test')rememberGrade(q,correct,false);
+    return n+Number(correct);
+  },0);
+  if(s.kind==='test'){save('progress',stats);review.log(s.list.length);}
+  render();
+  if(s.score===s.list.length)StudyPrefs.play('win',app.querySelector('#activity h2'));
+}
+function results(){
+  const s=session;
+  const misses=s.list.filter((q,i)=>q.answer!==s.answers[i]);
+  const heading=s.kind==='buzz'?'Buzzer round · '+s.points+' points':modes[mode]+' results';
+  return '<article class="panel exercise"><div class="eyebrow">'+esc(heading)+'</div><h2>'+s.score+' / '+s.list.length+' correct</h2><p>'+ (misses.length?misses.length+' added to Review later.':'Perfect round!')+'</p><div class="row actions">'+button('restart',mode==='game'?'Choose game':'New round','solid')+
+  (misses.length?button('retry','Practise misses'):'')+
+  '</div><p>'+Math.round(100*s.score/s.list.length)+'% accuracy</p>'+review.recommendations(s.list.map((q,i)=>({q,weak:s.answers[i]!==q.answer})))+s.list.map((q,i)=>'<section class="review">'+(q.flag?flagGraphic(q,true):'')+'<strong>'+(s.answers[i]===q.answer?'✓ ':'× ')+esc(q.prompt)+'</strong><p>Your answer · '+esc(s.answers[i]||'Skipped')+'</p><b>Answer · '+esc(q.answer)+'</b><p>'+esc(q.explanation)+'</p>'+source(q)+'</section>').join('')+'</article>';
+}
+const answerPause=3200;
+function playLines(i=0){
+  clearTimeout(timer);
+  const q=deck[track];
+  const lines=[(track===0?'Welcome to Étude. Today we’re studying '+pageTitle()+'. ':'')+q.prompt,q.answer+'. '+(q.birth?'Born '+q.birth+'. ':'')+q.explanation];
+  playing=true;pausedLine=i;render();
+  const spoken=lines[i].replaceAll('¢',' cents').replaceAll(' • ','. ').replaceAll('°',' degrees');
+  studyVoice.read(spoken,rate,i,()=>{
+    if(!playing)return;
+    if(i===0){
+      const end=Date.now()+answerPause;
+      document.getElementById('podcast-pause').innerHTML=countdown.markup('answer-clock','Answer in',answerPause);
+      countdown.follow('answer-clock',answerPause,end);
+      timer=setTimeout(()=>playLines(1),answerPause);
+      return;
+    }
+    if(track+1<deck.length){timer=setTimeout(()=>{track++;playLines(0);},450);}
+    else{stop();track=0;pausedLine=0;render();notice('Episode finished.');}
+  },audioFail);
+}
+function audioFail(){
+  // A failed read-aloud must never reset a timed question.
+  if(playing){stop();render();}else window.studyVoice.stop();
+  notice('Audio couldn’t start. Try a browser with an English voice or read the transcript.');
+}
+function seek(n,resume=playing){
+  stop();track=(n+deck.length)%deck.length;pausedLine=0;
+  if(resume)playLines();else render();
+}
+function podcast(){
+  const q=deck[track];
+  return '<article class="panel audio"><div class="between">'+tag(q)+'<small>Segment '+(track+1)+' of '+deck.length+'</small></div>'+picture(q)+'<h2>'+esc(topicName()==='All topics'?pageTitle():topicName())+'</h2>'+
+  '<p>'+esc(q.prompt)+'</p>'+(playing&&pausedLine?'<strong>'+esc(q.answer)+'</strong>':'')+'<div id="podcast-pause"></div><input type="range"  min="1" max="'+deck.length+'" value="'+(track+1)+'" aria-label="Choose audio segment" id="seek">'+
+  '<div class="player">'+tool('prev','rewind','Previous segment')+button('play',icon(playing?'pause':'play',25,true),'solid listen','aria-label="'+(playing?'Pause':'Play')+'"')+
+  tool('next','forward','Next segment')+'<select id="speed" aria-label="Playback speed">'+[.75,1,1.25,1.5].map(n=>'<option value="'+n+'" '+(rate===n?'selected':'')+'>'+n+'×</option>').join('')+'</select></div><small>Listen for the question, then answer during the three-second pause.</small>'+
+  '<details><summary>Transcript</summary><p>'+esc(q.prompt)+'</p><strong>'+esc(q.answer)+'</strong><p>'+esc(q.explanation)+'</p>'+source(q)+'</details></article>';
+}
+function games(){
+  if(!session)return '<div class="panel exercise"><h2>Pick a game</h2><div class="gameList">'+
+    [['buzz','timer','Buzzer round','Reveal one word at a time. Buzz in early for more points.'],['match','grid','Match pairs','Connect each clue to its answer in as few moves as possible.']].map(([id,ic,title,desc])=>
+    button(id,icon(ic,29)+'<div><strong>'+title+'</strong><p>'+desc+'</p></div>','gamePick',id==='match'&&new Set(deck.map(q=>q.answer)).size<2?'disabled':'')).join('')+
+    (new Set(deck.map(q=>q.answer)).size<2?'<small>Match pairs needs two different answers. Select a larger topic.</small>':'')+'</div>';
+  const s=session;
+  if(s.kind==='match'){
+    if(s.done.size===s.list.length)return '<div class="panel centre"><h2>All pairs matched!</h2><p>'+s.moves+' tries · '+s.list.length+' pairs</p>'+button('match','Play again','solid')+button('restart','Choose game')+'</div>';
+    function tile(q,side){
+      return button(side+':'+q.id,(side==='clue'&&q.flag||side==='pair'&&q.id.startsWith('pickflag-'))?flagGraphic(q,true):esc(side==='clue'?q.prompt:q.answer),s.done.has(q.id)?'right':s.left===q.id?'picked':'',s.done.has(q.id)?'disabled':'');
+    }
+    return '<div class="panel exercise"><div class="between"><strong>Match pairs · '+s.moves+(s.moves===1?' try':' tries')+'</strong>'+button('restart','End game','text')+'</div><p>Choose a clue, then its answer.</p><div class="pairs"><div>'+s.list.map(q=>tile(q,'clue')).join('')+'</div><div>'+s.right.map(q=>tile(q,'pair')).join('')+'</div></div></div>';
+  }
+  const q=s.list[s.i],answered=s.answers[s.i]!==undefined;
+  return '<div class="panel exercise"><div class="between"><strong>Buzzer · '+(s.i+1)+' / '+s.list.length+'</strong><strong>'+s.points+' pts</strong>'+button('restart','End game','text')+'</div>'+streak(s)+
+   (!s.frozen&&s.revealMs?countdown.markup('clue-clock','Full clue in',s.revealMs):'')+
+   (q.flag?flagGraphic(q):'')+'<h2 id="words">'+esc(s.frozen?q.prompt.split(' ').slice(0,s.words).join(' '):'')+'</h2>'+
+   (s.frozen?choices(s,answered):button('freeze','Buzz in!','solid buzz'))+
+   (answered?'<div class="feedback"><strong>'+esc(q.prompt)+'</strong><p>'+esc(q.answer)+' · '+esc(q.explanation)+'</p>'+source(q)+'</div>'+button('advance',s.i===s.list.length-1?'See score':'Next clue','solid'):'')+'</div>';
+}
+function buzzRound(){
+  const s=session;
+  const words=s.list[s.i].prompt.split(' '),pace=440;
+  // The first word appears immediately. Buzzing freezes the clue, never the answer.
+  s.words=0;s.frozen=false;s.revealMs=(words.length-1)*pace;
+  render();
+  if(s.revealMs)countdown.follow('clue-clock',s.revealMs,Date.now()+s.revealMs);
+  const update=()=>{
+    s.words++;
+    document.getElementById('words').textContent=words.slice(0,s.words).join(' ');
+    if(s.words>=words.length){clearInterval(timer);s.frozen=true;render();}
+  };
+  timer=setInterval(update,pace);update();
+}
+
+function openDialog(title,body){
+  modal.innerHTML='<div class="between"><h2>'+esc(title)+'</h2>'+tool('close','dismiss','Close dialog')+'</div>'+body;
+  modal.setAttribute('aria-label',title);
+  if(!modal.open)modal.showModal();
+}
+function endpoint(value){
+  let url;
+  try{url=new URL(value.trim());}catch{throw Error('Enter your AI Worker’s HTTPS address.');}
+  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||!['/','/health','/topics','/generate'].includes(url.pathname))
+    throw Error('Use the Worker’s HTTPS address, with no other path or credentials.');
+  return url.origin;
+}
+function readConnection(){
+  const address=document.getElementById('server').value.trim();
+  const secret=document.getElementById('access').value.trim();
+  if(/^sk-/.test(secret))throw Error('Use your access code here. An API key belongs in Worker secrets.');
+  const checked=address?endpoint(address):'';
+  if(!checked&&secret)throw Error('Enter the matching Worker address.');
+  server=checked;code=secret;
+  try{if(server)localStorage.setItem(serverKey,server);else localStorage.removeItem(serverKey);}catch{notice('Connected for this visit only.');}
+}
+async function requestWorker(path,signal,body){
+  if(!server||!code)throw Error('Enter your Worker address and access code in Settings, or choose another AI option.');
+  const response=await fetch(endpoint(server)+path,{signal,method:body?'POST':'GET',redirect:'error',
+    headers:{Authorization:'Bearer '+code,...(body?{'Content-Type':'application/json'}:{})},
+    body:body?JSON.stringify(body):undefined});
+  const data=await response.json().catch(()=>({}));
+  if(response.status===404)throw Error('Update your Worker with the included ai-backend folder to enable this feature.');
+  if(!response.ok)throw Error(data.error||'Check your Worker address, access code and allowed origin.');
+  return data;
+}
+function aiSettings(){
+  openDialog('Settings and code','<h3>AI connection</h3><p>Use a compatible on-device model or connect your Étude Worker. The access code lasts until you reload this page.</p>'+
+    '<label>Worker address<input id="server" type="url" placeholder="https://your-worker.workers.dev" value="'+esc(server)+'"></label>'+
+    '<label>App access code<input id="access" autocomplete="off" type="password" placeholder="APP_ACCESS_CODE" value="'+esc(code)+'"></label>'+
+    '<p class="message" role="status"></p><div class="row">'+button('connect','Test connection')+button('remember','Save settings','solid')+'</div>'+
+    '<hr><h3>App source</h3><p>Download the complete GitHub Pages project, including the editable study modules and Cloudflare Worker.</p><div class="row">'+button('download',icon('code')+'Download website ZIP','solid')+
+    '<a href="./AI_SETUP.md" class="btn" download>AI setup</a></div><p id="download-status" role="status"></p>');
+}
+function learnHome(){
+  const saved=sets.filter(s=>s.section==='learn');
+  return '<div class="title"><div><h1>Learn anything</h1><p>Turn a topic or your notes into a set for all five study modes.</p></div></div><div class="learn"><div class="panel exercise">'+generatorForm()+
+    '</div><div><div class="art books"></div><h3>Your topics</h3>'+(saved.map(s=>button('filter:'+s.id,esc(s.title)+' <small>'+s.cards.length+' questions</small>','savedset')).join('')||'<p>Generated sets will appear here.</p>')+'</div></div>';
+}
+function generatorForm(){
+  const exp=section!=='learn'||!!sets.find(s=>s.id===topic);
+  const regional=studyCatalog.byID.has(section)&&!['canada','general'].includes(section);
+  const suggestions=regional?['History','Arts & culture','Inventions & ideas'].map(t=>pageTitle()+' · '+t):section==='canada'?['Arctic exploration','Canadian poets','Provinces and rivers']:['Black holes','French verbs','Ancient Egypt'];
+  const focus=exp?(['All topics','Saved','Review later'].includes(topic)?pageTitle():
+    regional&&!topicName().startsWith(pageTitle())?pageTitle()+' · '+topicName():topicName()):'';
+  const initial=aiDraft||{topic:focus,level:exp?'Challenge':'Intermediate',notes:'',count:5};
+  const defaultAI=server&&code?'worker':localAvailable?'local':server?'worker':'paste';
+  return '<div id="generation"><label>What would you like to study?<input id="idea" maxlength="150" placeholder="Try a topic, like the moons of Jupiter" value="'+esc(initial.topic)+'"></label>'+
+  '<div class="chips">'+suggestions.map(s=>button('suggest:'+s,s)).join('')+'</div>'+
+  '<label>Notes or specific questions <small>(optional)</small><textarea rows="3" id="notes" maxlength="6000" placeholder="Paste notes or tell the tutor what to focus on.">'+esc(initial.notes)+'</textarea></label>'+
+  '<div class="split"><label>Level<select id="level">'+['Starter','Intermediate','Challenge'].map(s=>'<option '+(s===initial.level?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
+  '<label>Questions<select id="amount">'+[5,10,20].map(n=>'<option '+(n===initial.count?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
+  '<label>AI source<select id="engine">'+[['local','On-device AI'],['worker','Étude AI server'],['paste','ChatGPT · copy and paste']].map(([id,name])=>'<option value="'+id+'" '+(defaultAI===id?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
+  '<div id="method">'+methodUI(defaultAI)+'</div><p class="message" role="status"></p><div class="row">'+button('generate',icon('spark',18)+(defaultAI==='paste'?'Import AI questions':'Generate questions'),'solid','id="go"')+button('cancel-ai','Cancel','','id="cancel" hidden')+'</div></div>';
+}
+function methodUI(method){
+  if(method==='paste')return '<p>Copy the request into ChatGPT, then paste its JSON reply below. This option works without an API key.</p>'+button('copy','Copy request')+
+   '<textarea aria-label="AI response" id="import" rows="3" placeholder="Paste the AI reply here" maxlength="95000"></textarea>';
+  if(method==='local')return '<p>Uses your browser’s built-in English language model. The first use may require a model download on supported devices.</p>';
+  return '<p>Your topic, notes and earlier question prompts will go to your Worker and OpenAI. API usage may be billed.</p>'+button('edit-link',server?'Edit AI connection':'Set up AI connection','text link');
+}
+function formData(){
+  const get=id=>document.getElementById(id).value.trim();
+  const title=get('idea');
+  if(!title)throw Error('Enter a topic first.');
+  const sourceDeck=inPack()||section==='learn'&&topic==='new'?[]:deck;
+  const previous=sourceDeck.slice(0,200).map(q=>q.prompt);
+  return EtudeQuestions.input({topic:title,notes:get('notes'),count:Number(get('amount')),level:get('level'),canada:section==='canada',previous});
+}
+function promptFor(draft){
+  return EtudeQuestions.instructions+'\nUse exactly '+draft.count+' questions. No markdown.\n'+JSON.stringify({...draft,previous:draft.previous.slice(0,24)});
+}
+function parseReply(s){
+  try{return JSON.parse(s.trim().replace(/^\x60{3}(json)?/i,'').replace(/\x60{3}$/,''));}
+  catch{throw Error('Paste the full JSON response, including both outer braces.');}
+}
+async function localQuestions(draft,signal){
+  const Model=window.LanguageModel;
+  const unavailable='On-device AI is unavailable here. Choose the AI server or the ChatGPT copy-and-paste option.';
+  if(!Model)throw Error(unavailable);
+  const opts=modelOptions;
+  const availability=await Model.availability(opts);
+  if(availability==='unavailable')throw Error(unavailable);
+  if(availability!=='available')message('Preparing the on-device model…');
+  const model=await Model.create({...opts,signal});
+  try{
+    const questions=[];
+    while(questions.length<draft.count){
+      signal.throwIfAborted();
+      const count=Math.min(5,draft.count-questions.length);
+      message('Writing questions '+(questions.length+1)+'–'+(questions.length+count)+'…');
+      const batch={...draft,count,previous:[...questions.map(q=>q.prompt),...draft.previous]};
+      const reply=await model.prompt(promptFor(batch),{responseConstraint:EtudeQuestions.schema(count),signal});
+      questions.push(...EtudeQuestions.validate(parseReply(reply),batch));
+    }
+    return {questions};
+  }finally{model.destroy();}
+}
+function message(t){
+  const node=document.querySelector('dialog[open] .message')||app.querySelector('.message');
+  if(node)node.textContent=t;
+}
+function addSet(draft,items){
+  const id='set-'+crypto.randomUUID();
+  const pack={id,title:draft.topic,section:inPack()?'learn':section,cards:items.map((question,i)=>({...question,id:id+'-'+i,topic:draft.topic,set:id}))};
+  sets.unshift(pack);
+  const stored=save('decks',sets);
+  if(inPack()){
+    aiDraft=null;
+    openDialog(stored?'Set ready':'Storage unavailable',stored?'<p>Your new questions are in Learn anything. The original study pack is unchanged.</p><a class="btn solid" href="./index.html?app=learn" target="_top">Learn anything</a>':'<p>There wasn’t enough browser storage to save your new set.</p>');
+    return;
+  }
+  topic=id;aiDraft=null;inGallery=false;mode='cards';
+  if(modal.open)modal.close();
+  reset();
+}
+async function generate(){
+  if(generating)return;
+  const job=new AbortController();
+  const method=document.getElementById('engine').value;
+  const go=document.getElementById('go'),cancel=document.getElementById('cancel');
+  generating=job;
+  const timeout=setTimeout(()=>job.abort('timeout'),170000);
+  try{
+    const draft=formData();
+    for(const input of document.querySelectorAll('#generation input, #generation select, #generation textarea'))input.disabled=true;
+    go.disabled=true;cancel.hidden=false;
+    message('Creating your question set…');
+    const data=method==='paste'?parseReply(document.getElementById('import').value):
+      method==='local'?await localQuestions(draft,job.signal):await requestWorker('/topics',job.signal,draft);
+    if(job.signal.aborted)return;
+    const items=EtudeQuestions.validate(data,draft);
+    addSet(draft,items);
+  }catch(error){
+    if(job.signal.aborted)message(job.signal.reason==='timeout'?'Generation timed out. Try a shorter set.':'Generation cancelled.');
+    else message(error.message==='Failed to fetch'?'Couldn’t reach your Worker. Check the server URL and allowed origin.':error.message);
+  }finally{
+    document.querySelectorAll('#generation input, #generation select, #generation textarea').forEach(input=>input.disabled=false);
+    clearTimeout(timeout);go.disabled=false;cancel.hidden=true;
+    if(generating===job)generating=null;
+  }
+}
+function expand(){
+  if(session?.kind==='test'&&!session.result){
+    decide('Leave this test?', 'Expanding creates a new set. Your unsubmitted answers will be lost.', 'Leave test', 'end-expand');
+    return;
+  }
+  if(session?.kind==='buzz'&&!session.frozen){session.frozen=true;render();}
+  stop();aiDraft=null;
+  if(mode==='podcast')render();
+  openDialog('Expand with AI',generatorForm());
+}
+function decide(title,text,accept,action){
+  openDialog(title,'<p>'+esc(text)+'</p><div class="end">'+button('dismiss','Cancel')+button(action,accept,'solid')+'</div>');
+}
+function navigate(action){
+  if(action.startsWith('section:'))chooseSection(action.slice(8));
+  else if(action==='gallery')showGallery();
+  else if(action.startsWith('study:'))openLesson(action.slice(6));
+  else if(action.startsWith('direction:')){direction=action.slice(10);reset();}
+  else if(action.startsWith('filter:')){
+    topic=action.slice(7);
+    if(['Saved','Due now','Review later'].includes(topic))mode='cards';
+    reset();
+  }
+  else if(action.startsWith('mode:')){mode=action.slice(5);reset();}
+  else if(action==='new'){topic='new';aiDraft=null;reset();}
+}
+function answer(index){
+  const s=session,q=s.list[s.i];
+  if(s.answers[s.i]!==undefined&&s.kind!=='test')return;
+  if(s.kind==='quiz'&&studyLevels.seconds(section))s.leftMs=studyLevels.remaining();
+  const value=s.kind==='quiz'&&(index===-1||s.leftMs===0)?null:q.options[index];
+  studyLevels.stop();
+  if(s.kind==='quiz')review.captureQuiz(s,q);
+  s.answers[s.i]=value;
+  if(s.kind!=='test')rememberGrade(q,value===q.answer);
+  if(s.kind!=='test')s.streak=value===q.answer?s.streak+1:0;
+  if(s.kind==='buzz'&&value===q.answer)s.points+=Math.max(1,Math.ceil(3*(1-s.words/q.prompt.split(' ').length)));
+  render();
+  if(s.kind!=='test')StudyPrefs.play(value===q.answer?'right':'wrong');
+}
+function pair(id){
+  const s=session;
+  if(!s.left){notice('Choose a clue first.');return;}
+  s.moves++;
+  if(s.left===id){s.done.add(id);rememberGrade(s.list.find(q=>q.id===id),true);}
+  else{notice('Try another pairing.');}
+  const hit=s.left===id;
+  s.left=null;render();
+  StudyPrefs.play(hit?(s.done.size===s.list.length?'win':'right'):'wrong',app.querySelector('.pairs button.right')||app.querySelector('#activity .panel'));
+}
+async function handle(action){
+  const [a,value]=action.split(':');
+  const s=session;
+  if(a==='knowledge'){knowledgeTest.act(value);return;}
+  if(a==='level'){studyLevels.change(+value);return;}
+  if(a==='timed-quiz'){startSet('quiz',StudyPrefs.round);render();studyLevels.focus();return;}
+  if(generating&&!['cancel-ai','dismiss'].includes(a)){notice('Cancel the current generation before switching.');return;}
+  if(a==='coach'||a.startsWith('coach-')){await coach.act(a,value);return;}
+  if(a==='pack-classic'){packConnector.classic();return;}
+  if(a==='pack-weak'){const pending=deck.filter(q=>!record(q).known||review.due(q));if(pending.length)review.start('smart',review.size,pending);else notice('All cards learned.');return;}
+  if(a==='review-all'){chooseSection('everything');openLesson('Due now');return;}
+  if(studio.active()&&(studio.act(a,value)||review.change(a,value)))return;
+  if(['section','gallery','study','filter','direction','mode','new'].includes(a)){
+    if(knowledgeTest.running||(s?.kind==='test'&&!s.result)){
+      decide('Leave this test?','Your unsubmitted answers will be lost.','Leave test','leave:'+action);
+      return;
+    }
+    navigate(action);return;
+  }
+  if(a==='leave'){modal.close();navigate(action.slice(6));return;}
+  if(a==='dismiss'){generating?.abort();modal.close();return;}
+  if(a==='settings'){if(playing){stop();render();}if(s?.kind==='buzz'&&!s.frozen){clearInterval(timer);s.frozen=true;render();}StudyPrefs.open();return;}
+  if(a==='end-expand'){session=null;render();expand();return;}
+  if(a==='expand'){if(s?.kind==='quiz'&&studyLevels.seconds(section)&&!s.result){notice('Finish this timed round before adding questions.');return;}expand();return;}
+  if(a==='edit-link'){
+    aiDraft={topic:document.getElementById('idea').value,level:document.getElementById('level').value,count:+document.getElementById('amount').value,notes:document.getElementById('notes').value};
+    modal.dataset.returnForm=modal.open?'expand':'learn';aiSettings();return;
+  }
+  if(a==='connect'||a==='remember'){
+    readConnection();
+    if(a==='connect'){
+      message('Checking the Worker…');
+      const check=await requestWorker('/health',AbortSignal.timeout(12000));
+      message(check.ready&&check.topics?'Connected. The first generation checks model access.':'Update the Worker with the new ai-backend folder.');
+    }else{modal.close();notice('Connection settings saved.');}
+    return;
+  }
+  if(a==='group'||a==='clear-subtopics'||a==='reset-subtopics'){
+    if(a!=='clear-subtopics')galleryGroup=value||'';
+    galleryQuery='';displayGallery();
+    if(a==='group')app.querySelector('#gallery-filter')?.focus({preventScroll:true});
+    else document.getElementById('topic-search')?.focus();
+    return;
+  }
+  if(a==='region'||a==='clear-search'||a==='reset-search'){browseAction(action);return;}
+  if(a==='reading'){
+    if(playing){stop();render();}
+    if(s?.kind==='buzz'&&!s.frozen){stop();s.frozen=true;render();}
+    readingList();return;
+  }
+  if(a==='download'){await downloadProject();return;}
+  if(a==='suggest'){document.getElementById('idea').value=value;return;}
+  if(a==='generate'){await generate();return;}
+  if(a==='cancel-ai'){generating?.abort();return;}
+  if(a==='copy'){
+    const prompt=promptFor(formData());
+    try{await navigator.clipboard.writeText(prompt);message('Request copied. Paste it into ChatGPT.');}
+    catch{const box=document.getElementById('import');box.value=prompt;box.select();message('Copy the selected request, then replace it with the AI reply.');}
+    return;
+  }
+  if(a==='remove'){if(session?.kind==='buzz'&&!session.frozen){stop();session.frozen=true;render();}decide('Remove this set?',topicName()+' and its progress will be removed from this device.','Remove','delete-set');return;}
+  if(a==='delete-set'){
+    const index=sets.findIndex(pack=>pack.id===topic);
+    if(index>=0){
+      const [removed]=sets.splice(index,1);removed.cards.forEach(q=>delete stats[q.id]);
+      save('decks',sets);save('progress',stats);
+    }
+    modal.close();topic='All topics';reset();return;
+  }
+  if(a==='restart'){reset();return;}
+  if(a==='retry'){
+    const missed=s.list.filter((q,i)=>q.answer!==s.answers[i]);
+    mode='quiz';startSet(mode,missed.length,missed);render();return;
+  }
+  if(a==='listen'){
+    const q=activeQuestion();
+    studyVoice.read(flipped?q.answer+'. '+(q.birth?'Born '+q.birth+'. ':'')+q.explanation:q.prompt,1,0,()=>{},audioFail);return;
+  }
+  if(a==='save'&&inPack())return;
+  if(a==='save'){
+    const q=activeQuestion();mark(q,{saved:!record(q).saved});
+    if(topic==='Saved'&&mode==='cards'){reset();return;}
+    render();return;
+  }
+  if(a==='start-test'){startSet('test',+document.getElementById('length').value);render();return;}
+  if(a==='jump'){s.i=Number(value);render();return;}
+  if(a==='submit'){
+    const blanks=s.list.length-s.answers.filter(Boolean).length;
+    if(blanks)decide('Submit test?',blanks+' unanswered questions will count as missed.','Submit','confirm');
+    else finish();
+    return;
+  }
+  if(a==='confirm'){modal.close();finish();return;}
+  if(a==='choice'){if(s?.kind==='quiz')window.studyVoice.stop();else stop();answer(+value);return;}
+  if(a==='advance'){
+    if(!s||s.result||s.answers[s.i]===undefined)return;
+    stop();
+    if(s.i+1===s.list.length){finish();if(s.kind==='quiz')focusPage();return;}
+    s.i++;
+    if(s.kind==='buzz')buzzRound();else {render();if(s.kind==='quiz')studyLevels.focus();}
+    return;
+  }
+  if(a==='play'){if(playing){stop();render();}else playLines(pausedLine);return;}
+  if(a==='forward'||a==='rewind'){seek(track+(a==='forward'?1:-1));return;}
+  if(a==='buzz'){startSet('buzz',8);session.points=0;buzzRound();return;}
+  if(a==='freeze'){clearInterval(timer);s.frozen=true;render();return;}
+  if(a==='match'){
+    const byAnswer=new Map(shuffle(deck).map(q=>[q.answer,q]));
+    startSet('match',5,[...byAnswer.values()]);
+    Object.assign(session,{right:shuffle(session.list),done:new Set(),left:null,moves:0});
+    render();return;
+  }
+  if(a==='clue'){s.left=value;render();return;}
+  if(a==='pair')pair(value);
+}
+modal.addEventListener('close',()=>{
+  generating?.abort();
+  if(modal.dataset.returnForm){
+    const back=modal.dataset.returnForm;
+    delete modal.dataset.returnForm;
+    if(back==='expand')openDialog('Expand with AI',generatorForm());
+    else app.querySelector('#generation').outerHTML=generatorForm();
+  }
+});
+document.addEventListener('click',event=>{
+  const trigger=event.target.closest('[data-do]');
+  if(trigger&&!trigger.disabled)handle(trigger.dataset.do).catch(err=>{message(err.message);notice(err.message);});
+});
+document.addEventListener('change',event=>{
+  const el=event.target;
+  if(el.id==='gallery-filter')handle('group:'+el.value);
+  if(el.id==='browse-filter')handle('region:'+el.value);
+  if(el.id==='jump-question')handle('jump:'+el.value);
+  if(el.id==='mobile-topic'){const choice=el.value;el.value=topic;handle('filter:'+choice);}
+  if(el.id==='seek')seek(+el.value-1);
+  if(el.id==='speed'){rate=Number(el.value);if(playing)playLines(pausedLine);}
+  if(el.id==='tutor-source')coach.method();
+  if(el.id==='engine'){el.dataset.edited='yes';changeMethod(el);}
+});
+function changeMethod(el){
+    document.getElementById('method').innerHTML=methodUI(el.value);
+    document.getElementById('go').innerHTML=icon('spark',18)+(el.value==='paste'?'Import AI questions':'Generate questions');
+    message('');
+}
+document.addEventListener('keydown',event=>{
+  if(inGallery&&event.key==='/'&&!event.target.closest('input,textarea,select')&&!modal.open&&!StudyPrefs.isOpen){
+    event.preventDefault();document.getElementById('topic-search')?.focus();return;
+  }
+  if(StudyPrefs.isOpen||app.querySelector('#generation')||modal.open||event.ctrlKey||event.metaKey||event.altKey||event.repeat||!deck.length||event.target.closest('input,textarea,select,a,summary'))return;
+  let action;
+  if(studio.drawer||app.querySelector('.study-menu[open]'))return;
+  // Only a revealed multiple-choice answer can be advanced. Keep native
+  // keyboard activation on focused controls, including the button itself.
+  if(mode==='quiz'&&session?.kind==='quiz'&&!session.result&&session.answers[session.i]!==undefined&&
+      ['Enter','ArrowRight',' '].includes(event.key)){
+    if(event.defaultPrevented||event.isComposing||event.shiftKey||event.target.isContentEditable)return;
+    const control=event.target.closest('button');
+    if(control&&(event.key!=='ArrowRight'||control.dataset.do!=='advance'))return;
+    event.preventDefault();handle('advance');return;
+  }
+  if(event.key.toLowerCase()==='f'&&studio.active())action='focus';
+  else if(event.key.toLowerCase()==='u'&&review.canUndo)action='undo';
+  else if(mode==='cards'&&!review.state().closed){
+    action={ArrowLeft:'prev',ArrowRight:'next',' ':'flip',s:'save',S:'save',h:'hint',H:'hint'}[event.key];
+    if(flipped&&/^[1-4]$/.test(event.key))action='rate:'+(+event.key-1);
+  }
+  if(mode==='game'&&session?.kind==='buzz'&&!session.frozen&&event.key===' ')action='freeze';
+  if(mode==='podcast'&&event.key===' ')action='play';
+  if(mode!=='cards'&&document.querySelector('.choices')&&/^[1-4]$/.test(event.key))action='choice:'+(+event.key-1);
+  if(event.key===' '&&event.target.closest('button'))return;
+  if(action){event.preventDefault();handle(action);}
+});
+readRoute();
+if(!inGallery)fillDeck();
+render();
+
+</script>
 </body>
 </html>

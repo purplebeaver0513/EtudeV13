@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Download the website · Étude</title>
   <link rel="icon" href="./favicon.svg">
-  <script src="./study/preferences.js"></script>
-  <link rel="stylesheet" href="./study/study.css">
-  <link rel="stylesheet" href="./study/expanded.css">
-  <link rel="stylesheet" href="./study/gallery.css">
+  <script src="./Upload-1/study/preferences.js"></script>
+  <link rel="stylesheet" href="./Upload-1/study/study.css">
+  <link rel="stylesheet" href="./Upload-1/study/expanded.css">
+  <link rel="stylesheet" href="./Upload-1/study/gallery.css">
   <style>
   .download-bar{display:flex;align-items:center;justify-content:space-between;min-height:75px}
   .download-bar .brand img{width:36px;margin-right:10px}
@@ -43,7 +43,139 @@
       <div class="art books" aria-hidden="true"></div>
     </div>
   </main>
-  <script src="./study/download.js"></script>
+  <script>
+// The hosted release is a complete ZIP. Use short, verified transfers, then
+// expose a normal Save link so no auto-download permission is required.
+const archiveName='EtudeV13-Pages.zip';
+const archiveFolder='';
+async function websiteBlob(report){
+  const get=async path=>{
+    const r=await fetch(path,{cache:'no-cache',signal:AbortSignal.timeout(60000)});
+    if(!r.ok||r.headers.get('content-type')?.includes('text/html')&&!path.endsWith('.html'))throw Error('Could not retrieve '+path);
+    return r;
+  };
+  try{
+    if(!archiveFolder)throw Error("Use the file manifest");
+    const metadata=await (await get(archiveFolder+'index.json')).json();
+    if(metadata.name!==archiveName||!Array.isArray(metadata.parts)||metadata.parts.length<1)throw Error('Different release');
+    const parts=[];
+    let amount=0;
+    for(const [index,part] of metadata.parts.entries()){
+      if(!/^site-[a-f0-9]+\.bin$/.test(part.path))throw Error('Unexpected file');
+      for(let attempt=0;attempt<2;attempt++){
+        try{
+          const bytes=await (await get(archiveFolder+part.path)).arrayBuffer();
+          if(bytes.byteLength!==part.length)throw Error('Incomplete transfer');
+          if(globalThis.crypto?.subtle){
+            const sum=await crypto.subtle.digest('SHA-256',bytes);
+            const hex=Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');
+            if(hex!==part.sha256)throw Error('Transfer checksum failed');
+          }
+          parts.push(bytes);amount+=bytes.byteLength;
+          report('Preparing ZIP · '+Math.round(amount*100/metadata.length)+'%',amount/metadata.length);
+          break;
+        }catch(err){if(attempt)throw err;}
+      }
+    }
+    if(amount!==metadata.length)throw Error('Missing data');
+    return new Blob(parts,{type:'application/zip'});
+  }catch{
+    // A copy published by the user may not include the optional release cache.
+    report('Building a fresh ZIP from the website…',0);
+    const manifest=[".nojekyll","AI_SETUP.md","QUESTION_COUNTS.md","README.md","Upload-1/study/DMSans_400Regular.ttf","Upload-1/study/DMSans_700Bold.ttf","Upload-1/study/Lora_700Bold.ttf","Upload-1/study/app.js","Upload-1/study/atlas.png","Upload-1/study/audio.js","Upload-1/study/bridge.js","Upload-1/study/canada.pdf","Upload-1/study/card-art.js","Upload-1/study/catalog.js","Upload-1/study/challenge.css","Upload-1/study/challenge.js","Upload-1/study/coach.js","Upload-1/study/countries.js","Upload-1/study/difficulty.js","Upload-1/study/directory.js","Upload-1/study/discover.js","Upload-1/study/dm-sans-OFL.txt","Upload-1/study/download.js","Upload-1/study/expanded.css","Upload-1/study/expansion.js","Upload-1/study/field.js","Upload-1/study/files.json","Upload-1/study/flags/CREDITS.txt","Upload-1/study/flags/ODbL.txt","Upload-1/study/gallery.css","Upload-1/study/gallery.js","Upload-1/study/geography.js","Upload-1/study/levels.js","Upload-1/study/lora-OFL.txt","Upload-1/study/more.js","Upload-1/study/navigation.css","Upload-1/study/navigation.js","Upload-1/study/pack.js","Upload-1/study/preferences.css","Upload-1/study/preferences.js","Upload-1/study/questions-1.webp","Upload-1/study/questions-2.webp","Upload-1/study/questions-3.webp","Upload-1/study/questions-4.webp","Upload-1/study/questions-5.webp","Upload-1/study/questions-6.webp","Upload-1/study/questions.js","Upload-1/study/review.js","Upload-1/study/room-cards.js","Upload-1/study/room-night.css","Upload-1/study/studio.css","Upload-1/study/studio.js","Upload-1/study/study.css","Upload-1/study/subjects-1.webp","Upload-1/study/subjects-10.webp","Upload-1/study/subjects-11.webp","Upload-1/study/subjects-12.webp","Upload-1/study/subjects-13.webp","Upload-1/study/subjects-14.webp","Upload-1/study/subjects-15.webp","Upload-1/study/subjects-16.webp","Upload-1/study/subjects-17.webp","Upload-1/study/subjects-18.webp","Upload-1/study/subjects-2.webp","Upload-1/study/subjects-3.webp","Upload-1/study/subjects-4.webp","Upload-1/study/subjects-5.webp","Upload-1/study/subjects-6.webp","Upload-1/study/subjects-7.webp","Upload-1/study/subjects-8.webp","Upload-1/study/subjects-9.webp","Upload-1/study/world-1.webp","Upload-1/study/world-2.webp","Upload-1/study/world-3.webp","Upload-1/study/world-4.webp","Upload-1/study/world-5.webp","Upload-1/study/world-6.webp","Upload-1/study/world-7.webp","Upload-1/study/world.js","Upload-2/study/flags/ad.svg","Upload-2/study/flags/ae.svg","Upload-2/study/flags/af.svg","Upload-2/study/flags/ag.svg","Upload-2/study/flags/al.svg","Upload-2/study/flags/am.svg","Upload-2/study/flags/ao.svg","Upload-2/study/flags/ar.svg","Upload-2/study/flags/at.svg","Upload-2/study/flags/au.svg","Upload-2/study/flags/az.svg","Upload-2/study/flags/ba.svg","Upload-2/study/flags/bb.svg","Upload-2/study/flags/bd.svg","Upload-2/study/flags/be.svg","Upload-2/study/flags/bf.svg","Upload-2/study/flags/bg.svg","Upload-2/study/flags/bh.svg","Upload-2/study/flags/bi.svg","Upload-2/study/flags/bj.svg","Upload-2/study/flags/bn.svg","Upload-2/study/flags/bo.svg","Upload-2/study/flags/br.svg","Upload-2/study/flags/bs.svg","Upload-2/study/flags/bt.svg","Upload-2/study/flags/bw.svg","Upload-2/study/flags/by.svg","Upload-2/study/flags/bz.svg","Upload-2/study/flags/ca.svg","Upload-2/study/flags/cd.svg","Upload-2/study/flags/cf.svg","Upload-2/study/flags/cg.svg","Upload-2/study/flags/ch.svg","Upload-2/study/flags/ci.svg","Upload-2/study/flags/cl.svg","Upload-2/study/flags/cm.svg","Upload-2/study/flags/cn.svg","Upload-2/study/flags/co.svg","Upload-2/study/flags/cr.svg","Upload-2/study/flags/cu.svg","Upload-2/study/flags/cv.svg","Upload-2/study/flags/cy.svg","Upload-2/study/flags/cz.svg","Upload-2/study/flags/de.svg","Upload-2/study/flags/dj.svg","Upload-2/study/flags/dk.svg","Upload-2/study/flags/dm.svg","Upload-2/study/flags/do.svg","Upload-2/study/flags/dz.svg","Upload-2/study/flags/ec.svg","Upload-2/study/flags/ee.svg","Upload-2/study/flags/eg.svg","Upload-2/study/flags/er.svg","Upload-2/study/flags/es.svg","Upload-2/study/flags/et.svg","Upload-2/study/flags/fi.svg","Upload-2/study/flags/fj.svg","Upload-2/study/flags/fm.svg","Upload-2/study/flags/fr.svg","Upload-2/study/flags/ga.svg","Upload-2/study/flags/gb.svg","Upload-2/study/flags/gd.svg","Upload-2/study/flags/ge.svg","Upload-2/study/flags/gh.svg","Upload-2/study/flags/gm.svg","Upload-2/study/flags/gn.svg","Upload-2/study/flags/gq.svg","Upload-2/study/flags/gr.svg","Upload-2/study/flags/gt.svg","Upload-2/study/flags/gw.svg","Upload-2/study/flags/gy.svg","Upload-2/study/flags/hn.svg","Upload-2/study/flags/hr.svg","Upload-2/study/flags/ht.svg","Upload-2/study/flags/hu.svg","Upload-2/study/flags/id.svg","Upload-2/study/flags/ie.svg","Upload-2/study/flags/il.svg","Upload-2/study/flags/in.svg","Upload-2/study/flags/iq.svg","Upload-2/study/flags/ir.svg","Upload-2/study/flags/is.svg","Upload-2/study/flags/it.svg","Upload-2/study/flags/jm.svg","Upload-2/study/flags/jo.svg","Upload-2/study/flags/jp.svg","Upload-2/study/flags/ke.svg","Upload-2/study/flags/kg.svg","Upload-2/study/flags/kh.svg","Upload-2/study/flags/ki.svg","Upload-2/study/flags/km.svg","Upload-2/study/flags/kn.svg","Upload-2/study/flags/kp.svg","Upload-2/study/flags/kr.svg","Upload-2/study/flags/kw.svg","Upload-2/study/flags/kz.svg","Upload-3/study/flags/la.svg","Upload-3/study/flags/lb.svg","Upload-3/study/flags/lc.svg","Upload-3/study/flags/li.svg","Upload-3/study/flags/lk.svg","Upload-3/study/flags/lr.svg","Upload-3/study/flags/ls.svg","Upload-3/study/flags/lt.svg","Upload-3/study/flags/lu.svg","Upload-3/study/flags/lv.svg","Upload-3/study/flags/ly.svg","Upload-3/study/flags/ma.svg","Upload-3/study/flags/mc.svg","Upload-3/study/flags/md.svg","Upload-3/study/flags/me.svg","Upload-3/study/flags/mg.svg","Upload-3/study/flags/mh.svg","Upload-3/study/flags/mk.svg","Upload-3/study/flags/ml.svg","Upload-3/study/flags/mm.svg","Upload-3/study/flags/mn.svg","Upload-3/study/flags/mr.svg","Upload-3/study/flags/mt.svg","Upload-3/study/flags/mu.svg","Upload-3/study/flags/mv.svg","Upload-3/study/flags/mw.svg","Upload-3/study/flags/mx.svg","Upload-3/study/flags/my.svg","Upload-3/study/flags/mz.svg","Upload-3/study/flags/na.svg","Upload-3/study/flags/ne.svg","Upload-3/study/flags/ng.svg","Upload-3/study/flags/ni.svg","Upload-3/study/flags/nl.svg","Upload-3/study/flags/no.svg","Upload-3/study/flags/np.svg","Upload-3/study/flags/nr.svg","Upload-3/study/flags/nz.svg","Upload-3/study/flags/om.svg","Upload-3/study/flags/pa.svg","Upload-3/study/flags/pe.svg","Upload-3/study/flags/pg.svg","Upload-3/study/flags/ph.svg","Upload-3/study/flags/pk.svg","Upload-3/study/flags/pl.svg","Upload-3/study/flags/ps.svg","Upload-3/study/flags/pt.svg","Upload-3/study/flags/pw.svg","Upload-3/study/flags/py.svg","Upload-3/study/flags/qa.svg","Upload-3/study/flags/ro.svg","Upload-3/study/flags/rs.svg","Upload-3/study/flags/ru.svg","Upload-3/study/flags/rw.svg","Upload-3/study/flags/sa.svg","Upload-3/study/flags/sb.svg","Upload-3/study/flags/sc.svg","Upload-3/study/flags/sd.svg","Upload-3/study/flags/se.svg","Upload-3/study/flags/sg.svg","Upload-3/study/flags/si.svg","Upload-3/study/flags/sk.svg","Upload-3/study/flags/sl.svg","Upload-3/study/flags/sm.svg","Upload-3/study/flags/sn.svg","Upload-3/study/flags/so.svg","Upload-3/study/flags/sr.svg","Upload-3/study/flags/ss.svg","Upload-3/study/flags/st.svg","Upload-3/study/flags/sv.svg","Upload-3/study/flags/sy.svg","Upload-3/study/flags/sz.svg","Upload-3/study/flags/td.svg","Upload-3/study/flags/tg.svg","Upload-3/study/flags/th.svg","Upload-3/study/flags/tj.svg","Upload-3/study/flags/tl.svg","Upload-3/study/flags/tm.svg","Upload-3/study/flags/tn.svg","Upload-3/study/flags/to.svg","Upload-3/study/flags/tr.svg","Upload-3/study/flags/tt.svg","Upload-3/study/flags/tv.svg","Upload-3/study/flags/tz.svg","Upload-3/study/flags/ua.svg","Upload-3/study/flags/ug.svg","Upload-3/study/flags/us.svg","Upload-3/study/flags/uy.svg","Upload-3/study/flags/uz.svg","Upload-3/study/flags/va.svg","Upload-3/study/flags/vc.svg","Upload-3/study/flags/ve.svg","Upload-3/study/flags/vn.svg","Upload-3/study/flags/vu.svg","Upload-3/study/flags/ws.svg","Upload-3/study/flags/ye.svg","Upload-3/study/flags/za.svg","Upload-3/study/flags/zm.svg","Upload-3/study/flags/zw.svg","ai-backend/contract.js","ai-backend/worker.js","ai-backend/wrangler.jsonc","ai-config.json","assets/index-BSBdXifD.js","assets/index-Cx8FIHwm.css","assets/pages-storage-B4GcCBb-.js","assets/pdf-Dpg6WJzL.js","assets/pdf-import-qyZllMnj.js","assets/room-local.js","assets/src-GQ84cXgG.js","download.html","favicon.svg","index.html","planner.html","planner/index.html","room-v13-local.js","room-v13.js","room.html","science/audio/equipment.wav","science/audio/method.wav","science/audio/microscope.wav","science/audio/recap.wav","science/audio/safety.wav","science/audio/tools.wav","science/balance.png","science/becher.png","science/cisaille.png","science/colle.png","science/crochet.png","science/cylindre.png","science/dynamo.png","science/erlen.png","science/introduction.pdf","science/microscope.png","science/pincec.png","science/pinces.png","science/scie.png","science/simdut.pdf","science/study-pack.pdf","science/study-preview.png","science/symbol0.png","science/symbol1.png","science/symbol2.png","science/symbol3.png","science/symbol4.png","science/symbol5.png","science/symbol6.png","science/symbol7.png","science/thermo.png","vendor/mespeak/License.txt","vendor/mespeak/mespeak-core.js","vendor/mespeak/mespeak.js","vendor/mespeak/source.zip","vendor/mespeak/voices/de.json","vendor/mespeak/voices/en/en-us.json","vendor/mespeak/voices/es.json","vendor/mespeak/voices/fr.json","vendor/mespeak/voices/it.json","vendor/mespeak/voices/pt.json","vendor/ocr/CORE-LICENSE","vendor/ocr/LICENSE.md","vendor/ocr/lang/eng.traineddata.gz","vendor/ocr/lang/fra.traineddata.gz","vendor/ocr/tesseract-core-lstm.wasm","vendor/ocr/tesseract-core-lstm.wasm.js","vendor/ocr/tesseract-core-relaxedsimd-lstm.wasm","vendor/ocr/tesseract-core-relaxedsimd-lstm.wasm.js","vendor/ocr/tesseract-core-simd-lstm.wasm","vendor/ocr/tesseract-core-simd-lstm.wasm.js","vendor/ocr/worker.min.js","vendor/pdfjs/CMAP-LICENSE","vendor/pdfjs/LICENSE","vendor/pdfjs/cmaps.json","vendor/pdfjs/pdf.worker.min.mjs","vendor/pdfjs/standard_fonts/FoxitDingbats.pfb","vendor/pdfjs/standard_fonts/FoxitFixed.pfb","vendor/pdfjs/standard_fonts/FoxitFixedBold.pfb","vendor/pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb","vendor/pdfjs/standard_fonts/FoxitFixedItalic.pfb","vendor/pdfjs/standard_fonts/FoxitSerif.pfb","vendor/pdfjs/standard_fonts/FoxitSerifBold.pfb","vendor/pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb","vendor/pdfjs/standard_fonts/FoxitSerifItalic.pfb","vendor/pdfjs/standard_fonts/FoxitSymbol.pfb","vendor/pdfjs/standard_fonts/LICENSE_FOXIT","vendor/pdfjs/standard_fonts/LICENSE_LIBERATION","vendor/pdfjs/standard_fonts/LiberationSans-Bold.ttf","vendor/pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf","vendor/pdfjs/standard_fonts/LiberationSans-Italic.ttf","vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf","vendor/pdfjs/wasm/LICENSE_JBIG2","vendor/pdfjs/wasm/LICENSE_OPENJPEG","vendor/pdfjs/wasm/LICENSE_PDFJS_JBIG2","vendor/pdfjs/wasm/LICENSE_PDFJS_OPENJPEG","vendor/pdfjs/wasm/LICENSE_PDFJS_QCMS","vendor/pdfjs/wasm/LICENSE_QCMS","vendor/pdfjs/wasm/jbig2.wasm","vendor/pdfjs/wasm/openjpeg.wasm","vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js","vendor/pdfjs/wasm/qcms_bg.wasm"];
+    const entries=[];
+    for(let i=0;i<manifest.length;i+=6){
+      report('Collecting files · '+i+' / '+manifest.length,i/manifest.length);
+      const batch=await Promise.all(manifest.slice(i,i+6).map(async name=>{
+        if(name==='.nojekyll')return [name,new Uint8Array()];
+        let last;
+        for(let tries=0;tries<3;tries++){
+          try{return [name,new Uint8Array(await (await get('./'+name)).arrayBuffer())];}
+          catch(err){last=err;}
+        }
+        throw last;
+      }));
+      entries.push(...batch);
+    }
+    return makeZip(entries);
+  }
+}
+async function downloadProject(page=false){
+  const label=document.getElementById('download-status');
+  const trigger=document.querySelector('[data-do="download"]');
+  const progress=document.getElementById('release-progress');
+  const links=document.getElementById('save-link')||label;
+  const report=(message,amount)=>{
+    label.textContent=message;
+    if(progress){progress.hidden=false;progress.value=amount;}
+  };
+  trigger.disabled=true;
+  report('Preparing your website ZIP…',0);
+  try{
+    if(location.protocol==='file:')throw Error('This folder already contains the website. Open the online version to download a new copy.');
+    const blob=await websiteBlob(report);
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);
+    link.download=archiveName;
+    link.className=page?'btn solid ready':'simple';
+    link.textContent='Save ZIP · '+(blob.size/1000000).toFixed(1)+' MB';
+    label.textContent='Your ZIP is ready.';
+    links.replaceChildren(link);
+    trigger.hidden=page;
+    if(!page){
+      link.click();
+      setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove();},600000);
+    }
+  }catch(error){
+    label.textContent=location.protocol==='file:'?error.message:'The download was interrupted. Check your connection and try again.';
+    trigger.textContent='Try again';
+    trigger.hidden=location.protocol==='file:';
+  }finally{
+    if(progress)progress.hidden=true;
+    trigger.disabled=false;
+  }
+}
+function makeZip(entries){
+  const table=Uint32Array.from({length:256},(_,i)=>{
+    for(let j=0;j<8;j++)i=i&1?0xedb88320^(i>>>1):i>>>1;
+    return i;
+  });
+  const records=[],directory=[];
+  let offset=0,size=0;
+  const encoder=new TextEncoder();
+  for(const [path,bytes] of entries){
+    let crc=0xffffffff;
+    for(const byte of bytes)crc=table[(crc^byte)&255]^(crc>>>8);
+    const name=encoder.encode(path);
+    const header=new DataView(new ArrayBuffer(30));
+    header.setUint32(0,0x04034b50,true);
+    header.setUint16(4,20,true);
+    header.setUint16(6,0x800,true);
+    header.setUint16(12,0x21,true);
+    header.setUint32(14,~crc,true);
+    header.setUint32(18,bytes.length,true);
+    header.setUint32(22,bytes.length,true);
+    header.setUint16(26,name.length,true);
+    records.push(header.buffer,name,bytes);
+    const entry=new DataView(new ArrayBuffer(46));
+    entry.setUint32(0,0x02014b50,true);
+    entry.setUint16(4,20,true);
+    new Uint8Array(entry.buffer).set(new Uint8Array(header.buffer,4),6);
+    entry.setUint32(42,offset,true);
+    directory.push(entry.buffer,name);
+    size+=46+name.length;
+    offset+=30+name.length+bytes.length;
+  }
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);
+  end.setUint16(8,entries.length,true);
+  end.setUint16(10,entries.length,true);
+  end.setUint32(12,size,true);
+  end.setUint32(16,offset,true);
+  return new Blob([...records,...directory,end.buffer],{type:'application/zip'});
+}
+
+</script>
   <script>
     document.querySelector('[data-do="download"]').addEventListener('click',()=>downloadProject(true));
     downloadProject(true);
