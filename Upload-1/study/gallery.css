@@ -1,0 +1,98 @@
+.gallery .directory-head{margin:5px 0 24px}
+.gallery .directory-head p b{margin-inline:.15rem}
+.gallery .gallery-tabs{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 22px}
+.topic-group+.topic-group{margin-top:34px}
+.topic-group h2{font-size:1.75rem;letter-spacing:-.035em;margin:0 0 16px}
+.subtopic .picture{aspect-ratio:1.5}
+.subtopic .watercolour{display:block;grid-area:1/1;width:100%;aspect-ratio:1.5;background:white var(--sheet) var(--col) var(--row)/400% 400% no-repeat;border-radius:9px}
+.subtopic .category-name{margin-bottom:10px;line-height:1.28}
+.subtopic .category-info{width:calc(100% - 12px);flex-wrap:wrap;margin-top:auto}
+.subtopic .earned{position:static;margin-left:auto;font-size:.82rem;padding:3px 7px}
+.subtopic .category-name,.subtopic .category-info{overflow-wrap:anywhere;max-width:100%}
+.subtopic.all-topics{background:#f0f5ff;border-color:#a6bff9}
+.subtopic.all-topics .category-name,.subtopic.all-topics .category-info{color:var(--blue)}
+.subtopic.all-topics .category-info{font-weight:700}
+.subtopic.all-topics:not(:disabled):hover{background:#e8efff;border-color:var(--blue)}
+.subtopic.collection-tile{border-color:#b3c7ee}
+.subtopic.collection-tile .category-name{color:var(--blue)}
+[data-theme=dark] #app .subtopic.all-topics{background:#20385d;border-color:#6d96e4}
+[data-theme=dark] .subtopic .watercolour{filter:brightness(.9)}
+[data-theme=dark] .subtopic.collection-tile{border-color:#50668b}
+body .gallery #category-search input{background:transparent}
+@media(max-width:980px){
+  .gallery .directory-head{gap:16px}
+  .gallery .gallery-tabs{gap:4px}
+  .subtopic .category-info{gap:5px}
+}
+@media(max-width:740px){
+  .gallery .directory-head{display:block;margin:3px 0 16px}
+  .gallery #category-search{margin-top:14px}
+  .gallery .gallery-tabs{margin-bottom:15px;gap:4px}
+  .gallery .gallery-tabs .region{font-size:.89rem;min-height:37px;padding:7px 10px}
+  .topic-group+.topic-group{margin-top:25px}
+  .topic-group h2{font-size:1.42rem;margin-bottom:12px}
+  .subtopic .category-name{margin-bottom:7px}
+  .subtopic .category-info{font-size:.88rem;width:calc(100% - 8px);flex-direction:row;align-items:center}
+  .subtopic .category-info svg{display:inline-flex}
+  .subtopic .earned{margin-left:0;padding:2px 6px;font-size:.8rem}
+}
+@media(max-width:390px){
+  .gallery .gallery-tabs .region{padding-inline:8px}
+  .subtopic .category-name{font-size:1rem}
+}
+
+.watercolour.collection-1{--sheet:url(subjects-1.webp)}
+.watercolour.collection-2{--sheet:url(subjects-2.webp)}
+.watercolour.collection-3{--sheet:url(subjects-3.webp)}
+.watercolour.collection-4{--sheet:url(subjects-4.webp)}
+.watercolour.collection-5{--sheet:url(subjects-5.webp)}
+.watercolour.collection-6{--sheet:url(subjects-6.webp)}
+.watercolour.collection-7{--sheet:url(subjects-7.webp)}
+.watercolour.collection-8{--sheet:url(subjects-8.webp)}
+.watercolour.collection-9{--sheet:url(subjects-9.webp)}
+@media(max-width:365px){
+  .gallery .directory-head p{word-spacing:normal}
+  .subtopic .category-info>svg{display:none}
+}
+
+/* Wildlife, water and parks use the same illustrated subtopic grid. */
+.watercolour.collection-10{--sheet:url(subjects-10.webp)}
+.watercolour.collection-11{--sheet:url(subjects-11.webp)}
+.watercolour.collection-12{--sheet:url(subjects-12.webp)}
+.watercolour.collection-13{--sheet:url(subjects-13.webp);background-size:200% 300%}
+.art.w11{background-image:url(subjects-11.webp);aspect-ratio:3/2;background-size:400% 400%}
+.art.w11.c{background-position:0 66.666667%}
+.art.w13{background-image:url(subjects-13.webp);aspect-ratio:3/2;background-size:200% 300%}
+.field-intro{margin:0 0 17px;max-width:92ch}
+.topic-group h2+.field-intro{margin-top:-9px}
+.study-suggestions{margin:0 0 18px;max-width:680px;border-top:0;padding-top:0}.gallery-tabs:has(+.study-suggestions){margin-bottom:10px}
+.study-suggestions summary{font-size:.96rem;font-weight:700;color:var(--blue);width:fit-content;padding:5px 0}
+.study-suggestions ul{margin:5px 0;padding:0;list-style:none}
+.study-suggestions li button{min-height:38px;justify-content:flex-start;font-weight:400;text-align:left;padding:6px 8px;font-size:1rem}
+.study-suggestions li button b{font-weight:700}
+@media(min-width:1040px){
+  .gallery-nature .topic-main .study-grid:has(.subtopic:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+}
+
+/* Illustrated discovery galleries */
+.art.w14{background-image:url(subjects-14.webp);aspect-ratio:3/2;background-size:400% 400%}
+.art.w15{background-image:url(subjects-15.webp);aspect-ratio:3/2;background-size:400% 400%}
+.art.w16{background-image:url(subjects-16.webp);aspect-ratio:3/2;background-size:400% 400%}
+.art.w17{background-image:url(subjects-17.webp);aspect-ratio:3/2;background-size:400% 400%}
+.art.w18{background-image:url(subjects-18.webp);aspect-ratio:3/2;background-size:400% 400%}
+.art.spot0{background-position:0.000000% 0.000000%}
+.art.spot1{background-position:33.333333% 0.000000%}
+.art.spot2{background-position:66.666667% 0.000000%}
+.art.spot3{background-position:100.000000% 0.000000%}
+.art.spot4{background-position:0.000000% 33.333333%}
+.art.spot5{background-position:33.333333% 33.333333%}
+.art.spot6{background-position:66.666667% 33.333333%}
+.art.spot7{background-position:100.000000% 33.333333%}
+.art.spot8{background-position:0.000000% 66.666667%}
+.art.spot9{background-position:33.333333% 66.666667%}
+.art.spot10{background-position:66.666667% 66.666667%}
+.art.spot11{background-position:100.000000% 66.666667%}
+.art.spot12{background-position:0.000000% 100.000000%}
+.art.spot13{background-position:33.333333% 100.000000%}
+.art.spot14{background-position:66.666667% 100.000000%}
+.art.spot15{background-position:100.000000% 100.000000%}

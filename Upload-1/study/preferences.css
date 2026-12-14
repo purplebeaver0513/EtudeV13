@@ -1,0 +1,50 @@
+:root{--pref-surface:#fff;--pref-tint:#edf2ff;--pref-text:#132d4c;--pref-line:#dae3ef;--pref-muted:#506784;--pref-action:#2856cc}
+html[data-theme=dark]{--pref-surface:#192a41;--pref-tint:#243d64;--pref-text:#f0f5ff;--pref-line:#354b69;--pref-muted:#b3c6de;--pref-action:#9abaff;background:#0f192b}
+html[data-motion=off] *{transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}
+dialog.pref-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:24px 28px;width:min(510px,94vw);max-height:92dvh;border-radius:22px;color:var(--pref-text);background:var(--pref-surface);border:1px solid var(--pref-line);box-shadow:0 22px 92px #080f2544;font:16px/1.4 DM,Inter,Arial,sans-serif;overflow-y:auto}
+dialog.pref-dialog:not([open]){display:none}
+dialog.pref-dialog::backdrop{background:#06132b99;backdrop-filter:blur(4px)}
+.pref-dialog h2{color:inherit;font:700 1.8rem/1.3 Lora,Georgia,serif;letter-spacing:-.04em;margin:0}
+.pref-dialog h3{font-size:.83rem;text-transform:uppercase;letter-spacing:.1em;color:var(--pref-muted);margin:20px 0 5px;font-weight:700}
+.pref-dialog p{font-size:.88rem;line-height:1.45;color:var(--pref-muted);margin:5px 0}
+.pref-head,.pref-theme,.pref-test,.pref-bottom,.pref-row,.pref-dialog button{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.pref-dialog button{justify-content:center;color:inherit;font:700 .92rem/1.3 DM,Inter,Arial,sans-serif;min-height:42px;padding:9px 12px;border-radius:11px;cursor:pointer;border:1px solid var(--pref-line);background:var(--pref-surface)}
+.pref-dialog button:hover,.pref-dialog button[aria-pressed=true]{color:var(--pref-action);background:var(--pref-tint);border-color:var(--pref-action)}
+.pref-dialog .pref-head button{padding:5px;min-width:35px;min-height:35px}
+.pref-dialog .pref-bottom button:last-child{margin-left:auto;padding-inline:22px;color:#fff;background:#2856d5;border-color:#2856d5}
+.pref-bottom{margin-top:20px}
+.pref-row{padding:8px 0;min-height:42px;font-size:1rem;margin:0;font-weight:400;cursor:pointer;box-sizing:border-box}
+.pref-theme{margin-top:16px}
+.pref-test{margin-top:8px}
+.pref-theme button,.pref-test button{flex:1;gap:7px}
+.pref-test button[data-pref=right]{background:#e0f8eb;color:#146645;border-color:#a4dfbc}
+.pref-test button[data-pref=wrong]{background:#fff0ed;color:#a53528;border-color:#f4bcb0}
+.pref-row input:not([type=file])[type=checkbox]{display:block;appearance:none;width:43px;min-width:43px;height:25px;margin:0;background:#75839b;border:0;border-radius:20px;cursor:pointer;padding:3px;box-sizing:border-box}
+.pref-row input[type=checkbox]::before{content:"";display:block;background:white;width:19px;height:19px;border-radius:50%;transition:transform .16s}
+.pref-row input:not([type=file])[type=checkbox]:checked{background:#305ee0}
+.pref-row input[type=checkbox]:checked::before{transform:translateX(18px)}
+.pref-row input:disabled{opacity:.45;cursor:default}
+.pref-row input[type=range]{display:block;flex:1;min-width:0;width:auto;padding:0;margin:0 8px;accent-color:#4474ef;border:none;cursor:pointer}
+.pref-row output{min-width:41px;text-align:right;color:var(--pref-muted);font-size:.93rem}
+.pref-row select{margin:0;min-width:85px;width:auto;color:var(--pref-text);background-color:var(--pref-surface);border:1px solid var(--pref-line);border-radius:9px;font:inherit;padding:6px 30px 6px 12px}
+.pref-dialog :is(button,input,select):focus-visible{outline:3px solid #86a7ff;outline-offset:3px}
+.spark-shower{position:fixed;z-index:10000;pointer-events:none;width:0;height:0;overflow:visible}
+.spark-shower i{position:absolute;display:block;width:7px;height:11px;border-radius:2px}
+.spark-shower i:nth-child(even){width:8px;height:8px;border-radius:50%}
+.no-streaks .streak{display:none}
+@media(max-width:500px){
+ dialog.pref-dialog{padding:18px}
+ .pref-theme,.pref-test{gap:6px}
+ .pref-dialog button{font-size:.875rem;gap:5px;padding:8px}
+ .pref-row{font-size:.93rem}
+ .pref-dialog h3{margin-top:15px}
+}
+@media(max-width:375px){
+ .pref-dialog .pref-theme button{flex-direction:column;gap:3px;padding:6px 4px;min-width:0}
+ .pref-dialog .pref-theme svg{height:17px}
+ dialog.pref-dialog{padding:14px}
+ .pref-bottom button svg{display:none}
+}
+
+.pref-dialog a.zip-shortcut{display:block;margin:12px 0 0;font:700 1rem/1.45 DM,Arial,sans-serif;color:var(--blue,#224bca);text-decoration:underline;text-underline-offset:3px;text-align:center;padding:8px}
+[data-theme=dark] .pref-dialog a.zip-shortcut{color:#b7d0ff}

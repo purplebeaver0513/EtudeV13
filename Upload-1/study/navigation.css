@@ -1,0 +1,71 @@
+@font-face{font-family:DM;src:url(DMSans_400Regular.ttf);font-display:swap}
+@font-face{font-family:DM;src:url(DMSans_700Bold.ttf);font-weight:600 900;font-display:swap}
+@font-face{font-family:Lora;src:url(Lora_700Bold.ttf);font-weight:700;font-display:swap}
+header.etude-bar{--link:#526780;--logo:#2755d8;--accent-ink:#2755d8;--edge:#dbe3ee;display:block;padding:0;margin:0;background:var(--pref-surface);border:0;border-bottom:1px solid var(--edge);color:var(--pref-text);font:700 16px/1.5 DM,Arial,sans-serif}
+[data-theme=dark] header.etude-bar{--link:#b3c6de;--accent-ink:#9abaff;--logo:#345fcc;--edge:#354b69;background:#192a41}
+.etude-bar #header{width:min(1180px,92vw);margin-inline:auto;min-height:77px;display:flex;align-items:center;gap:clamp(24px,4vw,72px)}
+.etude-bar #header .etude-home{display:flex;align-items:center;font:700 1.8rem/1.17 Lora,Georgia,serif;letter-spacing:-.065em;white-space:nowrap;color:inherit;text-decoration:none}
+.etude-home span{width:37px;height:37px;display:grid;place-items:center;margin-right:10px;border-radius:11px;background:var(--logo);color:white}
+.etude-home b{color:var(--accent-ink);font-weight:700}
+.etude-bar #header :is(nav,.etude-rooms){display:flex;align-items:stretch;align-self:stretch;gap:clamp(6px,1.7vw,24px);padding:0;margin:0}
+.etude-bar #header .etude-rooms{margin-left:auto;gap:15px}
+.etude-bar #header [data-destination]{box-sizing:border-box;display:flex;gap:9px;justify-content:center;align-items:center;border:0;background:transparent;box-shadow:none;position:relative;margin:0;padding:0 4px;min-height:43px;font:700 .93rem/1.35 DM,Arial,sans-serif;color:var(--link);white-space:nowrap;border-radius:0;cursor:pointer;text-decoration:none}
+.etude-bar #header .etude-rooms a{font-size:.9rem}
+.etude-bar #header [data-destination]:is([aria-current],:hover){color:var(--accent-ink)}
+.etude-bar #header [aria-current]::after{content:'';height:3px;position:absolute;bottom:0;left:1px;right:1px;background:currentColor;border-radius:4px 4px 0 0}
+.etude-bar #header svg{display:block;flex:none}
+.etude-bar #header [data-destination=studies] svg{color:var(--accent-ink)}
+.etude-bar #header [data-destination=learn] svg{color:#8053dc}
+.etude-bar #header :is(button,a):focus-visible{outline:3px solid #769bff;outline-offset:-2px}
+@media(max-width:1120px){
+ .etude-bar #header{width:94vw;gap:23px}
+ .etude-bar #header :is(nav,.etude-rooms){gap:12px}
+}
+@media(max-width:980px){
+ .etude-bar #header{flex-wrap:wrap;gap:0;padding-top:8px}
+ .etude-bar #header nav{order:3;width:100%;min-height:48px;gap:26px}
+ .etude-bar #header .etude-rooms{gap:10px;min-height:46px}
+}
+@media(max-width:690px){
+ .etude-bar #header{width:calc(100% - 28px)}
+ .etude-bar #header .etude-home{font-size:1.42rem}
+ .etude-home span{width:30px;height:30px;margin-right:6px}
+ .etude-bar #header .etude-home svg{width:19px}
+ .etude-bar #header .etude-rooms a{font-size:.78rem}
+ .etude-bar #header .etude-rooms svg{display:none}
+ .etude-bar #header nav{gap:0;justify-content:space-between}
+ .etude-bar #header [data-destination]{font-size:.86rem;gap:5px;padding-inline:1px}
+ .etude-bar #header nav svg{width:16px}
+}
+@media(max-width:430px){
+ .etude-bar #header nav svg{display:none}
+ .etude-bar #header [data-destination]{font-size:.81rem}
+}
+@media(max-width:370px){
+ .etude-bar #header .etude-home span{display:none}
+ .etude-bar #header .etude-rooms{gap:6px}
+ .etude-bar #header [data-destination]{font-size:.75rem}
+}
+@media print{.etude-bar{display:none!important}}
+
+/* Keep the same landmarks above the galleries, study packs and planner. */
+.etude-bar #header{min-height:54px}
+.etude-bar #header .etude-home{font-size:1.55rem}
+.etude-home span{width:31px;height:31px;margin-right:8px;border-radius:9px}
+.etude-home svg{width:19px;height:19px}
+.etude-bar #header [data-destination]{font-size:.9rem}
+.etude-bar #header [aria-current]::after{height:2.5px}
+@media(max-width:980px){
+  .etude-bar #header{padding-top:0}
+  .etude-bar #header .etude-home{font-size:1.37rem}
+  .etude-bar #header nav,.etude-bar #header .etude-rooms{min-height:36px}
+  .etude-bar #header [data-destination]{min-height:36px;font-size:.86rem}
+  .etude-home span{width:26px;height:26px;border-radius:8px}
+}
+@media(max-width:690px){
+ .etude-bar #header [data-destination]{font-size:.8rem}
+ .etude-bar #header .etude-rooms [data-destination]{font-size:.77rem}
+}
+@media(max-width:370px){
+ .etude-bar #header [data-destination]{font-size:.74rem}
+}

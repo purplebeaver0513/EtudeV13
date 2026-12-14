@@ -1,0 +1,50 @@
+html[data-theme=dark]{--background:#0f192b;--foreground:#edf3ff;--card:#192a41;--card-foreground:#edf3ff;--popover:#192a41;--popover-foreground:#edf3ff;--primary:#4775e9;--secondary:#243d64;--secondary-foreground:#c1d7ff;--muted:#243550;--muted-foreground:#bdcde6;--accent:#243d64;--accent-foreground:#aac7ff;--border:#344c68;--input:#3b5270;--ring:#96baff;--sidebar:#0b1423;--bg:#0f192b;--ink:#edf3ff;--accent-soft:#223d64;--accent-dark:#aecaff}
+html[data-theme=dark] :is(body,.main-inset,.planner-workspace,.planner-frame,.planner-page,.mobile-app-bar){background:#0f192b;color:#eaf0fa}
+html[data-theme=dark] :is(.surface,.full-select,.topbar,.tab-strip,.download-button,.white-button,.stats-grid>div,.practice-toolbar,.short-answer textarea,.review-preview,.option,.question-map button,.flashcard,.flashcard.flipped,.upload-dialog,.speed-select,.source-select,.icon-button,.saved-recording,.chapter-list>button,.upload-fields>input,.progress-ring>div,.card,.stat,.form-panel,.task-list-panel,.calendar-box,.day-view-box,.transfer-button,.task-item,.task-card,.day,.day-cell,.calendar-day,.empty-state,.modal,.modal-content,.tabs-card,.content-card,.filter-card,.top-card,.tab-button,.panel,.task-row,.day-column){
+ background-color:#192a41;border-color:#354966;color:#eaf0fa
+}
+html[data-theme=dark] :is(.start-card,.info-banner,.feedback,.review-feedback,.option>span,.audio-hero,.audio-badge,.chapter-list>button.selected,.dialog-icon,.drop-zone,.question-map button.done,.day.selected,.tab-button.active,.study-tab[data-state=active],.option:not(:disabled):hover,.answer-key>div,.timeline,.day-view,.day-details,.stat-icon){background:#233e60;color:#e0ecff;border-color:#5277a8}
+html[data-theme=dark] :is(.option.correct,.correct-feedback){background:#133e36;color:#acffda;border-color:#53bf95}
+html[data-theme=dark] .option.wrong{background:#462839;color:#ffc1c4;border-color:#d77678}
+html[data-theme=dark] :is(.surface,.main-inset,.planner-workspace,.page) :is(h1,h2,h3,h4,strong,.title,.question-text,.task-title,.day-number,.date-title,.stat strong){color:#edf3ff}
+html[data-theme=dark] :is(.page,.main-inset,.planner-workspace,.surface) :is(p,small,label,.eyebrow,.study-tab,.muted,.hint,.stat span,.intro-text,.weekday,.subtitle,.day-name,.task-meta,.secondary-text,.date-label){color:#becfe6}
+html[data-theme=dark] :is(.option,.white-button,.study-tab[data-state=active]) p{color:inherit}
+html[data-theme=dark] :is(.page,#root) :is(select,input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),textarea){background-color:#122239;color:#edf3ff;border-color:#445e7e}
+html[data-theme=dark] :is(.page,#root) :is(.primary-button,.btn-primary,button.primary,.add-btn){background:#315fce;color:#fff}
+html[data-theme=dark] :is(.page,#root) :is(.secondary-button,.secondary-btn,.icon-btn,.ghost-btn,.filter-btn,.calendar-cell){background:#1c304c;color:#e1eaff;border-color:#3a526e}
+html[data-theme=dark] :is(.text-button,.section-heading button,.save-indicator button,.study-tab[data-state=active],.planner-fallback a,#backupStatus){color:#a9caff!important}
+html[data-theme=dark] :is(.study-tab,.topbar,.topbar span,.question-count,.progress-info,.breadcrumb,.save-indicator){color:#b9cbe5!important}
+html[data-theme=dark] .study-tab[data-state=active]:after{background:#8cb7ff!important}
+html[data-theme=dark] .page :is(.tab-count,.day-hero,.compact-event,.schedule-item,.event-item,.day-cell,.task-item,.day-cell:hover){background:#203854;color:#d8e9ff;border-color:#3e5672}
+html[data-theme=dark] .page .tab-button[aria-selected=true]{background:#2752b7;color:white}
+html[data-theme=dark] .page .top-card{background:transparent}
+html[data-theme=dark] .page .day-cell:is(.selected,.today){background:#244071;border-color:#9ebcff;color:#f4f8ff}
+
+/* Keep the pack tools below the common navigation. The planner needs the whole width. */
+.room-shell{margin:0;--bar-height:78px}
+.room-shell .etude-bar{position:sticky;top:0;z-index:24}
+.room-shell :is(.brand-header,.workspace-switcher,.mobile-workspace-switcher){display:none!important}
+.room-shell [data-slot=sidebar-wrapper]{min-height:calc(100dvh - var(--bar-height))}
+.room-shell [data-slot=sidebar-container]{top:var(--bar-height);height:calc(100dvh - var(--bar-height))}
+.room-shell .side-content{padding-top:23px!important}
+.room-shell .topbar{height:52px;padding-inline:clamp(16px,3vw,40px)}
+.room-shell .mobile-app-bar{justify-content:flex-end}
+.room-shell[data-workspace=planner] :is([data-slot=sidebar],.topbar,.mobile-app-bar){display:none!important}
+.room-shell[data-workspace=planner] .main-inset{margin:0;width:100%}
+.room-shell[data-workspace=planner] .planner-workspace .planner-frame{height:calc(100dvh - var(--bar-height));min-height:0}
+.room-shell .planner-workspace:not(:has(.planner-loading)) .planner-fallback{display:none}
+@media(max-width:767px){
+ .room-shell .mobile-app-bar{display:none}
+ .room-shell .topbar{padding-inline:12px;gap:6px}
+ .room-shell .topbar-left{gap:6px}
+ .room-shell .topbar-left strong{max-width:40vw}
+}
+@media(max-height:540px){.room-shell[data-workspace=study] .etude-bar{position:relative}.room-shell[data-workspace=study] [data-slot=sidebar-container]{top:0;height:100dvh}}
+.etude-pack-frame{display:block;width:100%;height:600px;border:0;background:transparent}
+.pack-switch{padding:9px 14px;border:1px solid var(--pref-line);color:var(--pref-action);border-radius:10px;background:var(--pref-surface);cursor:pointer}
+body.focused-room{overflow:hidden}
+body.focused-room :is(.etude-bar,[data-slot=sidebar],.topbar,.workspace-footer){display:none!important}
+body.focused-room .etude-pack-frame{position:fixed;inset:0;z-index:120;background:var(--pref-surface);width:100vw!important;height:100dvh!important}
+.room-shell .workspace:has(.etude-pack-frame) .subject-heading{display:none}
+.room-shell .workspace:has(.etude-pack-frame){padding-top:14px}
+.room-shell .workspace:has(.etude-pack-frame) .tab-strip{margin-top:0!important}
