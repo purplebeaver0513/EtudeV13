@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>General Studies · Étude</title>
+  <meta name="description" content="Explore countries, islands and general knowledge with flashcards, quizzes, audio, practice tests and games. Make your own topic with AI.">
+  <link rel="icon" href="./favicon.svg">
+  <script>
+    // This check must also work when none of the external files can load.
+    (() => {
+      let firstMissing = '';
+      window.addEventListener('error', event => {
+        const tag = event.target;
+        if (!firstMissing && (tag.tagName === 'SCRIPT' || tag.rel === 'stylesheet'))
+          firstMissing = tag.getAttribute('src') || tag.getAttribute('href') || '';
+      }, true);
+      window.addEventListener('DOMContentLoaded', () => {
+        const startup = document.getElementById('etude-loading');
+        if (!startup) return;
+        const message = document.createElement('p');
+        message.textContent = firstMissing
+          ? 'Étude could not load ' + firstMissing + '. Check the uploaded files and try again.'
+          : 'Étude could not start. Reload this page or check that JavaScript is enabled.';
+        const help = document.createElement('p');
+        help.textContent = 'For a full ZIP installation, keep the study and ai-backend folders next to index.html.';
+        const retry = document.createElement('button');
+        retry.textContent = 'Try again';
+        retry.style.cssText = 'border:0;border-radius:9px;background:#2651cf;padding:12px 20px;color:white;font:inherit;cursor:pointer';
+        retry.onclick = () => location.reload();
+        startup.setAttribute('role','alert');
+        startup.replaceChildren(message, help, retry);
+      });
+    })();
+    const route = new URLSearchParams(location.search);
+    if (['study','planner'].includes(route.get('app')) || (route.has('view') && !route.has('app')))
+      location.replace('./room.html' + location.search + location.hash);
+  </script>
+  <script src="./study/navigation.js"></script>
+  <script src="./study/preferences.js"></script>
+  <link rel="stylesheet" href="./study/study.css">
+  <link rel="stylesheet" href="./study/expanded.css">
+  <link rel="stylesheet" href="./study/preferences.css">
+  <link rel="stylesheet" href="./study/gallery.css">
+  <script defer src="./ai-backend/contract.js"></script>
+  <script defer src="./study/questions.js"></script>
+  <script defer src="./study/world.js"></script>
+  <script defer src="./study/countries.js"></script>
+  <script defer src="./study/geography.js"></script>
+  <script defer src="./study/expansion.js"></script>
+  <script defer src="./study/more.js"></script>
+  <script defer src="./study/field.js"></script>
+  <script defer src="./study/discover.js"></script>
+  <script defer src="./study/catalog.js"></script>
+  <script defer src="./study/directory.js"></script>
+  <script defer src="./study/gallery.js"></script>
+  <script defer src="./study/audio.js"></script>
+  <script defer src="./study/download.js"></script>
+  <script defer src="./study/difficulty.js"></script>
+  <script defer src="./study/levels.js"></script>
+  <script defer src="./study/challenge.js"></script>
+  <script defer src="./study/review.js"></script>
+  <script defer src="./study/card-art.js"></script>
+  <script defer src="./study/coach.js"></script>
+  <script defer src="./study/studio.js"></script>
+  <script defer src="./study/pack.js"></script>
+  <script defer src="./study/app.js"></script>
+  <link rel="stylesheet" href="./study/navigation.css">
+  <link rel="stylesheet" href="./study/challenge.css">
+  <link rel="stylesheet" href="./study/studio.css">
+</head>
+<body>
+  <header class="etude-bar"><div id="header"></div></header>
+  <main class="wrap" id="app"><div id="etude-loading" style="font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:8vh auto;padding:1.25rem">Opening Étude…</div></main>
+  <dialog id="dialog"></dialog>
+  <div role="status" id="notice" hidden></div>
+  <noscript>Enable JavaScript to use Étude.</noscript>
+</body>
+</html>

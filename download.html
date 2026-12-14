@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Download the website · Étude</title>
+  <link rel="icon" href="./favicon.svg">
+  <script src="./study/preferences.js"></script>
+  <link rel="stylesheet" href="./study/study.css">
+  <link rel="stylesheet" href="./study/expanded.css">
+  <link rel="stylesheet" href="./study/gallery.css">
+  <style>
+  .download-bar{display:flex;align-items:center;justify-content:space-between;min-height:75px}
+  .download-bar .brand img{width:36px;margin-right:10px}
+  .download-bar a.simple{font-weight:700}
+  .download-page{margin:clamp(30px,8vh,94px) auto 30px;max-width:940px}
+  .download-page .panel{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:30px;padding:clamp(20px,4vw,50px)}
+  .download-page h1{font-size:clamp(1.9rem,4vw,2.55rem);margin-bottom:14px}
+  .download-page p{margin:14px 0}
+  .download-page #download-status{color:var(--ink);font-weight:700}
+  .download-page .ready,.download-page button{min-height:50px;width:100%;font-size:1.06rem}
+  .download-page .ready,.download-page .ready:hover{color:white;background:#2651cf;border-color:#2651cf}
+  .download-page .ready:hover{background:#1c40af}
+  .download-page progress{display:block;accent-color:var(--blue);width:100%;margin-bottom:12px}
+  .download-page .hint{font-size:.95rem;margin:22px 0 0}
+  .download-page .art{width:100%}
+  @media(max-width:690px){.download-page .panel{grid-template-columns:1fr;gap:18px}.download-page .art{order:-1;max-width:220px;margin:auto}}
+  </style>
+</head>
+<body>
+  <header><div class="wrap download-bar"><a href="./index.html" class="brand"><img src="./favicon.svg" alt="">étude<b>.</b></a><a class="simple" href="./index.html">General Studies</a></div></header>
+  <main class="wrap download-page">
+    <div class="panel">
+      <section>
+        <h1>Save a copy of Étude</h1>
+        <p>The full website includes all 7,407 questions, spaced review, Focus mode, the timed test, Study room and the planner.</p>
+        <p id="download-status" role="status">Preparing your website ZIP…</p>
+        <progress id="release-progress" max="1" value="0" aria-label="ZIP progress"></progress>
+        <div id="save-link"><button type="button" class="solid" data-do="download" disabled>Preparing ZIP…</button></div>
+        <p class="hint">After saving, extract the whole ZIP and open <strong>index.html</strong>. Personal sets and progress stay in your browser.</p>
+        <noscript>Enable JavaScript to prepare the ZIP.</noscript>
+      </section>
+      <div class="art books" aria-hidden="true"></div>
+    </div>
+  </main>
+  <script src="./study/download.js"></script>
+  <script>
+    document.querySelector('[data-do="download"]').addEventListener('click',()=>downloadProject(true));
+    downloadProject(true);
+  </script>
+</body>
+</html>

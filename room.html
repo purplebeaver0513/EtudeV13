@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="description" content="Study sheets, quizzes, flashcards, PDF imports, recordings and your to-do list."/>
+    <title>Étude — Study & Planner</title>
+    <link rel="icon" href="./favicon.svg"/>
+    <script>window.__ETUDE_PAGES__ = true;</script>
+    <link rel="stylesheet" href="./assets/index-Cx8FIHwm.css">
+  <script src="./study/navigation.js"></script>
+  <script src="./study/preferences.js"></script>
+<link rel="stylesheet" href="./study/room-night.css">
+<link rel="stylesheet" href="./study/preferences.css">
+  <link rel="stylesheet" href="./study/navigation.css">
+</head>
+  <body class="room-shell">
+    <header class="etude-bar"><div id="header"></div></header>
+    <div id="root"><p style="font:16px system-ui;padding:24px">Opening your study room…</p></div>
+    <noscript>Please enable JavaScript to use the quiz, planner and PDF imports.</noscript>
+  <style>
+@media screen and (min-width:768px) {
+  [data-slot="sidebar"].hidden {display:block!important}
+  [data-slot="sidebar-container"].hidden {display:flex!important}
+}
+
+</style>
+<script src="./study/room-cards.js"></script>
+<script src="./study/bridge.js"></script>
+<script>
+  const entry=document.createElement('script');
+  if(location.protocol==='file:')entry.src='./assets/room-local.js';
+  else {entry.type='module';entry.src='./assets/index-BSBdXifD.js';}
+  entry.onerror=()=>{document.querySelector('#root p').textContent='Could not open Study room. Check that you extracted the complete ZIP, including the assets folder.';};
+  document.body.append(entry);
+</script>
+</body>
+</html>
