@@ -1,0 +1,93 @@
+/* Roadside photos keep their original 8:5 ratio, including both views. */
+
+.road-intro{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:12px 0 24px;padding:15px 18px;border:1px solid var(--line);border-radius:15px;background:var(--sheet-bg)}
+.road-intro span{font-size:.95rem;display:inline-flex;align-items:center;gap:8px;color:var(--leaf);font-weight:700}
+.road-intro p{font-size:.94rem;flex:1 1 370px}
+.road-stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,2vw,30px);align-items:center;margin:14px 0 16px}
+.road-stage .road-prompt{min-width:0}
+.exercise .road-prompt h2{font-size:clamp(1.18rem,1.65vw,1.56rem);margin:0 0 14px}
+.road-prompt .choices{grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0 0}
+.road-prompt .choice{min-height:49px;padding:8px 12px;font-size:.96rem}
+.road-hint{font-size:.92rem;margin:0;padding:0;background:transparent;border:0;color:var(--leaf)}
+.road-hint summary{cursor:pointer;display:flex;gap:6px;align-items:center;font-weight:700;width:max-content}
+.road-hint summary::-webkit-details-marker{display:none}
+.road-hint[open] p{font-size:.9rem;padding:10px 12px;border-radius:9px;background:var(--leaf-subtle);color:var(--ink)}
+.road-grid{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:9px;align-items:center;justify-self:center;min-width:0;max-width:595px;margin-inline:auto}
+.road-grid.road-n2,.road-grid.road-n4{grid-template-columns:repeat(2,minmax(0,1fr));max-width:730px}
+.road-grid.road-n4{max-width:560px}
+.road-stage .road-grid.road-n2{grid-template-columns:minmax(0,1fr);max-width:310px}
+#app .road-shot{width:100%;aspect-ratio:1.6;position:relative;padding:0;display:block;overflow:hidden;min-height:0;min-width:0;border-radius:13px;border:0;background:var(--wash);box-shadow:0 0 0 1px #122c461c}
+#app button.road-shot{cursor:zoom-in}
+.road-grid .road-shot img{display:block;width:100%;height:100%;object-fit:contain}
+.road-shot>span{position:absolute;border-radius:7px;display:grid;place-items:center;color:#fff;background:#102439ed;box-shadow:0 1px 3px #11213744;min-width:26px;min-height:26px;line-height:1;font-weight:700;font-size:14px}
+.road-zoom{bottom:7px;right:7px;pointer-events:none}
+.road-num{left:7px;top:7px;pointer-events:none}
+#app button.road-shot:hover .road-zoom{background:#2651cf}
+#app .card-art:has(.road-grid){max-width:none;width:100%}
+#app .audio-art:has(.road-grid){height:auto;width:min(100%,440px);margin:14px auto}
+#app .road-mini{width:min(100%,350px);margin:6px 0 12px}
+#app .road-mini.road-n1{max-width:215px}
+#app .road-mini .road-shot{border-radius:7px}
+#app .pairs .road-mini{max-width:200px;margin:0 auto 7px;gap:3px}
+#app .pairs .road-num{left:2px;top:2px;min-height:14px;min-width:14px;font-size:11px}
+.road-sources{display:flex;flex-wrap:wrap;align-items:center;gap:5px 16px;margin-top:9px;font-size:.86rem;color:var(--pref-action,var(--blue));font-weight:700}
+.road-sources a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+#dialog:has(.road-large){width:min(97vw,1308px,133vh);padding:12px;border-radius:17px}
+#dialog:has(.road-large) h2{font-family:DM,Arial,sans-serif;font-size:1.1rem;margin:0 0 0 6px;letter-spacing:0}
+.road-large img{display:block;width:100%;height:auto;border-radius:10px;margin-top:7px}
+.exercise:has(.road-stage){container-type:inline-size}
+@container (max-width:620px){
+  .road-stage{grid-template-columns:1fr;gap:15px}
+  .road-stage .road-grid.road-n2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:580px}
+  .road-stage .road-grid.road-n1{max-width:340px}
+  .road-stage .road-grid.road-n4{max-width:380px}
+  .road-stage .road-shot>span{min-height:21px;min-width:21px;font-size:12px}
+  .road-stage .road-num{top:4px;left:4px}
+  .road-stage .road-zoom{bottom:4px;right:4px}
+  .road-stage .road-prompt h2{margin-bottom:8px}
+  .road-prompt .choice{min-height:45px;padding:6px 9px}
+}
+@media(max-width:680px){
+  .road-intro{padding:12px;gap:8px 13px;margin-bottom:12px}
+  .road-intro span,.road-intro p{font-size:.85rem}
+  .road-grid{gap:5px}
+  #app .exercise:has(.road-stage){padding:15px}
+  #app .exercise:has(.road-stage) .progress{margin-bottom:10px}
+  #app .card-art:has(.road-grid){width:min(100%,360px)}
+  .road-large{overflow:auto;overscroll-behavior:contain}
+  .road-large img{min-width:168%;max-width:none}
+}
+/* Both category and topic illustrations use the same layout as the country galleries. */
+.picture .art.road-watercolour{display:block;aspect-ratio:3/2;background-size:200% 300%;background-repeat:no-repeat;background-color:white}
+.bollard-art{background-image:url(./bollard-art.webp)}
+.pole-art{background-image:url(./pole-art.webp)}
+[data-theme=dark] .road-watercolour{filter:brightness(.91)}
+#app .pole-grid .road-shot{aspect-ratio:1.38;display:grid;place-items:center;background:var(--wash)}
+#app .pole-grid.road-n1:not(.road-mini) .road-shot{aspect-ratio:1.19}
+#app .pole-grid.road-n2 .road-shot{aspect-ratio:1.5}
+#app .pole-grid .road-shot img{min-height:0;min-width:0;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+#app .pole-grid.road-mini{gap:5px}
+#app .pole-grid.road-mini .road-shot{aspect-ratio:1.36}
+#app .pole-grid.road-n1:not(.road-mini){max-width:460px}
+#app .road-stage .pole-grid.road-n2{max-width:345px}
+#app .card-art .pole-grid.road-n2{grid-template-columns:minmax(0,1fr);max-width:310px}
+
+.pole-credits{max-width:100%;padding:0;border:0;margin:10px 0 0;background:transparent;text-align:left;font-size:.9rem}
+.pole-credits summary{cursor:pointer;font-weight:700;color:var(--muted);padding:5px 0}
+.pole-credits ol{padding-left:1.35rem;margin:.4rem 0}
+.pole-credits li{margin:0 0 8px;overflow-wrap:anywhere}
+.pole-credits a{text-decoration:underline;text-underline-offset:3px}
+.road-large.pole-large{display:flex;align-items:flex-start;overflow:auto}
+.road-large.pole-large img{max-height:77dvh;width:100%;height:auto;object-fit:contain}
+@container (max-width:620px){
+ #app .road-stage .pole-grid.road-n1{max-width:355px}
+ #app .road-stage .pole-grid.road-n1 .road-shot{aspect-ratio:1.56}
+ #app .road-stage .pole-grid.road-n2{max-width:560px}
+ #app .road-stage .pole-grid.road-n2 .road-shot{aspect-ratio:1.04}
+ #app .road-stage .pole-grid.road-n4{max-width:375px}
+}
+@media (max-width:680px){
+ #app .card-art .pole-grid.road-n2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%}
+ .road-large.pole-large img{min-width:135%;max-height:none}
+ .road-large.pole-large img[height="1150"]{min-width:100%}
+}

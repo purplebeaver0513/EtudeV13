@@ -1,0 +1,50 @@
+/* The same illustration tiles work in the gallery, study room and mixed round. */
+#app .ev-art{display:block;width:100%;aspect-ratio:15/8;background:white url(./everyday.webp) var(--x) var(--y)/400% 500% no-repeat;border-radius:13px;overflow:hidden}
+#app .card-art>.ev-art{max-width:470px}
+#app .picture>.ev-art{grid-area:1/1}
+#app .picture:has(.ev-art){background:#fff}
+[data-theme=dark] .ev-art{filter:brightness(.9)}
+.ev-stage{display:flex;align-items:center;gap:clamp(14px,2vw,32px);margin-top:16px}
+#app .ev-stage>.ev-art{flex:0 0 auto;width:32%;max-width:255px}
+#app .ev-stage h2{margin:0;text-wrap:pretty}
+.bq-actions,.bq-head,.bq-meta,.bq-bottom{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.bq-actions{gap:10px;justify-content:center;flex-wrap:wrap}
+#app .bq-wrap{max-width:960px;margin:0 auto}
+#app .bq-head{margin:4px 0 18px}
+#app .bq-head h1{font-size:clamp(1.6rem,4vw,2.12rem);line-height:1.2;margin:0}
+#app .bq-game{margin:0;overflow-wrap:anywhere}
+#app .bq-meta{margin:0 0 12px;flex-wrap:wrap;color:var(--pref-muted);font-size:.95rem;font-weight:700;gap:6px}
+.bq-meta span:last-child{color:#157155}
+#app .bq-bottom{margin-top:10px;color:var(--pref-muted);font-size:.92rem}
+#app .bq-key{text-align:right;font-size:.9rem;margin:0}
+#app .bq-game .eyebrow{letter-spacing:.055em;font-size:.85rem}
+#app .bq-results{margin:auto;max-width:700px;text-align:center}
+#app .bq-results>.ev-art{margin:0 auto 13px;max-width:240px}
+#app .bq-results h1{margin:10px 0 6px;font-size:clamp(2rem,4.5vw,3rem)}
+#app .bq-results h2{margin:24px 0 4px;font-size:1.22rem}
+.bq-results .bq-actions{margin-top:24px}
+.bq-results ul{padding:0;margin:10px auto 20px;max-width:500px}
+.bq-results li{display:flex;gap:16px;border-bottom:1px solid var(--pref-line);justify-content:space-between;padding:9px;text-align:left}
+.bq-results li b{white-space:nowrap;color:var(--pref-muted)}
+#app .study-shortcuts{background:var(--pref-surface);border:1px solid var(--pref-line);padding:11px 18px}
+#app .study-shortcuts .solid{color:var(--pref-action);border-color:var(--pref-line);background:var(--pref-tint);box-shadow:none}
+[data-theme=dark] .bq-meta span:last-child{color:#82e2be}
+@media(max-width:700px){
+ #app .bq-bottom{flex-wrap:wrap;gap:4px}
+ #app .bq-bottom p{font-size:.86rem}
+ .ev-stage{display:block}
+ #app .ev-stage>.ev-art{width:144px;margin:0 auto 13px}
+ #app .bq-wrap .bq-game h2{font-size:1.32rem}
+ #app .bq-meta{font-size:.85rem}
+}
+.bq-formats .bq-size,.bq-formats .bq-description{margin:5px 6px 0;font-weight:400;white-space:normal;line-height:1.45}
+.bq-formats .bq-size{font-weight:700;color:var(--pref-action)}
+.bq-formats .bq-description{margin-block:10px;color:var(--pref-muted);font-size:.96rem}
+.bq-formats .category-info{font-weight:700;color:var(--pref-action)}
+@media(max-width:540px){
+  .bq-formats .study-grid{grid-template-columns:minmax(0,1fr)}
+  .bq-formats .category{padding:12px}
+  .bq-formats .picture{aspect-ratio:2.6}
+  #app .bq-formats .ev-art{max-width:72%}
+  .bq-formats .category-name{font-size:1.25rem}
+}
