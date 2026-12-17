@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>General Studies · Étude</title>
-  <meta name="description" content="Explore University Prep, countries, islands and general knowledge with flashcards, quizzes, audio, practice tests and games. Make your own topic with AI.">
+  <meta name="description" content="Explore IB Prep, University Prep, countries, islands and general knowledge with flashcards, quizzes, audio, practice tests and games. Make your own topic with AI.">
   <link rel="icon" href="./favicon.svg">
   <script>
     // This check must also work when none of the external files can load.
@@ -46,9 +46,11 @@
   <link rel="stylesheet" href="./Upload-1/study/challenge.css">
   <link rel="stylesheet" href="./Upload-1/study/studio.css">
   <link rel="stylesheet" href="./university.css">
+
   <link rel="stylesheet" href="./bollards.css">
   <link rel="stylesheet" href="./video-games.css">
   <link rel="stylesheet" href="./big-quiz.css">
+
 </head>
 <body>
   <header class="etude-bar"><div id="header"></div></header>
@@ -196,6 +198,7 @@
 <script src="./poles.js"></script>
 <script src="./video-games.js"></script>
 <script src="./everyday.js"></script>
+<script src="./reach.js"></script>
 <script>
 // Keys are permanent. They appear in links and in the browser's saved study sets.
 const studyCatalog = (() => {
@@ -254,6 +257,10 @@ const studyCatalog = (() => {
       if(!topics.includes(q.topic))topics.push(q.topic);
       cards.push(q);
     }
+    for(const q of reachPack.cards)if(q.origin===id){
+      if(!topics.includes(q.topic))topics.push(q.topic);
+      cards.push(q);
+    }
     const periods=[];
     for(const q of cards){
       const born=window.STUDY_BIRTHS[id]?.[q.answer]||allBirths[q.answer];
@@ -296,6 +303,13 @@ const studyCatalog = (() => {
   const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
     .replace(/['’.]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\bst (?=kitts|vincent|lucia|martin|barthelemy)/g,'saint ');
   const extra = {
+    'Spelling':'spell vocabulary dictation',
+    'Mental math':'arithmetic mental maths math calculations',
+    'Canadian history & government':'Canada government parliament civics politics',
+    'Music & composers':'music instruments musical',
+    'Fractions & percentages':'fractions percentages decimals percent',
+    'Lakes & rivers':'water lakes rivers',
+    'Canadian place names':'canada cities places names canadian geography',
     'Canadian licence plate slogans':'license plates canadian licence',
     'Canadian coins & bills':'money currency banknotes bank notes nickels dimes quarters loonies toonies',
     'Origins of country & province names':'origin countries provinces etymology names',
@@ -352,7 +366,7 @@ const studyCatalog = (() => {
   };
   // Island names and historical figures are indexed from the actual lessons.
   // Exclude distractors so that wrong answers never lead to a category.
-  for(const item of [...categories,everyday.view]){
+  for(const item of [...categories,everyday.view,reachPack.view]){
     item.search=normalize([item.name,item.aliases,item.group==='Countries'?'countries':item.group,...item.regions,item.isGroup?'island groups':''].join(' ')).split(' ');
     item.lessons=item.cards.map(q=>({q,text:normalize([q.prompt,q.answer,q.explanation].join(' '))}));
   }
@@ -413,6 +427,657 @@ const studyCatalog = (() => {
 <script src="./majors.js"></script>
 <script src="./university.js"></script>
 <script>
+// Independent Diploma Programme study paths. Course ids and card progress
+// are separate from majors. Shared foundations live in the offline concept bank.
+const ib=(()=>{
+  const U=university, links={
+  "0": "https://ibo.org/programmes/diploma-programme/curriculum/",
+  "3": "https://ibo.org/programmes/diploma-programme/curriculum/language-and-literature/language-a-literature/",
+  "4": "https://ibo.org/programmes/diploma-programme/curriculum/language-and-literature/language-a-language-and-literature/",
+  "5": "https://ibo.org/programmes/diploma-programme/curriculum/language-and-literature/literature-and-performance/",
+  "7": "https://ibo.org/programmes/diploma-programme/curriculum/language-acquisition/classical-languages/",
+  "8": "https://ibo.org/programmes/diploma-programme/curriculum/language-acquisition/language-ab-initio/",
+  "9": "https://ibo.org/programmes/diploma-programme/curriculum/language-acquisition/language-b/",
+  "11": "https://ibo.org/programmes/diploma-programme/curriculum/individuals-and-societies/business-and-management/",
+  "12": "https://ibo.org/programmes/diploma-programme/curriculum/individuals-and-societies/digital-society/",
+  "13": "https://ibo.org/programmes/diploma-programme/curriculum/individuals-and-societies/economics/",
+  "14": "https://ibo.org/programmes/diploma-programme/curriculum/individuals-and-societies/geography/",
+  "15": "https://ibo.org/programmes/diploma-programme/curriculum/individuals-and-societies/global-politics/",
+  "16": "https://ibo.org/programmes/diploma-programme/curriculum/individuals-and-societies/history/",
+  "17": "https://ibo.org/programmes/diploma-programme/curriculum/individuals-and-societies/philosophy/",
+  "18": "https://ibo.org/programmes/diploma-programme/curriculum/individuals-and-societies/psychology/",
+  "19": "https://ibo.org/programmes/diploma-programme/curriculum/individuals-and-societies/social-and-cultural-anthropology/",
+  "20": "https://ibo.org/programmes/diploma-programme/curriculum/individuals-and-societies/world-religions/",
+  "22": "https://ibo.org/programmes/diploma-programme/curriculum/sciences/biology/",
+  "23": "https://ibo.org/programmes/diploma-programme/curriculum/sciences/chemistry/",
+  "24": "https://ibo.org/programmes/diploma-programme/curriculum/sciences/computer-science/",
+  "25": "https://ibo.org/programmes/diploma-programme/curriculum/sciences/design-technology/",
+  "26": "https://ibo.org/programmes/diploma-programme/curriculum/sciences/environmental-systems-and-societies/",
+  "27": "https://ibo.org/programmes/diploma-programme/curriculum/sciences/physics/",
+  "28": "https://ibo.org/programmes/diploma-programme/curriculum/sciences/sports-exercise-and-health-science/",
+  "29": "https://ibo.org/programmes/diploma-programme/curriculum/mathematics/",
+  "31": "https://ibo.org/programmes/diploma-programme/curriculum/the-arts/dance/",
+  "32": "https://ibo.org/programmes/diploma-programme/curriculum/the-arts/film/",
+  "33": "https://ibo.org/programmes/diploma-programme/curriculum/the-arts/music/",
+  "34": "https://ibo.org/programmes/diploma-programme/curriculum/the-arts/theatre/",
+  "35": "https://ibo.org/programmes/diploma-programme/curriculum/the-arts/visual-arts/",
+  "37": "https://ibo.org/programmes/diploma-programme/curriculum/dp-core/creativity-activity-and-service/",
+  "38": "https://ibo.org/programmes/diploma-programme/curriculum/dp-core/extended-essay/",
+  "39": "https://ibo.org/programmes/diploma-programme/curriculum/dp-core/theory-of-knowledge/",
+  "40": "https://www.ibo.org/programmes/diploma-programme/curriculum/other-dp-subjects-offered-by-the-ib/"
+};
+  const root={id:'ib',name:'IB Prep',list:[]},nodes=new Map([[root.id,root]]),courses=new Map();
+  const groups=[
+    ['literature','Studies in language and literature','Read closely, compare voices and stage a scene.'],
+    ['languages','Language acquisition','Use language in context and read classical texts.'],
+    ['societies','Individuals and societies','Evaluate evidence about people, power and place.'],
+    ['sciences','Sciences','Use models, measurements and experiments to explain change.'],
+    ['maths','Mathematics','Choose between analysis and applied modelling.'],
+    ['arts','The arts','Explore how creative choices shape an audience’s experience.'],
+    ['core','DP core','Plan your essay, reflect on service and question what you know.'],
+    ['school','School-based subjects','Explore specialist subjects offered by participating schools.'],
+    ['pilots','Pilot subjects','Explore courses being trialled at selected schools.']
+  ].map(([key,name,description],i)=>{
+    const node={id:'ib-group-'+key,name,description,i,list:[],tag:i<6?'Group '+(i+1):['Core','School-based','Pilot'][i-6]};
+    nodes.set(node.id,node);return node;
+  });
+  // University Prep groups its language subjects in a different display order.
+  const byTerms=new Map(U.majors.map(m=>[m.terms,m]));
+  const foundation=i=>byTerms.get(window.PREP_MAJORS[i][2]);
+  const languages=[129,130,131,132,133,134].map(foundation);
+  const aliases={'a-lit':'English A literature','a-lang-lit':'English A lang lit','language-b':'English B',
+    'lit-performance':'drama','computer':'CS computing','design':'DT','sehs':'SEHS PE sport',
+    'ess':'ESS environmental science','politics':'global politics GP','business':'BM business management',
+    'math-aa':'math maths AA','math-ai':'math maths AI','visual':'visual art VA','turkey':'Türkiye'};
+  function add(g,key,name,link,sources,work,extras){
+    const parent=groups[g],id='ib-'+key,art=foundation(sources[0][0]).art;
+    const terms=extras.trim().split('\n').map(line=>line.trim().split('|'));
+    const used=new Set(terms.map(t=>U.norm(t[0])));
+    for(const [index,from=0,to=25] of sources){
+      for(const triple of window.PREP_MAJORS[index][2].slice(from,to)){
+        const k=U.norm(triple[0]);
+        if(terms.length<25&&!used.has(k)){terms.push(triple);used.add(k)}
+      }
+    }
+    const level=work.length===4?'SL & HL':g===6?'Core':g===8?'Pilot':g===7?'School-based · SL':'SL';
+    const m={id,name,link:links[link],level,parent,work,art,terms,topics:U.topics,regions:[],periods:[],collections:{},
+      kind:'course',prep:true,ib:true,ic:'book',group:'IB Prep',concepts:terms.map((_,i)=>id+'-'+i)};
+    m.keyword=U.norm([key,name,level,parent.name,parent.tag,aliases[key]||'',([8,9].includes(link)||key==='language-culture'?languages.map(c=>c.name).join(' '):''),...terms.map(t=>t[0])].join(' '));
+    Object.defineProperty(m,'cards',{get(){return this.bank??=U.makeBank(this)}});
+    courses.set(id,m);studyCatalog.byID.set(id,m);parent.list.push(m);root.list.push(m);
+  }
+  add(0,'a-lit','Language A: literature',3,[[122,0,16],[126]],[
+    '“Every morning I set two cups on the table. Every night I wash just one.” How does the structure suggest loss?',
+    'The repeated opening makes a ritual out of waiting. The change from two cups to one invites us to infer absence without naming the missing person.',
+    'Compare the cups with “At dawn the house forgets your name.” How does each speaker handle memory?',
+    'One speaker keeps a place ready through a physical habit. The other gives the house a human capacity to forget, distancing the speaker from the act. Both use a domestic setting to measure loss.'
+  ],`Anaphora|Repetition at the start of successive clauses or lines|We waited at the river. We waited at the gate.
+  Volta|A turn in a poem’s thought or feeling|A sonnet shifts from praise to doubt in its closing lines
+  Caesura|A pronounced pause within a line of verse|A dash breaks the rhythm halfway through a line`);
+  add(0,'a-lang-lit','Language A: language and literature',4,[[66,0,9],[144,0,7],[122]],[
+    'An ad reads “You earned this” above an empty beach. How do text and image position the reader?',
+    '“You” addresses the reader individually. The empty beach offers privacy as a reward, so a purchase feels like recognition for hard work.',
+    'Rewrite the ad for a conservation campaign. Justify a change to both modes.',
+    '“We share this” alongside nesting birds changes the implied owner. The inclusive pronoun makes protection collective, and the birds make another user of the beach visible.'
+  ],`Salience|The visual prominence of one element over others|A red umbrella is the only colour in a grey photograph
+  Direct address|Explicitly speaking to a reader or audience|A poster asks “Will you join us?”
+  Anchorage|Words guiding the interpretation of an image|A headline labels a crowd photograph as a victory celebration`);
+  add(0,'lit-performance','Literature and performance',5,[[166,0,14],[122]],[
+    'Turn “He nearly spoke, then folded the letter again” into ten seconds of silent action. Explain one choice.',
+    'Step towards the other actor, draw breath and stop. Fold the page twice, very slowly. The contrast between the quick approach and slow retreat makes hesitation visible.'
+  ],`Subtext|An unstated intention beneath spoken words|A character says “Stay for tea” while guarding the door
+  Proxemics|Meaning conveyed through physical distance|Two friends move to opposite ends of the stage after an argument
+  Tableau|A still group image staged by performers|The actors freeze in a circle pointing at one empty chair`);
+  add(1,'latin','Latin',7,[[125,12,20],[124,10,22]],[
+    'Translate “Puella nautam videt.” Which ending identifies the object?',
+    'The girl sees the sailor. Nautam is accusative singular, marked by -am. Puella is the nominative subject.',
+    'Change that sentence to “The sailor is seen by the girl.” Account for the forms.',
+    'Nauta ā puellā vidētur. Nauta becomes the nominative subject, ā takes an ablative agent and the passive verb ends in -tur.'
+  ],`aqua|Water in Latin|Aqua fluit. The water flows.
+  terra|Land or earth in Latin|Terra est magna. The land is great.
+  urbs|A city in Latin|Urbs antiqua est. The city is ancient.
+  amicus|A male friend in Latin|Amicus venit. A friend arrives.
+  via|A road or way in Latin|Via longa est. The road is long.
+  rex|A king in Latin|Rex audit. The king listens.
+  lux|Light in Latin|Lux clara est. The light is bright.
+  bellum|War in Latin|Bellum finitur. The war ends.
+  pax|Peace in Latin|Pacem petunt. They seek peace.
+  mare|Sea in Latin|Mare altum est. The sea is deep.
+  videt|He, she or it sees in Latin|Lunam videt. She sees the moon.
+  amat|He, she or it loves in Latin|Patriam amat. He loves his homeland.
+  sunt|Third-person plural present of Latin “to be”|Hic sunt. They are here.
+  Nominative|Case normally marking the subject of a finite verb|In “canis currit” the case of canis shows who runs
+  Accusative|Case commonly used for a direct object|In “librum lego” the ending of librum marks what I read
+  Genitive|Case typically expressing possession|In “filia regis” the form regis tells whose daughter
+  Dative|Case often marking the recipient|In “puero do” the form puero marks the boy receiving something
+  Ablative absolute|Latin participial or nominal construction grammatically detached from the main clause|Urbe capta, milites discesserunt. Once the city had been captured, the soldiers left.`);
+  add(1,'greek','Classical Greek',7,[[125,10,20],[124,10,21]],[
+    'Translate “ὁ παῖς βλέπει τὸν ἵππον.” What tells us which noun is the object?',
+    'The child sees the horse. The accusative article τόν and the ending of ἵππον mark the object. The article ὁ is nominative.',
+    'Compare ἔγραφε and ἔγραψε in a narrative. What changes if both are translated “wrote”?',
+    'The imperfect ἔγραφε can present writing in progress or as habitual. The aorist ἔγραψε views it as a whole. A single English past tense can obscure this difference.'
+  ],`λόγος|Greek noun for word, account or reason|ὁ λόγος is the account being given
+  οἶκος|Greek noun for house or household|ὁ οἶκος is a family’s home
+  θάλασσα|Greek noun for the sea|ἡ θάλασσα is where sailors travel
+  ἵππος|Greek noun for horse|ὁ ἵππος is an animal used to pull a chariot
+  ἥλιος|Greek noun for sun|ὁ ἥλιος gives daylight
+  ὕδωρ|Greek noun for water|τὸ ὕδωρ fills a drinking vessel
+  βίος|Greek noun for life or livelihood|ὁ βίος can describe someone’s way of living
+  δῶρον|Greek noun for gift|τὸ δῶρον is received on a special occasion
+  φίλος|Greek word for a male friend|ὁ φίλος offers companionship
+  νόμος|Greek word for law or custom|ὁ νόμος sets a rule for the city
+  γράφω|I write in Greek|γράφω ἐπιστολήν means I compose a letter
+  λέγω|I say or speak in Greek|λέγω ταῦτα means I say these things
+  εἰμί|First-person singular present of Greek “to be”|φίλος εἰμί means I am a friend
+  Rough breathing|Mark signalling an initial h sound in classical Attic|The sign above the first letter of ἡμέρα
+  Aorist|Greek verb form presenting an action as a whole|ἔλυσα presents the releasing as a complete event
+  Imperfect|Past tense with an ongoing or repeated viewpoint|ἔλυον can mean I was releasing
+  Vocative|Case used for directly addressing someone|ὦ φίλε calls out to a friend`);
+  add(1,'ab-initio','Language ab initio',8,[[128,0,16],[127,9,15]],[
+    'In your target language, invite a friend to an activity. Give a place and time and ask for a reply.',
+    'French example — “Salut Léa ! On va au parc samedi à quinze heures ? Dis-moi si tu peux venir.” Check for a friendly greeting, activity, location, time and response request.'
+  ],`Time expression|A phrase that tells when something happens|“Tomorrow at eight” specifies a meeting slot
+  Question word|A word signalling the information an answer should supply|“Where” asks for a location
+  Connector|A word or phrase linking ideas across a message|“Because” introduces a reason for missing class
+  Self-introduction|A first statement giving your identity to someone new|“Hi, I’m Ari and I’m from Ottawa.”`);
+  add(1,'language-b','Language B',9,[[127,9,16],[128,9,15],[128,20,25],[124,18,25]],[
+    'In your target language, persuade classmates to cycle to school. Acknowledge one objection.',
+    'Spanish example — “¿Vives lejos? Ven en autobús hasta el parque y pedalea con nosotros desde allí.” The question recognises distance and the invitation offers a practical alternative.',
+    'Now write to the head teacher. Explain how the audience changes your register and evidence.',
+    '“Le propongo una prueba de dos semanas. Compararemos la participación antes y después.” Formal address, a defined duration and a measurable comparison make the request easier to assess.'
+  ],`Concession|Acknowledging a competing point before advancing your position|Although the journey is long, the route is scenic
+  Cohesion|Connections between sentences that help a text hold together|A pronoun in sentence two refers back to a person introduced in sentence one
+  Circumlocution|Describing an idea indirectly when the precise word is unavailable|Asking for the thing that opens a can when the word for the tool escapes you`);
+  add(2,'business','Business management',11,[[39,0,10],[46,0,7],[52]],[
+    'A café pays $600 per month in fixed costs. A drink sells for $5 and costs $2 to make. How many drinks cover costs?',
+    'Each drink contributes $3 towards fixed costs. Divide $600 by $3 to find the break-even point of 200 drinks.',
+    'A supplier offers a machine costing another $240 per month that cuts unit cost by $1. At 220 drinks, should the café accept?',
+    'The saving is $220 against $240 in extra costs, so monthly profit falls by $20. Above 240 drinks the saving exceeds the fee, assuming no other changes.'
+  ],`Unit contribution|Selling price less variable cost per unit|A $9 ticket with $2 in variable costs provides $7 towards fixed costs and profit
+  Margin of safety|Actual or forecast sales above the break-even level|A theatre needs 60 guests and expects 95, leaving a cushion of 35
+  Capacity utilisation|Actual output expressed as a percentage of maximum possible output|A line produces 800 items out of a possible 1,000`);
+  add(2,'digital','Digital society',12,[[144,0,7],[20,0,7],[21,0,5],[139,13]],[
+    'A school app ranks students by posts. Identify one assumption and one group it could disadvantage.',
+    'The ranking assumes that visible posting measures learning. A student who reads carefully but has limited internet access may receive a low rank.',
+    'Develop a fairer evaluation and a way to detect unintended consequences.',
+    'Offer offline reflections and assess evidence of understanding with one rubric. Compare results by access to devices and interview students who change rank substantially.'
+  ],`Digital divide|Unequal opportunity to access or benefit from digital tools|A rural class has to share a single unreliable internet connection
+  Datafication|Converting an activity into quantifiable records|A reading app logs pauses and page turns
+  Algorithmic accountability|Responsibility for explaining and correcting automated decisions|A review board investigates ranking errors and can reverse them`);
+  add(2,'economics','Economics',13,[[48],[49]],[
+    'Draw the market for apples after a frost destroys some of the harvest. What happens if demand is unchanged?',
+    'Shift supply to the left. With upward-sloping supply and downward-sloping demand, equilibrium price rises and the quantity traded falls.',
+    'Price rises 10% while quantity demanded falls 4%. Estimate price elasticity and the change in revenue.',
+    'Using initial values, elasticity is −0.4, so demand is inelastic. Revenue becomes 1.10 × 0.96 = 1.056 times the original, up 5.6%.'
+  ],`Consumer surplus|Willingness to pay above the actual price paid|A buyer willing to spend $15 pays $11 and gains $4 of net benefit
+  Deadweight loss|Net surplus lost when beneficial trades fail to occur or harmful trades occur|A tax prevents a trade worth $3 more to the buyer than its resource cost
+  Terms of trade|Index of export prices relative to import prices|An economy can buy more imports with the same volume of exports as export prices rise`);
+  add(2,'geography','Geography',14,[[108,0,16],[6,0,5],[4]],[
+    'Two districts each have 60,000 people. Their areas are 20 and 120 km². Compare population densities and give one limitation.',
+    'They have 3,000 and 500 people per km². The first is six times as dense on average. District means hide variation inside each boundary.',
+    'How would you investigate whether density predicts access to transit?',
+    'Use equal-sized grid cells and measure the share of homes within a ten-minute walk of a frequent stop. Compare similar-income cells and check barriers such as highways.'
+  ],`Dependency ratio|Population in specified dependent age bands relative to the working-age band|There are 45 children and older residents for every 100 working-age residents
+  Urban heat island|A built-up area warmer than its rural surroundings|After sunset the city centre stays warmer than adjacent fields
+  Drainage basin|Land area draining to a common outlet|Rain on both sides of a valley feeds one stream at its mouth`);
+  add(2,'politics','Global politics',15,[[101,0,5],[102,0,17],[146,15]],[
+    'A country attracts partners through popular films and scholarships. Explain how this differs from an embargo.',
+    'Films and study opportunities may create attraction and trust, an example of soft power. An embargo pressures a government through economic costs.',
+    'How could you evaluate a claim that a scholarship programme changed another state’s foreign policy?',
+    'Trace decisions before and after the programme, compare with similar states that did not participate and look for evidence from officials. Shared interests may explain both the programme and later policy.'
+  ],`Positive liberty|Freedom understood as the effective capacity to act|Public education enables citizens to take part in informed debate
+  Negative liberty|Freedom understood as absence of external interference|A newspaper can criticise officials without prior censorship
+  Non-state actor|Entity influencing political outcomes without being a sovereign government|A cross-border coalition of charities campaigns to change a treaty`);
+  add(2,'history','History',16,[[135],[136]],[
+    'A mayor’s election leaflet says a strike was peaceful. What is one value and one limitation for a historian?',
+    'It reveals the public image the mayor wanted during the campaign. The incentive to reassure voters could lead to omissions about violence. Compare reports from workers and police.',
+    'A diary reports a fight. Does that disprove the leaflet? Outline a defensible argument.',
+    'Locate the diary entry in time and place. An isolated clash can coexist with a largely peaceful strike. Compare independent accounts across several days before assessing the mayor’s generalisation.'
+  ],`Selection of evidence|Choosing which surviving records to include in an interpretation|A researcher samples letters from three social classes to avoid relying on elites
+  Revisionist interpretation|An argument challenging an established historical account|New shipping records prompt a challenge to the standard explanation for a shortage
+  Source purpose|The effect the creator intended a document to have|A recruitment poster was designed to encourage enlistment`);
+  add(2,'philosophy','Philosophy',17,[[138,0,15],[139,4,12],[138,19]],[
+    'All poets write. Alex writes. Does it follow that Alex is a poet? Give a counterexample.',
+    'No. Alex could write only instruction manuals. Both premises can be true while the conclusion is false.',
+    'Repair the argument and explain whether the repair establishes truth.',
+    'Add “Everyone who writes is a poet.” The conclusion now follows, but the new premise is doubtful. A valid form cannot guarantee soundness if a premise is false.'
+  ],`Affirming the consequent|Inferring P from “if P then Q” and Q alone|If it rains the street gets wet. It is wet, so it must have rained
+  Modus tollens|Denying the antecedent because its required consequence is absent|If it is square it has four sides. It has three, so it is not square
+  Circular reasoning|Relying on the conclusion as its own support|The rule is fair because it is a just rule`);
+  add(2,'psychology','Psychology',18,[[93,5],[10,0,5]],[
+    'Students who sleep longer score higher on a memory task. Identify a confound and improve the study.',
+    'Exam stress could reduce sleep and recall. Measure stress and compare students with similar levels. An observational association alone cannot establish cause.',
+    'Compare a repeated-measures design with an independent-groups design for testing background music and recall.',
+    'Testing each person twice reduces individual differences but introduces order effects. Counterbalance the order and use comparable lists. Separate groups avoid carryover but need balanced allocation.'
+  ],`Operationalisation|Specifying how an abstract variable will be measured|Attention is defined as the number of targets correctly identified in one minute
+  Demand characteristics|Cues leading participants to guess and respond to the study aim|A volunteer tries to improve after noticing a researcher expects a benefit
+  Ecological validity|How well findings apply to everyday settings|Researchers check whether lab results also hold in a busy classroom`);
+  add(2,'anthropology','Social and cultural anthropology',19,[[95],[94]],[
+    'An observer describes gift exchange as inefficient. How could an anthropologist investigate that judgement?',
+    'Ask participants what the exchange means, observe who participates and trace obligations over time. The gifts may create relationships that a price comparison misses.',
+    'How might accepting a gift change the fieldwork? Include an ethical response.',
+    'Acceptance can create expectations of reciprocity or imply allegiance to one family. Ask how to respond, clarify the research role and record how the relationship affects access.'
+  ],`Thick description|An account connecting behaviour to its local layers of meaning|A field note explains how the same wink can signal a joke or a secret agreement
+  Positionality|How a researcher’s social position shapes the inquiry|A visiting graduate considers how age and status influence what elders share
+  Field notes|Records of observations and reflections made during fieldwork|A dated notebook describes seating arrangements after each community meeting`);
+  add(2,'religions','World religions',20,[[140],[141]],[
+    'How might a scholar compare two pilgrimage routes without assuming that every traveller shares a motive?',
+    'Compare the purposes travellers themselves give, the stages of each route and the community around it. Include differing accounts within each tradition before making a cross-tradition claim.'
+  ],`Diaspora|A community dispersed beyond a place of shared origin|Families in several countries maintain ties to a region their ancestors left
+  Interfaith dialogue|Exchange between members of different religious traditions|Leaders from several faiths meet to discuss their approaches to charity
+  Sacred time|A period set apart for religious significance|A community interrupts ordinary work to observe a holy day`);
+  add(3,'biology','Biology',22,[[0,5,14],[9,14,21],[11,0,6],[0,20]],[
+    'A potato cylinder goes from 5.0 g to 4.6 g in a sugar solution. Calculate the percentage change and infer the direction of water movement.',
+    'Change = (4.6 − 5.0) ÷ 5.0 × 100 = −8%. The loss is consistent with net water movement out of the cells by osmosis into a solution of lower water potential.',
+    'How could several concentrations be used to estimate tissue water potential and its uncertainty?',
+    'Plot mean percentage change against solution concentration using replicates. Interpolate at zero net mass change and use the equivalent solution potential at the measured temperature. Show spread and refine the range around the intercept.'
+  ],`Water potential|Measure of the tendency of water to move relative to pure water under reference conditions|Water moves through a selectively permeable membrane from −0.2 MPa to −0.6 MPa
+  Negative feedback|A response that counteracts a deviation from a regulated level|A rise in body temperature triggers cooling through sweating
+  Selective permeability|Property allowing some substances to cross a barrier more readily than others|Oxygen crosses a lipid bilayer far more readily than sodium ions`);
+  add(3,'chemistry','Chemistry',23,[[1],[9]],[
+    'Consider 0.50 mol of CO₂. Find its mass and the amount of oxygen atoms. Use 44 g mol⁻¹ for CO₂.',
+    'Mass = 0.50 × 44 = 22 g. Each molecule contains two oxygen atoms, so there are 1.0 mol of oxygen atoms.',
+    'At equilibrium for N₂O₄(g) ⇌ 2NO₂(g), volume doubles at constant temperature. What happens immediately to the concentration quotient Q and then to the reaction?',
+    'Halving both concentrations makes [NO₂]²/[N₂O₄] half its original value. Q is now below K, so net dissociation produces more NO₂ until Q returns to K.'
+  ],`Limiting reactant|Reactant exhausted first according to the stoichiometric ratios|With three H₂ and two O₂ molecules, hydrogen runs short first when forming water
+  Enthalpy change|Heat transferred at constant pressure when only pressure–volume work occurs|Heat released per mole during combustion in a constant-pressure calorimeter
+  Dynamic equilibrium|State in a closed system with equal forward and reverse reaction rates|Liquid evaporates as quickly as vapour condenses in a sealed flask`);
+  add(3,'computer','Computer science',24,[[18,3,23],[21,0,5]],[
+    'Trace this algorithm for [4, 1, 7]. Start s at 0. For each x, set s to 2s + x. Give each new value of s.',
+    'The values are 4, 9, 25. The previous value is doubled before each addition, so this is different from summing the list.',
+    'Derive an expression for the result on [a, b, c, d]. Explain the time and extra space costs for n entries with fixed-size arithmetic.',
+    'The result is 8a + 4b + 2c + d. Each element updates one accumulator once, giving linear time and constant extra space under the stated arithmetic model.'
+  ],`Primary key|Field or combination of fields that uniquely identifies a database row|Each library loan is assigned a distinct loan number
+  Encapsulation|Grouping data with operations that control access to it|A class keeps its balance private and exposes a deposit method
+  Boundary testing|Checking behaviour at and immediately around input limits|Testing ages 15, 16 and 17 for a minimum age of 16`);
+  add(3,'design','Design technology',25,[[158],[35]],[
+    'Convert “easy to carry” into a measurable specification for a student lamp. Propose a test.',
+    'Require a mass below 600 g and a handle that at least 9 of 10 target users can carry one-handed over 50 m. Weigh the prototype and observe a standardised carrying trial.',
+    'An aluminium case lasts six years and a plastic one lasts two. What is needed to justify an environmental choice?',
+    'Compare one aluminium case with three plastic cases over six years of equivalent use. Include extraction, manufacturing, transport, repairs and end-of-life recovery. Test how sensitive the result is to the lifetime estimates.'
+  ],`Iterative design|Refining solutions through repeated cycles of testing and modification|After users drop a handle, the team alters its grip and tests again
+  Design brief|Concise description of the problem, target users and intended outcome|A school asks for a reading lamp for shared dormitories
+  Inclusive design|Designing with diverse abilities and needs in mind|Large raised controls and audible feedback let more users operate a device`);
+  add(3,'ess','Environmental systems and societies',26,[[6,0,12],[109,0,10],[38]],[
+    'A lake receives more fertilizer runoff. Explain how fish can die even though algae initially grow faster.',
+    'Added nutrients stimulate an algal bloom. When algae die, decomposers consume dissolved oxygen during respiration. Low oxygen can kill fish.',
+    'Compare a fertiliser tax with a riparian buffer requirement. Give one indicator of effectiveness and one equity issue.',
+    'A tax rewards reduced inputs while buffers intercept runoff near streams. Track phosphate loads after comparable storms. Buffer costs may fall disproportionately on farms with long river frontages.'
+  ],`Positive feedback|A response that amplifies the initial change|Melting ice exposes darker surfaces which absorb more energy and drive further melting
+  Environmental value system|Beliefs shaping how people interpret and respond to environmental issues|A council weighs the intrinsic worth of a forest alongside its timber value
+  Tipping point|Threshold beyond which a small disturbance may trigger a large shift|An additional nutrient load pushes a clear lake into a persistent turbid state`);
+  add(3,'physics','Physics',27,[[2],[13]],[
+    'A trolley starts at 2 m/s and accelerates uniformly at 3 m/s² for 4 s. Calculate its final speed and displacement in the direction of motion.',
+    'Final speed = 2 + 3 × 4 = 14 m/s. Mean speed is 8 m/s for uniform acceleration here, so displacement is 32 m.',
+    'For a different trolley, acceleration a = 6t in SI units. Starting from rest at the origin, find position at t = 2 s and explain why the average of endpoint speeds fails.',
+    'Integration gives v = 3t² and x = t³ with the given initial conditions. Position is 8 m. The velocity graph is curved, so a trapezoid using only the endpoints overestimates the area.'
+  ],`Phase difference|Angular offset between two oscillations of the same frequency|One wave crest arrives a quarter cycle later, an offset of π/2
+  Electric field strength|Electric force per unit positive test charge|A force of 0.006 N on a 0.002 C positive charge corresponds to 3 N/C
+  Half-life|Time for the expected number of undecayed nuclei to halve|A large sample falls from 800 to roughly 400 parent nuclei in one interval`);
+  add(3,'sehs','Sports, exercise and health science',28,[[79,9,25],[120,0,7],[93]],[
+    'An athlete’s resting heart rate is 60 beats per minute and stroke volume is 80 mL per beat. Calculate cardiac output.',
+    'Multiply rate by volume per beat. The result is 4,800 mL per minute, or 4.8 L/min.',
+    'Two athletes have equal cardiac outputs but different oxygen uptake. Use the Fick principle to propose an explanation.',
+    'Oxygen uptake equals cardiac output multiplied by the arterial–venous oxygen content difference. The athlete with greater uptake extracts more oxygen per litre of blood under these conditions.'
+  ],`Stroke volume|Blood ejected by one ventricle per beat|End-diastolic volume of 120 mL minus end-systolic volume of 50 mL yields 70 mL
+  Progressive overload|Gradual increase in training demand to stimulate adaptation|A training log records slightly heavier resistance as capacity increases
+  Specificity|Training adaptations reflecting the demands practised|Sprint starts improve most after practising short explosive starts`);
+  add(4,'math-aa','Mathematics: analysis and approaches',29,[[12,10,13],[12,15,20],[13,2,4],[13,5,12],[14,15,18],[12]],[
+    'For f(x) = x² − 6x + 11, find the minimum point and explain why it is a minimum.',
+    'Complete the square to obtain (x − 3)² + 2. A real square cannot be negative, so the minimum is 2 at x = 3. The point is (3, 2).',
+    'For f(x) = x³ − 3ax, determine the number and type of stationary points for all real a.',
+    'Solve 3(x² − a) = 0. For a > 0, −√a gives a local maximum and √a a local minimum since f″ = 6x. At a = 0 the origin is a stationary inflection. For a < 0 there are no stationary points.'
+  ],`Arithmetic sequence|A sequence with a constant difference between consecutive terms|The list 4, 7, 10, 13 grows by three each step
+  Geometric sequence|A sequence produced by multiplying each term by a fixed ratio|The list 81, 27, 9, 3 shrinks by a factor of three
+  Radian|Unit of angle subtending an arc equal in length to the radius|A straight angle measures π in this angular unit
+  Chain rule|Derivative rule for a composition of functions|Differentiating sin(x²) gives 2x cos(x²)
+  Discriminant|Expression b² − 4ac for a quadratic ax² + bx + c|For x² + 2x + 5 the value −16 rules out real roots`);
+  add(4,'math-ai','Mathematics: applications and interpretation',29,[[14,0,20],[13,2,5],[13,20]],[
+    'A linear model predicts y = 12 + 0.8x minutes for a delivery x km away. The actual time for 10 km is 23 minutes. Interpret the residual.',
+    'The model predicts 20 minutes. The residual is observed minus predicted, so +3 minutes means the model underestimated this trip by three minutes.',
+    'Residuals curve upwards at high distances. How would you compare a quadratic model with the linear one?',
+    'Fit both to the same training trips, compare errors on held-out trips and inspect residual plots. Check predicted times at the edges of the data. A higher training R² alone is insufficient.'
+  ],`Voronoi region|Set of points at least as close to one site as to any other site|A map partitions homes by nearest fire station using straight-line distance
+  Pearson correlation coefficient|A scaled measure of linear association from −1 to 1|Standardising the covariance of two quantitative variables produces r
+  Spearman rank correlation|A measure of monotonic association based on ranks|Two judges’ ordered lists are compared using the correlation of their ranks
+  Moving average|Mean calculated on a sliding window of observations|Each plotted point summarises the latest seven days of sales
+  Compound growth|Growth calculated on the accumulated balance each period|A value of 100 increases by 5% twice to reach 110.25`);
+  add(5,'dance','Dance',31,[[168],[166]],[
+    'Make an eight-count phrase about resistance. Explain how two movement choices convey the idea.',
+    'Push both palms forward slowly for four counts, then recoil sharply and sink for four. Sustained effort suggests a force to overcome and the sudden level change shows its effect.',
+    'Rework the phrase for a trio so resistance becomes collective. How would you evaluate the change?',
+    'Begin in canon, then align the final push in unison. Ask viewers when the group first appeared to act together and compare their responses with the intended count.'
+  ],`Retrograde|Reversing a movement sequence from its end to its beginning|A reach, turn and drop becomes a rise, reverse turn and withdrawal
+  Counterbalance|Partners sharing weight in opposing directions to maintain balance|Two dancers lean away while holding hands to sustain a shape
+  Site-specific dance|Choreography made in response to a particular location|A stairwell determines the spacing and changes of height in a piece`);
+  add(5,'film','Film',32,[[64,0,18],[170,0,6],[144]],[
+    'A film cuts from a child looking up to a clock. Explain how editing creates meaning.',
+    'The second shot suggests the object of the child’s gaze. Connecting the look with a clock encourages the audience to read anticipation or impatience into the face.',
+    'Change the emotional effect without changing either image. Justify the sound design.',
+    'Carry the sound of a ticking clock over the face, then cut to sudden silence on the clock. The missing sound breaks the expected continuity and can turn waiting into alarm.'
+  ],`Sound bridge|Audio continuing across a cut to connect shots|We hear the next scene’s train whistle while still looking at a kitchen
+  Eyeline match|Cut linking a look to the apparent object of that gaze|After an actor glances left the image switches to a door in that direction
+  Graphic match|Edit linking similar visual shapes across shots|A circular plate cuts to a full moon of the same size`);
+  add(5,'music','Music',33,[[162,0,15],[165,4,11],[164]],[
+    'A melody repeats over a steady pulse. Explain how to create contrast without changing its pitches or rhythm.',
+    'Give the repeat to a different instrument and reduce the dynamic level. The change of timbre and loudness can suggest a distant echo while preserving the melody.',
+    'Reharmonise sustained melody notes E then F in C major. Compare two bass lines.',
+    'C then F in the bass can support I–IV. A then D can support vi–ii with the same melody tones. The second places both notes over minor triads, changing colour without altering the tune.'
+  ],`Ostinato|Short pattern repeated persistently|The same four-note bass figure runs beneath changing chords
+  Pedal point|Sustained or reiterated note against changing harmonies|A low C remains while the upper parts switch from C major to G major and back
+  Syncopation|Rhythmic emphasis displaced from expected strong beats|A chord hits between beats and continues over the next downbeat`);
+  add(5,'theatre','Theatre',34,[[166,0,17],[167,0,9]],[
+    'Two characters say “Welcome home.” Stage the line to suggest unequal power without changing the words.',
+    'Seat one actor centrally while the other waits at the threshold for permission to enter. Let the seated actor start the line and the visitor echo it quietly.',
+    'How would an audience on three sides alter your staging? Propose a rehearsal test.',
+    'Use a diagonal relationship and stagger the actors. Ask observers on all three sides to identify who controls the doorway, then adjust angles if a sightline hides the exchange.'
+  ],`Fourth wall|Imaginary barrier separating the fictional world from spectators|An actor breaks the convention by asking a spectator to decide the ending
+  Given circumstances|Facts about the dramatic situation that inform an actor’s choices|The performer notes the hour, the cold room and the character’s recent eviction
+  Dramaturgy|Research and analysis informing the structure and interpretation of a production|A team compares translations and period customs before shaping a new staging`);
+  add(5,'visual','Visual arts',35,[[147,0,12],[148,0,5],[137,0,7]],[
+    'Describe two changes that could make a small figure the focal point of a busy street painting.',
+    'Keep surrounding values similar but put a light coat against a dark doorway. Angle paving lines towards the figure so both contrast and direction guide the eye.',
+    'Compare two possible exhibition arrangements for that painting and a large street photograph. Defend one.',
+    'Side-by-side display invites comparison but risks the photo overwhelming the small figure. Opposite walls give each work space and make visitors turn, echoing the experience of crossing the street.'
+  ],`Negative space|The area around or between positive forms|The triangle of background between a bent arm and torso
+  Curatorial rationale|Reasoned account of the selection and arrangement of artworks|A statement explains why three portraits face an empty mirror
+  Materiality|Physical qualities of a medium that contribute to meaning|A portrait on torn cloth connects surface damage to the sitter’s story`);
+  add(6,'tok','Theory of knowledge',39,[[138,0,15],[135,15,21],[139]],[
+    'Consider a map that omits small streets. Does leaving information out always make knowledge less useful? Give a claim, an object and a limitation.',
+    'A transit map simplifies geography so travellers can see connections. Omissions make routes clearer but can hide walking distances. Usefulness depends on the question the map is expected to answer.'
+  ],`Knowledge question|An inquiry into how claims are produced, justified or evaluated|How should a historian decide which testimony to trust?
+  Justification|Reasons or evidence offered in support of a claim|An astronomer shows repeated observations before accepting an orbit
+  Perspective|A standpoint that shapes what the knower notices and values|Two maps of one city foreground accessibility and tourism respectively
+  Objectivity|An effort to make judgements less dependent on personal preferences|Anonymous assessment uses agreed criteria to reduce the influence of reputation
+  Certainty|Degree to which doubt about a claim is excluded|A learner contrasts confidence in a mathematical proof and a weather forecast
+  Interpretation|An account of what evidence or an object means|Two critics propose different meanings for a single gesture
+  Scope|Range of questions a method or area of knowledge can address|A chemical test can identify a pigment but alone cannot settle a painting’s meaning`);
+  add(6,'ee','Extended essay',38,[[185,0,6],[135,0,6],[14,10,14],[135,15]],[
+    'Narrow “How do cities change?” to a feasible research question. Identify evidence and a possible limitation.',
+    'How did the proportion of tree cover change within 500 m of two Toronto stations between 2010 and 2020? Compare dated aerial images using the same boundaries. Differences in season or image resolution could bias the estimate.'
+  ],`Research question|Focused inquiry guiding an investigation|How does the narrator’s use of silence change between chapters one and six?
+  Literature review|Critical synthesis of what existing scholarship says|A section groups published findings by competing explanations for migration
+  Methodology|Reasoned account of the approach used to answer a question|An author explains why paired case studies suit the comparison
+  Citation|Reference identifying the source of a particular claim or quotation|A footnote points to the exact page used for a figure
+  Paraphrase|Restating a source in genuinely new wording with attribution|A writer expresses a historian’s point in their own words and credits the author
+  Research limitation|Constraint on the scope or strength of a conclusion|Archive gaps mean the sample excludes one decade
+  Thesis statement|Concise central argument defended by the essay|The introduction argues that rail access mattered more than population growth
+  Triangulation|Checking an interpretation using different sources or methods|An investigator compares interviews, maps and census data
+  Reflection|Critical thinking about decisions and learning during a project|A student explains how contradictory evidence changed the initial plan
+  Appendix|Supplementary material placed after the main argument|A researcher places a blank survey form at the back of an essay`);
+  add(6,'cas','Creativity, activity, service',37,[[45,3,12],[146,1,5],[139,13]],[
+    'Design an experience with a community partner. Identify the need, your contribution and evidence that would help you reflect.',
+    'Ask a library whether readers want bilingual story sessions. Co-plan with volunteers, create illustrated prompts and gather anonymous feedback. Reflect on what changed after listening to participants. Practice here cannot replace a real CAS experience.'
+  ],`Creativity|Exploring and developing ideas into an original or interpretive product or performance|Composing an original score for a student film
+  Activity|Physical exertion contributing to a healthy lifestyle|Building endurance through regular dance practice
+  Service|Collaborative and reciprocal engagement responding to an authentic community need|Planning reading circles with a neighbourhood organisation that requested them
+  Investigation|Exploring interests, abilities and needs before choosing an experience|A group asks local residents which park improvements matter to them
+  Preparation|Organising roles, resources and a plan before taking action|Volunteers agree dates, check materials and divide responsibilities
+  Action|Putting an agreed plan into practice|The team delivers the workshop it planned with the library
+  Reflection|Considering the meaning of an experience and how it changes future choices|A volunteer examines why a quiet participant felt excluded
+  Demonstration|Making learning and achievements visible to others|Students present evidence of their growth in a community showcase
+  Reciprocity|Exchange in which partners contribute and benefit|Elders teach local history while students help them record oral accounts
+  Perseverance|Sustaining effort when a challenge arises|A group finds a new rehearsal venue after its first booking falls through
+  Global engagement|Responding locally to an issue with wider international significance|A team connects its waste audit to global patterns of consumption
+  Collaboration|Working with others towards a shared outcome|Two clubs jointly plan and lead one inclusive event
+  CAS portfolio|Collection documenting experiences, evidence and reflection|A learner gathers journal entries and project records over time`);
+  add(7,'literary-arts','Literary arts',40,[[123,0,18],[122]],[
+    'Rewrite “I was nervous” as two sentences with no emotion words. Explain a revision you made.',
+    '“I lined up the pencils again. The clock clicked twice before I could sign.” Replacing a general feeling with repeated movement lets the reader infer tension.'
+  ],`Flash fiction|Very short narrative built around compression|A complete story unfolds within a single postcard
+  Line break|A poet’s choice of where a verse line ends|A writer places the final verb alone on the next line to delay its impact
+  Workshop critique|Constructive response to a draft shared by a writer|Peers mark where a shift in voice confused them and propose alternatives`);
+  add(7,'art-history','Art history',40,[[137,0,20],[147]],[
+    'How would you distinguish observation from inference when writing about a portrait of a merchant?',
+    'First record what can be seen, such as scales and a ledger. Then argue that the artist may be presenting commercial authority. Compare the sitter’s records or other commissions to test that reading.'
+  ],`Formal analysis|Studying how visual elements are arranged in a work|An essay traces how diagonals lead the eye to the sitter
+  Conservation|Care intended to slow damage and preserve an object|A museum reduces light exposure to protect fragile dyes
+  Commission|A request or contract to produce an artwork|A guild hires a painter to create a group portrait`);
+  add(7,'brazil','Brazilian social studies',40,[[115,1,2],[115,10,12],[115,14,15],[115,18,19],[115,23,24],[108,0,10]],[
+    'How might moving the capital to Brasília in 1960 have affected regional development? Give a mechanism and a way to test it.',
+    'New roads and public-sector employment could attract migration inland. Compare changes in population and travel times with similar regions outside the new transport corridors.'
+  ],`Brasília|Planned federal capital inaugurated in 1960|Government ministries were moved inland from Rio de Janeiro
+  Cerrado|Extensive tropical savanna of central Brazil|Grassland and scattered woody vegetation surround much of the central plateau
+  Pantanal|Large seasonally flooded wetland in the upper Paraguay basin|Recurring floods sustain diverse aquatic habitats in western Brazil
+  Caatinga|Dry vegetation region in the semi-arid northeast|Thorny shrubs lose leaves during long dry seasons in the Brazilian interior
+  Atlantic Forest|Biodiverse forest biome along much of Brazil’s Atlantic side|Conservationists connect surviving coastal forest fragments near São Paulo
+  São Paulo|Southeastern metropolis and major industrial centre|Coffee wealth helped this inland city become a centre of finance
+  Rio de Janeiro|Coastal city serving as Brazil’s capital immediately before Brasília|The former imperial court was based beside Guanabara Bay
+  Salvador|First colonial capital of Portuguese Brazil|The historic centre of Bahia’s capital overlooks the Bay of All Saints
+  Minas Gerais|Brazilian state associated with the colonial gold rush|The mining town of Ouro Preto lies in this region
+  Pedro I|First emperor of independent Brazil|The prince who broke with Portugal took the imperial throne in 1822
+  Golden Law|Brazilian law abolishing slavery in 1888|Princess Isabel signed the Lei Áurea
+  First Republic|Brazilian political period from 1889 to 1930|The fall of the monarchy opened an era dominated by regional elites
+  Getúlio Vargas|Leader associated with Brazil’s Estado Novo|The president who took power in 1930 established a dictatorship in 1937
+  Military dictatorship|Period of military rule in Brazil from 1964 to 1985|Censorship and restricted political rights followed the 1964 coup
+  Constitution of 1988|Democratic charter adopted after Brazilian military rule|The Citizen Constitution expanded guarantees of social rights
+  Capoeira|Afro-Brazilian practice combining movement, music and martial arts|A berimbau sets the rhythm for players in a roda
+  Samba|Brazilian musical tradition with Afro-Brazilian roots prominent in Carnival|Parade schools rehearse percussion and song for Rio’s celebrations
+  Favela|Common Brazilian term for a community historically associated with informal urban development|Residents of Rocinha organise around housing and public services
+  Manaus|Amazonian city transformed by the rubber boom|The Teatro Amazonas recalls prosperity in the capital of Amazonas state`);
+  add(7,'classics','Classical Greek and Roman studies',40,[[125],[136]],[
+    'A Roman coin shows a victory figure. What can it tell a historian about power, and what can it leave uncertain?',
+    'The image shows a claim to success circulated by the issuing authority. It cannot establish how recipients reacted. Compare the coin with letters, monuments and evidence of the campaign.'
+  ],`Amphora|Ancient two-handled storage or transport vessel with a narrow neck|Stamped ceramic containers from a shipwreck help trace olive oil shipments
+  Forum|Central Roman public space for legal, political and commercial life|Speakers address citizens from the Rostra in Rome’s civic centre
+  Hoplite|Heavily armed Greek infantry soldier|A citizen fights in close formation with a spear and round shield`);
+  add(7,'kazakhstan','History of Kazakhstan',40,[[135,0,5],[135,15,19],[113]],[
+    'Compare a Soviet grain-production poster with an oral history from a farming family. What question could each answer about the Virgin Lands campaign?',
+    'The poster reveals how officials promoted cultivation. An interview may illuminate local working conditions and disruption. Compare both with regional harvest records and check the dates of the memories.'
+  ],`Steppe|Broad temperate grassland central to Kazakh pastoral history|Open plains provided seasonal grazing across northern Kazakhstan
+  Pastoral nomadism|Livelihood based on mobile herding and seasonal pasture use|Families move livestock between summer and winter grazing grounds
+  Yurt|Portable round dwelling with a collapsible frame and felt covering|A herding household dismantles its home for a seasonal move
+  Silk Roads|Network of Eurasian trade routes connecting Central Asian settlements|Caravans carried goods and beliefs through southern Kazakhstan
+  Kazakh Khanate|Steppe state emerging under Kerei and Janibek in the fifteenth century|Historians trace the political union of Kazakh groups to two founding khans
+  Jüz|One of the major historical Kazakh tribal groupings|The Senior, Middle and Junior divisions formed regional confederations
+  Russian imperial expansion|Growth of tsarist authority across the Kazakh steppe|The empire established frontier forts and reorganised administration
+  Alash movement|Early twentieth-century Kazakh movement seeking national autonomy|Intellectuals debated self-government amid the revolutions of 1917
+  Collectivisation|Soviet policy bringing farms and livestock under collective control|Herders were required to transfer animals to collective farms
+  Sedentarisation|Transition or forced shift from mobility to permanent settlement|Nomadic households were compelled to live in fixed villages
+  Kazakh famine of the early 1930s|Mass starvation accompanying Soviet disruption of pastoral livelihoods|Livestock losses and forced settlement drove displacement and hunger
+  Kazakh SSR|Soviet union republic established in 1936 on Kazakh territory|A constituent republic of the USSR preceded the independent Kazakh state
+  Virgin Lands campaign|Soviet drive to expand grain cultivation beginning in 1954|Tractors broke up large areas of grassland in northern Kazakhstan
+  Baikonur|Space launch complex in the Kazakh steppe|The launch site of Sputnik and Yuri Gagarin’s flight
+  Semipalatinsk test site|Major Soviet nuclear testing ground in northeastern Kazakhstan|An anti-testing campaign sought the closure of the Polygon
+  Aral Sea crisis|Shrinkage of an inland sea following diversion of its feeder rivers|Former fishing ports found themselves far from the receding shoreline
+  Jeltoqsan|December 1986 protests in Alma-Ata|Demonstrators challenged a Soviet decision replacing the republic’s party leader
+  Independence in 1991|Transition from Soviet republic to sovereign Kazakhstan|A declaration on 16 December marked the end of union-republic status
+  Astana|City then called Akmola that replaced Almaty as capital in 1997|Kazakhstan moved its seat of government north to the Ishim River`);
+  add(7,'turkey','Turkey in the 20th century',40,[[135,0,5],[135,15,19],[101]],[
+    'How would you test a claim that adopting a new alphabet by itself improved literacy in Turkey?',
+    'Compare literacy data before and after 1928 using consistent definitions. Examine adult classes, school access and regional variation. These factors could influence literacy alongside the script change.'
+  ],`Ottoman Empire|Multiethnic imperial state that preceded the Turkish republic|A sultan in Istanbul ruled territories across several continents
+  Young Turk Revolution|Movement that restored Ottoman constitutional rule in 1908|Pressure from reformist officers led to the reopening of parliament
+  Balkan Wars|Conflicts in 1912 and 1913 that sharply reduced Ottoman territory in Europe|Refugees arrived in Anatolia after the loss of Balkan lands
+  Gallipoli campaign|First World War campaign to force a route through the Dardanelles|Allied troops landed on a peninsula defended by Ottoman forces in 1915
+  Armistice of Mudros|Agreement ending Ottoman participation in the First World War|An October 1918 ceasefire preceded Allied occupation
+  Turkish War of Independence|Nationalist struggle after the First World War against occupation and partition|Forces organised around Ankara fought Greek forces in western Anatolia
+  Grand National Assembly|Legislative body first convened in Ankara in 1920|Nationalists formed a representative institution outside occupied Istanbul
+  Treaty of Sèvres|Unimplemented 1920 settlement proposing partition of Ottoman territories|Nationalists rejected the territorial terms later replaced at Lausanne
+  Treaty of Lausanne|1923 peace settlement recognising the new Turkish state internationally|Diplomats negotiated a replacement for the rejected 1920 treaty
+  Mustafa Kemal Atatürk|First president of the Republic of Turkey|The founder of the republic promoted a Latin-based alphabet
+  Ankara|Inland city made capital of Turkey in 1923|The nationalist administrative centre replaced Istanbul as the seat of government
+  Abolition of the caliphate|1924 removal of the Ottoman caliphal office|A measure ended the formal religious position retained after the sultanate
+  Alphabet reform|1928 adoption of a Latin-based script for Turkish|New primers taught readers letters including ş and ğ
+  Women’s parliamentary suffrage|Extension of national voting and candidacy rights to Turkish women in 1934|Women participated as candidates in the 1935 general election
+  Surname Law|1934 requirement to adopt hereditary family names in Turkey|Citizens registered permanent family surnames
+  İsmet İnönü|Second president of the Turkish republic|Atatürk’s successor led the country during the Second World War
+  Democrat Party|Party that won Turkey’s 1950 general election|Adnan Menderes became prime minister after a peaceful change of governing party
+  NATO membership|Turkey’s entry into the Atlantic alliance in 1952|Turkey and Greece joined the same collective defence organisation in the Cold War
+  1980 coup|Military seizure of power in Turkey on 12 September 1980|The armed forces dissolved parliament ahead of a new constitution in 1982`);
+  add(7,'world-arts','World arts and cultures',40,[[143,0,11],[137,0,7],[95,3,12]],[
+    'A ceremonial object is displayed in a gallery. How might display change its meaning? Suggest one intervention.',
+    'A case and spotlight can emphasise visual qualities while separating the object from use. Invite the source community to shape the label and decide which contexts are appropriate to share.'
+  ],`Repatriation|Return of cultural belongings to a community or place of origin|A museum transfers ancestral objects back to their custodians
+  Intangible heritage|Living traditions, skills and practices passed between generations|An apprentice learns songs directly from a community elder
+  Co-curation|Sharing decisions about exhibition content and interpretation|Community members choose objects and write labels alongside museum staff`);
+  add(7,'astronomy','Astronomy',40,[[3],[2]],[
+    'A star’s annual parallax is 0.05 arcseconds. Find its distance in parsecs and explain what happens if parallax halves.',
+    'Distance in parsecs is 1 divided by parallax in arcseconds. This gives 20 pc. Half the angle corresponds to double the distance, 40 pc.'
+  ],`Apparent brightness|Radiant power received per unit area from a source|Moving twice as far from a star reduces the measured flux to one quarter
+  Luminosity|Total energy radiated by a source per unit time|An astronomer reports a star’s intrinsic output in watts
+  Main sequence|Band of stars fusing hydrogen in their cores on a luminosity–temperature diagram|The Sun occupies the long diagonal band of ordinary hydrogen-burning stars`);
+  add(7,'food','Food science and technology',40,[[176],[181]],[
+    'A salad dressing separates into layers. Design a comparison to investigate the effect of an emulsifier.',
+    'Keep oil, water, temperature, mixing and container shape constant. Vary the emulsifier concentration and record the separated layer height after equal times. Repeat each concentration and compare means.'
+  ],`Dispersed phase|Substance distributed as small droplets or particles throughout another medium|Oil droplets are suspended throughout an oil-in-water dressing
+  Sensory evaluation|Systematic assessment of the perceived qualities of food|A blind panel compares the crispness of coded cracker samples
+  Water activity|Ratio of the water vapour pressure over a food to that over pure water at the same temperature|Two products with equal moisture can differ in the availability of water`);
+  add(7,'marine','Marine science',40,[[7,0,17],[4,0,3],[6,0,8]],[
+    'A coastal site has cold surface water and high plankton abundance. Propose a mechanism and a test.',
+    'Upwelling can bring nutrient-rich deep water to the surface, encouraging phytoplankton. Compare temperature, nitrate and chlorophyll profiles with a nearby site across several wind conditions.'
+  ],`Halocline|Layer where salinity changes rapidly with depth|A freshwater river plume lies above much saltier coastal water
+  Thermocline|Layer where temperature changes rapidly with depth|A probe records a sudden fall in temperature below the warm mixed layer
+  Tidal range|Difference in height between high tide and low tide|Readings of 5.1 m and 1.4 m give a difference of 3.7 m`);
+  add(8,'language-culture','Language and culture',40,[[124,16,25],[128,18,25],[95,0,4],[127,9,17]],[
+    'A bilingual speaker switches languages when greeting a grandparent. Offer two possible interpretations and a way to investigate them.',
+    'The choice might signal closeness or reflect the listener’s preferred language. Ask the speaker and compare greetings in other settings before assigning a motive.'
+  ],`Speech community|Group sharing conventions for language use|Teammates recognise when a particular greeting signals a formal meeting
+  Politeness strategy|Linguistic choice intended to manage respect or social friction|A request begins with “Would you mind” to soften its force
+  Language maintenance|Continued use of a language across generations despite pressure to shift|Families organise storytelling sessions for children in a heritage language`);
+  add(8,'systems','Systems transformation',40,[[38,0,8],[109,0,6],[146,1,5],[45,3,9]],[
+    'Map a feedback loop that keeps a school dependent on car trips. Identify one way to intervene and a metric to monitor.',
+    'More cars can make walking feel unsafe, leading more families to drive. Trial a traffic-free entrance at arrival time. Track walking rates and check whether congestion moves to neighbouring streets.'
+  ],`Leverage point|Place in a system where a change can alter wider behaviour|Changing a default option shifts thousands of individual purchasing choices
+  Reinforcing loop|Feedback cycle that amplifies an initial change|Higher ridership funds more buses which attract still more riders
+  Balancing loop|Feedback cycle that counteracts a change|Longer queues discourage arrivals until waiting times fall
+  Unintended consequence|An outcome beyond the purpose of an intervention|Restricting cars at one gate increases traffic outside another
+  Stock|Accumulated quantity at a particular time|The total number of bicycles in a sharing scheme today
+  Flow|Rate of change entering or leaving a stock|Bicycles are repaired and returned at a rate of ten per week`);
+
+  const mixes=new Map(),views=new Map();
+  for(const node of nodes.values()){
+    const m={id:'mix-'+node.id,parent:node,name:node.name+' · Mixed practice',ic:'book',art:node.list[0].art,kind:'mix',
+      prep:true,ib:true,topics:U.topics,periods:[],regions:[],collections:{},group:'IB Prep'};
+    Object.defineProperty(m,'cards',{get(){
+      if(this.bank)return this.bank;
+      const source=shuffle(node.list),bank=[];
+      const order=source.map(c=>shuffle(c.terms.map((_,i)=>i)));
+      for(let i=0;i<100;i++){
+        const slot=i%source.length,course=source[slot],round=Math.floor(i/source.length),row=order[slot][round%25];
+        const q=course.cards[row*4+i%4];
+        bank.push({...q,prompt:course.name+' · '+q.prompt});
+      }
+      return this.bank=U.assignBands(bank);
+    }});
+    mixes.set(m.id,m);studyCatalog.byID.set(m.id,m);
+  }
+  const favourites=()=>new Set(load('ib:saved',[]));
+  const open=(m,label,cl='text')=>button('section:'+m.id,label,cl);
+  const official=(url,title)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(title)+'</a>';
+  function trail(n){
+    if(!n)return '';
+    const path=n===root?[root]:[root,n];
+    return '<div class="u-trail" aria-label="IB Prep path">'+path.map(node=>open(node,esc(node.name),'crumb text')).join(icon('next',13))+'</div>';
+  }
+  function pin(m){
+    const on=favourites().has(m.id),label=(on?'Unsave ':'Save ')+esc(m.name);
+    return button('ib-pin:'+m.id,icon('bookmark',18,on),'u-pin','title="'+label+'" aria-label="'+label+'" aria-pressed="'+on+'"');
+  }
+  function done(m){
+    let n=0;for(const id of m.concepts)for(let i=0;i<4;i++)if(stats[id+'-'+i]?.known)n++;
+    return n;
+  }
+  function tile(n){
+    const total=n.list.length,known=n.list.reduce((s,m)=>s+done(m),0);
+    const style='--ix:'+(n.i%3*50)+'%;--iy:'+(Math.floor(n.i/3)*50)+'%';
+    return open(n,'<span aria-hidden="true" class="ib-art" style="'+style+'"></span><span class="ib-tag">'+n.tag+' · '+total+(n.i===6?' components':' courses')+'</span><span class="u-label">'+esc(n.name)+'</span><span class="u-note">'+esc(n.description)+'</span>'+studio.progressBar(known,100*total),'u-card');
+  }
+  function row(m){
+    const known=done(m);
+    return '<div class="u-major">'+open(m,'<span class="u-mini">'+U.picture(m)+'</span><span class="u-entry"><b>'+esc(m.name)+'</b><span>'+m.level+'</span><small>'+(known?known+' of 100 mastered':'100 questions')+'</small>'+studio.progressBar(known,100)+'</span>','u-open')+pin(m)+'</div>';
+  }
+  function match(q,pool){
+    const words=U.norm(q).split(' ').filter(w=>!['ib','and','of','dp','the','prep'].includes(w));
+    return pool.filter(m=>words.every(w=>w.length<=3?m.keyword.split(' ').includes(w)||m.keyword.startsWith(w):m.keyword.includes(w)));
+  }
+  function shortcut(q){
+    const hits=q&&q!=='prep'?match(q,root.list).slice(0,5):[];
+    return '<div class="u-matches">'+open(root,'Browse IB Prep','text link')+hits.map(m=>open(m,esc(m.name),'text link')).join('')+'</div>';
+  }
+  function browse(n){
+    const home=n===root, state=views.get(n.id)||{q:'',tab:home?'groups':'all'};
+    views.set(n.id,state);
+    const tabs=[...(home?[['groups','Groups']]:[]),['all','All courses'],['saved','Saved']];
+    const recent=courses.get(load('ib:last',''));
+    app.innerHTML='<section class="uni ib">'+trail(home?null:root)+'<div class="u-top"><div><div class="heading-daily"><h1>'+esc(n.name)+'</h1>'+(home?studio.daily():'')+'</div><p>'+(home?'Diploma Programme · 6 subject groups, the core and specialist courses':esc(n.description))+'</p></div>'+
+      '<form id="u-find" role="search">'+icon('search',21)+'<input type="search" id="ib-find" autocomplete="off" aria-label="Search IB courses and concepts" placeholder="Search courses or concepts" value="'+esc(state.q)+'" maxlength="90"></form></div>'+
+      '<div class="u-nav"><div class="u-tabs" role="group" aria-label="IB course views">'+tabs.map(([id,t])=>button('ib-tab:'+id,t,'text','data-ib-tab="'+id+'"')).join('')+'</div>'+
+      open(mixes.get('mix-'+n.id),icon('shuffle',17)+'Mixed practice','u-mix')+'</div>'+
+      (home&&recent?'<div id="u-last">'+open(recent,icon('history',17)+'Continue '+esc(recent.name),'text link')+'</div>':'')+
+      '<div id="ib-list" aria-live="polite"></div><aside class="ib-foot">Independent practice for the IB Diploma Programme. Some courses require a participating school. Check your subjects and exam session with your coordinator. '+official(links[0],'IB curriculum')+' · '+official(links[40],'Specialist courses')+'</aside></section>';
+    const input=document.getElementById('ib-find');
+    input.oninput=()=>{state.q=input.value;results(n)};
+    document.getElementById('u-find').onsubmit=e=>{e.preventDefault();results(n)};
+    results(n);
+  }
+  function results(n){
+    const state=views.get(n.id),tab=state.q.trim()&&state.tab==='groups'?'all':state.tab;
+    app.querySelectorAll('[data-ib-tab]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.ibTab===tab));
+    const saved=favourites(),pool=match(state.q,n.list.filter(m=>tab!=='saved'||saved.has(m.id)));
+    const last=document.getElementById('u-last');if(last)last.hidden=tab!=='groups';
+    document.getElementById('ib-list').innerHTML=tab==='groups'?'<div class="ib-grid u-grid">'+groups.map(tile).join('')+'</div>':
+      !pool.length?'<div class="u-empty panel centre"><h2>'+(tab==='saved'&&!state.q?'Save a course to start a list':'No matching courses')+'</h2><p>'+(tab==='saved'?'Select the bookmark beside a course to keep it here.':'Try a subject name, abbreviation or concept.')+'</p>'+button('ib-tab:all','Show all courses','solid')+'</div>':
+      groups.map(g=>{const list=pool.filter(m=>m.parent===g);return list.length?'<section class="ib-rows">'+(n===root?'<h2>'+esc(g.name)+'</h2>':'')+'<div class="u-rows">'+list.map(row).join('')+'</div></section>':''}).join('');
+  }
+  function exercise(m){
+    const dual=m.work.length===4,hl=dual&&load('ib:level:'+m.id,'SL')==='HL';
+    const index=hl?2:0,note='ib:note:'+m.id+':'+index;
+    const choice=dual?'<div class="u-tabs" role="group" aria-label="Written practice level">'+['SL','HL'].map((l,i)=>button('ib-level:'+l,l+' '+(i?'extension':'practice'),'text','aria-pressed="'+(i===+hl)+'"')).join('')+'</div>':'';
+    return '<div><div class="ib-task-head"><h2>Written practice</h2>'+choice+'</div><p>'+esc(m.work[index])+'</p>'+
+      '<details class="ib-example"><summary>Show a sample response</summary><p>'+esc(m.work[index+1])+'</p></details></div>'+
+      '<div><label for="ib-answer">Your response</label><textarea id="ib-answer" data-key="'+note+'" rows="5" maxlength="5000" placeholder="Try the question before opening the example…">'+esc(load(note,''))+'</textarea><small id="ib-status" role="status">Notes stay in this browser</small></div>';
+  }
+  function wire(m){
+    const pane=document.getElementById('ib-work');
+    pane.innerHTML=exercise(m);
+    const answer=document.getElementById('ib-answer');
+    answer.oninput=()=>{document.getElementById('ib-status').textContent=save(answer.dataset.key,answer.value)?'Saved in this browser':'Unable to save'};
+  }
+  const formats=['cards','quiz','test','podcast','game'];
+  function overview(m){
+    const mix=m.kind==='mix',bank=allCards(),known=bank.filter(q=>record(q).known).length,dues=review.count(bank);
+    const personal=gallerySections(m,bank).find(g=>g.id==='personal')?.items||[];
+    const about=mix?'100 questions from '+m.parent.list.length+' study sets. Progress carries over to each course.':m.level+' · '+m.terms.slice(0,3).map(r=>r[0]).join(' · ');
+    const langs=['ib-ab-initio','ib-language-b','ib-language-culture'].includes(m.id);
+    app.innerHTML='<section class="uni ib u-overview">'+trail(m.parent)+
+      '<div class="u-feature"><div class="u-wide">'+U.picture(m)+'</div><div class="u-body"><div class="u-head"><h1>'+esc(m.name)+'</h1>'+(mix?'':pin(m))+'</div><p class="u-preview">'+esc(about)+'</p>'+
+      '<div class="u-progress"><span>'+known+' of '+bank.length+' mastered'+(dues?' · '+dues+' due':'')+'</span>'+studio.progressBar(known,bank.length)+'</div><div class="u-level">'+studio.levelMenu()+(mix?button('ib-remix','New mix','text link'):official(m.link,'IB course information'))+'</div></div></div>'+
+      '<div class="u-modes"><h2>All topics</h2><div>'+formats.map((key,i)=>button('ib-start:'+key,icon(key,18)+(i?modes[key]:'Flashcards'),i?'':'solid')).join('')+'</div></div>'+
+      (personal.length?'<div class="u-personal">'+personal.map(row=>button('study:'+row.id,esc(row.label)+' · '+row.cards.length,'')).join('')+'</div>':'')+
+      '<div class="u-practice">'+U.topics.map((t,i)=>{const list=bank.filter(q=>q.topic===t);return button('study:'+t,icon(['idea','book','search','check'][i],22)+'<b>'+t+'</b><span>'+U.kinds[i]+'</span><small>'+list.length+' questions</small>'+studio.progressBar(list.filter(q=>record(q).known).length,list.length),'u-practice-tile')}).join('')+'</div>'+
+      (mix?'':'<section class="u-project" id="ib-work"></section>'+
+      (langs?'<div class="ib-langs"><h2>Language practice</h2><p>Use these University Prep vocabulary sets alongside the course skills.</p><div class="u-personal">'+languages.map(c=>open(c,esc(c.name),'')).join('')+'</div></div>':'')+
+      '<details class="u-guide"><summary>Study guide · 25 concepts</summary><div>'+m.terms.map(([term,d,ex])=>'<article><h3>'+esc(term)+'</h3><p>'+esc(d)+'</p><p>'+esc(ex)+'</p></article>').join('')+'</div></details>')+
+      '<p class="ib-foot">Independent study material. These foundational drills share concepts with University Prep. Written exercises are for self-review.</p></section>';
+    if(!mix)wire(m);
+  }
+  function act(action,key){
+    const m=courses.get(section)||mixes.get(section);
+    if(action==='ib-pin'&&courses.has(key)){
+      const saved=favourites();saved.has(key)?saved.delete(key):saved.add(key);
+      if(!save('ib:saved',[...saved]))return;
+      if(nodes.has(section))results(nodes.get(section));
+      else app.querySelector('[data-do="ib-pin:'+key+'"]').outerHTML=pin(courses.get(key));
+      app.querySelector('[data-do="ib-pin:'+key+'"]')?.focus({preventScroll:true});
+      notice(saved.has(key)?'Course saved':'Removed from saved courses');
+    }
+    if(action==='ib-tab'){
+      const state=views.get(section);state.tab=key;state.q='';
+      document.getElementById('ib-find').value='';results(nodes.get(section));
+    }
+    if(action==='ib-level'&&['SL','HL'].includes(key)){
+      if(save('ib:level:'+m.id,key))wire(m);
+      app.querySelector('[data-do="ib-level:'+key+'"]')?.focus({preventScroll:true});
+    }
+    if(action==='ib-remix'){delete m.bank;overview(m);notice('New mix ready')}
+    if(action==='ib-start'&&formats.includes(key))openLesson('All topics',key);
+  }
+  return {groups,root,nodes,languages,courses,mixes,has:k=>courses.has(k)||nodes.has(k)||mixes.has(k),browse,overview,act,shortcut,match};
+})();
+
+</script>
+<script>
 // Search and filters live here so that navigating to a deck never changes its cards.
 let browse = {query:'',group:'All categories',region:'All regions',sort:'featured'};
 let lastCategory='';
@@ -458,11 +1123,19 @@ function updateResults(){
   const majors=browse.query.trim().length>1&&browse.group==='All categories'?university.matches(browse.query,undefined,false):[];
   const prep=terms.length&&/^(university|uni|university prep|majors|university preparation)$/.test(terms.join(' '));
   bridge.innerHTML=prep?button('section:university',icon('bank')+'Browse University Prep','u-shortcut'):majors.length?'<div class="u-matches"><b>University Prep</b>'+majors.slice(0,4).map(m=>button('section:'+m.id,esc(m.name),'text link')).join('')+'</div>':'';
+  if(browse.group==='All categories'&&terms[0]==='ib')bridge.innerHTML=ib.shortcut(terms.slice(1).join(' '));
   bridge.hidden=!bridge.innerHTML;
+  if(browse.group==='All categories'&&terms[0]==='ib'){
+    document.getElementById('totals').textContent='IB Prep · Diploma Programme';
+    document.getElementById('study-shortcuts').hidden=true;
+    document.getElementById('categories').innerHTML='';
+    return;
+  }
   const mixed=/^(everything|study everything|all subjects|mixed|mixed practice|all categories)$/.test(terms.join(' '));
   // Keep both pop culture collections together without changing the order of seeded rounds.
   const list=mixed?[studyCatalog.byID.get('everything')]:studyCatalog.categories.flatMap(item=>
     item.id==='pop'?[item,everyday.view]:[item]);
+  if(!mixed)list.unshift(reachPack.view);
   for(const item of list){
     if(browse.group!=='All categories'&&item.group!==browse.group&&
        !(browse.group==='Trivia'&&item.id==='video-games')&&
@@ -501,6 +1174,7 @@ function updateResults(){
     document.getElementById('categories').innerHTML='';return;
   }
   const content=visible.map(({item,match,known,total,topics})=>{
+    if(item.id==='reach')return reachPack.tile();
     const caption=match.cards?'<span class="category-match">'+icon('search',16)+match.cards.length+' matching '+(match.cards.length===1?'question':'questions')+'</span>':match.topic?'<span class="category-match">'+icon('book',16)+esc(match.topic.name)+' · '+total+'</span>':
       '<span class="category-info">'+icon('grid',15)+topics+' topics <i></i>'+total+' questions</span>';
     const earned=known?'<span class="earned" title="'+known+' of '+total+' mastered">'+icon('check',14)+known+' mastered</span>':'';
@@ -602,6 +1276,8 @@ const galleryArt = (() => {
     'Moons':'w7 c','Asteroids & comets':'w7 e','Chinese zodiac':'w7 d'
   };
   return function(item,title){
+    const ri=reachPack.topics.indexOf(title);
+    if(ri>=0)return reachPack.art(ri+1);
     const evIndex=everyday.topics.indexOf(title);
     if(evIndex>=0)return everyday.art(evIndex+1);
     if(item.id==='everyday')return everyday.art(0);
@@ -667,6 +1343,7 @@ function gallerySections(item,bank){
   return buckets;
 }
 function displayGallery(){
+  if(ib.has(section))return ib.overview(studyCatalog.byID.get(section));
   if(university.has(section))return campus.overview(studyCatalog.byID.get(section));
   const item=studyCatalog.byID.get(section),bank=allCards();
   const groups=gallerySections(item,bank);
@@ -801,7 +1478,7 @@ function studySuggestions(id){
   if(!routes[id]&&window.etudeSubjects.art[id])routes[id]=studyCatalog.byID.get(id).topics.slice(0,3).map(t=>[t,t]);
   if(!routes[id])return '';
   return '<details class="study-suggestions"><summary>Study suggestions</summary><ul>'+
-    routes[id].map(([key,label])=>'<li>'+button('study:'+key,'<b>(S)</b> '+esc(label),'text link')+'</li>').join('')+
+    routes[id].map(([key,label])=>'<li>'+button('study:'+key,esc(label),'text link')+'</li>').join('')+
     '</ul></details>';
 }
 
@@ -810,7 +1487,7 @@ function studySuggestions(id){
 <script src="./Upload-1/study/difficulty.js"></script>
 <script>
 // Difficulty is relative to a subject. Cards keep their original progress keys.
-window.ETUDE_DIFFICULTY=Object.freeze({...window.ETUDE_DIFFICULTY,...Object.fromEntries(everyday.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(videoGames.cards.map(q=>[q.id,q.gameInfo.rank])),...Object.fromEntries([...roadPosts.cards,...poleQuiz.cards].map(q=>[q.id,q.road.rank]))});
+window.ETUDE_DIFFICULTY=Object.freeze({...window.ETUDE_DIFFICULTY,...Object.fromEntries(reachPack.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(everyday.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(videoGames.cards.map(q=>[q.id,q.gameInfo.rank])),...Object.fromEntries([...roadPosts.cards,...poleQuiz.cards].map(q=>[q.id,q.road.rank]))});
 const studyLevels=(()=>{
   const labels=['Easy','Medium','Hard','Expert','Master','Grandmaster','Purplebeaver'];
   const limits=labels.map(name=>name==='Purplebeaver'?7:0);
@@ -1236,6 +1913,7 @@ const cardPicture=(()=>{
   return function(q,back=false){
     const id=q.origin||section,item=studyCatalog.byID.get(id),subject=q.sourceTopic||q.topic;
     if(q.road)return roadPosts.show(q);
+    if(q.reach)return reachPack.art(q.reach);
     if(q.everyday)return everyday.art(q.everyday);
     if(q.gameInfo)return videoGames.cover(videoGames.topics[q.gameInfo.era]);
     if(q.prep&&item?.prep)return university.picture(item);
@@ -1286,6 +1964,7 @@ const coach=(()=>{
     return clue;
   }
   function clueFor(q){
+    if(q.reach===1)return 'Start with “'+q.answer[0].toUpperCase()+'” and count '+q.answer.length+' letters.';
     if(q.road)return q.road.extra||q.road.hint;
     if(q.gameInfo)return q.gameInfo.hint;
     const answer=studyCatalog.normalize(q.answer);
@@ -1443,7 +2122,7 @@ const coach=(()=>{
 // A compact study workspace. The illustrated gallery and search stay on the browse route.
 const studio=(()=>{
   let focus=false,drawer=false,collapsed,filter='',shelfGroup='',bandKey='',scroll=0;
-  const active=()=>!inGallery&&!university.nodes.has(section)&&!['studies','challenge','big-quiz','everything-quiz'].includes(section)&&!(section==='learn'&&['new','All topics'].includes(topic));
+  const active=()=>!inGallery&&!ib.nodes.has(section)&&!university.nodes.has(section)&&!['studies','reach','challenge','big-quiz','everything-quiz'].includes(section)&&!(section==='learn'&&['new','All topics'].includes(topic));
   const details=(label,body,cl='')=>'<details class="study-menu '+cl+'"><summary>'+label+icon('down',15)+'</summary><div class="menu-body">'+body+'</div></details>';
   const pick=(action,label,selected,ic,note='')=>button(action,(ic?icon(ic,17):'')+'<span>'+esc(label)+(note?'<small>'+esc(note)+'</small>':'')+'</span>'+(selected?icon('check',17):''),'text menu-item',selected?'aria-current="true"':'');
   const progressBar=(known,total,description='Cards mastered')=>'<span class="topic-track" role="progressbar" aria-label="'+description+'"  aria-valuemin="0" aria-valuenow="'+known+'" aria-valuemax="'+Math.max(1,total)+'"><i style="width:'+100*known/Math.max(total,1)+'%"></i></span>';
@@ -1482,7 +2161,7 @@ const studio=(()=>{
   }
   function breadcrumbs(){
     const custom=section==='learn';
-    const levels=custom?button('section:learn','Learn anything','crumb text'):(university.has(section)?button('section:university',icon('grid',15)+'University Prep','crumb home-crumb text'):button('section:studies',icon('grid',15)+'General Studies','crumb home-crumb text'))+icon('next',14)+button('gallery',esc(pageTitle()),'crumb text');
+    const levels=custom?button('section:learn','Learn anything','crumb text'):(ib.has(section)?button('section:ib',icon('grid',15)+'IB Prep','crumb home-crumb text'):university.has(section)?button('section:university',icon('grid',15)+'University Prep','crumb home-crumb text'):button('section:studies',icon('grid',15)+'General Studies','crumb home-crumb text'))+icon('next',14)+button('gallery',esc(pageTitle()),'crumb text');
     return '<div class="study-path"><div class="breadcrumbs" aria-label="Study breadcrumb">'+levels+icon('next',14)+'<h1 title="'+esc(topicName())+'">'+esc(topicName())+'</h1></div>'+
       '<div class="study-meta">'+daily()+button('focus',icon('focus',17)+'Focus','text focus-start','title="Focus mode (F)"')+'</div></div>';
   }
@@ -1644,7 +2323,198 @@ const studio=(()=>{
 
 </script>
 <script src="./Upload-1/study/pack.js"></script>
-<script src="./big-quiz.js"></script>
+<script>
+// Regenerate a round from its seed. Only the picks and the current position need saving.
+const bigQuiz=(()=>{
+  const gs=studyCatalog.byID.get('everything').cards, subjects=studyCatalog.categories;
+  const topicCount=subjects.reduce((n,c)=>n+c.topics.length,0);
+  const fmt=n=>n.toLocaleString('en-CA');
+  const modes={
+    topics:{name:'Every topic',count:topicCount+university.majors.length,desc:'One question from each of '+topicCount+' General Studies topics and '+university.majors.length+' majors.'},
+    mix:{name:'Quick mix',count:100,desc:'All '+subjects.length+' subjects, the 19 trivia topics and all eight University Prep fields in one round.'},
+    trivia:{name:'Everyday trivia',count:everyday.cards.length,desc:'All 19 trivia topics, from classic films to the periodic table.'},
+    marathon:{name:'Every question',count:gs.length+100*university.majors.length,desc:'Every General Studies question and every University Prep prompt, shuffled together.'}
+  };
+  const prefix='big-quiz-v18-';
+  const cache=new Map();
+  let active='',list=[],game=null,confirming=false;
+  function read(key){
+    if(cache.has(key))return cache.get(key);
+    const s=load(prefix+key,null);
+    cache.set(key,s&&s.seed&&typeof s.picks==='string'&&s.picks.length<=modes[key].count?s:null);
+    return cache.get(key);
+  }
+  function write(){
+    cache.set(active,game);
+    save(prefix+active,game);
+  }
+  function random(seed){
+    let x=seed>>>0;
+    return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;};
+  }
+  function mix(items,rng){
+    const a=items.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j=Math.floor(rng()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  }
+  function draw(key,seed,legacy=false){
+    // Preserve V18/V19 question order and scores when resuming a seeded round.
+    const general=legacy?gs.filter(q=>!q.reach):gs;
+    const poolSubjects=legacy?subjects.map(c=>({...c,cards:c.cards.filter(q=>!q.reach),
+      topics:c.topics.filter(t=>!reachPack.topics.includes(t))})):subjects;
+    const rng=random(seed);
+    if(key==='trivia')return mix(everyday.cards,rng);
+    if(key==='marathon')return mix(general.concat(university.majors.flatMap(m=>m.cards)),rng);
+    const result=[],used=new Set();
+    function take(pool){
+      const eligible=pool.filter(q=>!used.has(q.id));
+      const q=eligible[Math.floor(rng()*eligible.length)];
+      if(q){result.push(q);used.add(q.id);}
+    }
+    if(key==='topics'){
+      // Country park sets and the national parks shelves share card IDs.
+      for(const c of poolSubjects)for(const t of c.topics)take(c.cards.filter(q=>q.topic===t));
+      for(const m of university.majors)take(m.cards);
+    }else{
+      for(const t of everyday.topics)take(everyday.cards.filter(q=>q.topic===t));
+      for(const c of poolSubjects)take(c.cards.filter(q=>!q.everyday));
+      for(const f of university.fields)take(f.majors[Math.floor(rng()*f.majors.length)].cards);
+      for(const c of mix(poolSubjects,rng).slice(0,100-result.length))take(c.cards);
+    }
+    return mix(result,rng);
+  }
+  function current(){
+    const q=list[game.i];
+    // In matching questions, image numbers must always align with answer positions.
+    if(q.road?.block===2){
+      const order=mix([0,1,2,3],random((game.seed^Math.imul(game.i+1,0x9e3779b9))||1));
+      const options=order.map((j,i)=>q.road.pole?q.options[i]:q.options[j].replace(/^Post [1-4]/,'Post '+(i+1)));
+      return {...q,road:{...q.road,ids:order.map(i=>q.road.ids[i])},options,answer:options[order.indexOf(q.options.indexOf(q.answer))]};
+    }
+    return {...q,options:mix(q.options,random((game.seed^Math.imul(game.i+1,0x9e3779b9))||1))};
+  }
+  function preferred(){
+    const k=load(prefix+'last','topics');
+    return Object.hasOwn(modes,k)?k:'topics';
+  }
+  function tile(){
+    const saved=read(preferred());
+    const badge=saved&&!saved.done?'<span class="earned">'+fmt(saved.picks.length)+' answered</span>':'';
+    return button('section:everything-quiz',
+      '<span class="picture">'+everyday.art(0)+'</span><span class="category-name">Everything Quiz</span>'+
+      '<span class="category-info">'+icon('shuffle',15)+'All subjects <i></i> 4 formats</span>'+badge+
+      studio.progressBar(saved?.picks.length||0,saved?.length||modes.topics.count,'Questions answered'),
+      'category');
+  }
+  function formats(){
+    const art={topics:0,mix:13,trivia:1,marathon:16};
+    const cards=Object.entries(modes).map(([key,m])=>{
+      const saved=read(key);
+      const action=!saved?'Start quiz':saved.done?'See results':'Resume · '+fmt(saved.i+1)+' / '+fmt(saved.length);
+      return button('big:'+key,'<span class="picture">'+everyday.art(art[key])+'</span>'+
+        '<span class="category-name">'+m.name+'</span>'+
+        '<span class="bq-size">'+fmt(m.count)+' questions</span>'+
+        '<span class="bq-description">'+esc(m.desc)+'</span><span class="category-info">'+icon(saved?.done?'check':'play',16)+action+'</span>'+
+        studio.progressBar(saved?.picks.length||0,saved?.length||m.count,'Questions answered'),'category');
+    }).join('');
+    app.innerHTML='<div class="gallery bq-formats">'+
+      button('section:studies',icon('grid',16)+'Browse categories','text link browse-back')+
+      '<div class="directory-head"><div><h1>Everything Quiz</h1><p>Choose a format. Each quiz is untimed and saves your place on this device.</p></div></div>'+
+      '<div class="study-grid">'+cards+'</div></div>';
+  }
+  function open(k,fresh=false,missed=null){
+    if(!Object.hasOwn(modes,k))k='topics';
+    const old=fresh?null:read(k);
+    active=k;confirming=false;
+    const seed=old?.seed||(missed&&game.seed)||1+Math.floor(Math.random()*4294967294);
+    const filter=old?.filter||missed;
+    const revision=old?(old.revision||19):missed?game.revision||19:20;
+    list=draw(k,seed,revision<20);
+    if(filter){
+      const allowed=new Set(filter);
+      list=list.filter(q=>allowed.has(q.id));
+    }
+    game=old||{seed,revision,length:list.length,filter,score:0,i:0,picks:'',done:false};
+    save(prefix+'last',active);
+    write();
+    if(section!=='big-quiz')chooseSection('big-quiz');
+    else{render();focusPage();}
+  }
+  function topicLabel(q){
+    if(q.prep)return studyCatalog.byID.get(q.origin).name;
+    return q.sourceTopic||q.topic;
+  }
+  function results(){
+    const weak=new Map(),missed=[];
+    list.forEach((q,i)=>{
+      if(game.picks[i]<'4')return;
+      missed.push(q.id);
+      const label=topicLabel(q);
+      weak.set(label,(weak.get(label)||0)+1);
+    });
+    const top=[...weak].sort((a,b)=>b[1]-a[1]).slice(0,5);
+    return '<article class="panel bq-results">'+everyday.art(0)+'<p class="eyebrow">Everything Quiz · '+(game.filter?'Review':modes[active].name)+'</p>'+
+      '<h1>'+Math.round(game.score*100/list.length)+'% correct</h1><p>'+fmt(game.score)+' of '+fmt(list.length)+' correct'+(missed.length?' · '+fmt(missed.length)+' to review':' · Perfect round!')+'</p>'+
+      (top.length?'<h2>Review next</h2><ul>'+top.map(([label,n])=>'<li>'+esc(label)+' <b>'+n+' missed</b></li>').join('')+'</ul>':'')+
+      '<div class="bq-actions">'+(missed.length?button('big:retry','Retry missed questions','solid'):'')+
+      button('big:fresh','New full round',missed.length?'':'solid')+button('section:studies','All topics','text link')+'</div></article>';
+  }
+  function render(){
+    if(!game){open(preferred());return;}
+    if(game.done){app.innerHTML=results();return;}
+    const q=current(),answered=game.picks.length>game.i,pick=Number(game.picks[game.i])%4;
+    const correct=answered&&q.options[pick]===q.answer;
+    const opts=choices({i:0,list:[q],answers:answered?[q.options[pick]]:[]},answered);
+    const content=q.reach?reachPack.quiz(q,opts):q.everyday?everyday.quiz(q,opts):q.road?roadQuiz(q,opts,false,answered):
+      q.gameInfo?videoGames.quiz(q,opts,false):questionHeading(q)+opts;
+    app.innerHTML='<div class="bq-wrap"><div class="bq-head"><h1>Everything Quiz</h1>'+
+      button('section:studies','Save &amp; exit','')+'</div>'+
+      '<article class="panel exercise bq-game"><div class="bq-meta"><span>'+esc(game.filter?'Review':modes[active].name)+' · '+fmt(game.i+1)+' of '+fmt(list.length)+'</span><span>'+fmt(game.score)+' correct</span></div>'+
+      progress(game.picks.length,list.length)+'<div class="eyebrow">'+esc(topicLabel(q))+'</div>'+content+
+      (answered?'<div role="status" class="feedback '+(correct?'positive':'negative')+'"><strong>'+(correct?'✓ Correct!':'Correct answer · '+esc(q.answer))+'</strong><p>'+esc(q.explanation)+'</p>'+source(q)+'</div>'+advanceControl(game.i===list.length-1):'<p class="bq-key">Choose an answer or press 1–4</p>')+
+      '</article><div class="bq-bottom"><p>'+esc(game.filter?'Another pass through your missed questions.':modes[active].desc)+'</p>'+
+      (confirming?'<div class="bq-actions"><span>Replace this round?</span>'+button('big:fresh','Restart')+button('big:cancel','Cancel')+'</div>':button('big:confirm','Restart','text'))+'</div></div>';
+  }
+  function act(value){
+    if(section==='everything-quiz'&&Object.hasOwn(modes,value)){open(value);return;}
+    if(section!=='big-quiz'||!game)return;
+    if(value==='fresh'){open(active,true);return;}
+    if(game.done){
+      if(value==='retry')open(active,true,list.filter((q,i)=>game.picks[i]>='4').map(q=>q.id));
+      return;
+    }
+    if(value==='confirm'||value==='cancel'){confirming=value==='confirm';render();return;}
+    confirming=false;
+    if(value==='next'){
+      if(game.picks.length<=game.i)return;
+      if(game.i+1===list.length)game.done=true;
+      else game.i++;
+      write();render();focusPage();return;
+    }
+    if(!/^[0-3]$/.test(value)||game.picks.length>game.i)return;
+    const q=current(),correct=q.options[+value]===q.answer;
+    // One character stores both the chosen index and the result.
+    game.picks+=String(+value+(correct?0:4));
+    if(correct)game.score++;
+    write();rememberGrade(q,correct);
+    StudyPrefs.play(correct?'right':'wrong');
+    render();
+    app.querySelector('.advance-control button')?.focus({preventScroll:true});
+    app.querySelector('.advance-control')?.scrollIntoView({block:'nearest'});
+  }
+  function keys(e){
+    if(!game||game.done||StudyPrefs.isOpen||modal.open||e.ctrlKey||e.metaKey||e.altKey||e.repeat||e.target.closest('input,textarea,select,a,summary'))return;
+    if(game.picks.length===game.i&&/^[1-4]$/.test(e.key)){e.preventDefault();act(String(+e.key-1));}
+    else if(game.picks.length>game.i&&['Enter','ArrowRight',' '].includes(e.key)&&
+      !(e.target.closest('button')&&!e.target.closest('.advance-control'))){e.preventDefault();act('next');}
+  }
+  return {tile,formats,render,act,keys,draw};
+})();
+
+</script>
 <script>
 'use strict';
 const app=document.getElementById('app');
@@ -1737,7 +2607,8 @@ const modes={cards:'Flashcards',quiz:'Multiple choice',podcast:'Podcast',test:'P
 function routeSection(){
   const key=new URLSearchParams(location.search).get('app');
   if((key==='pack'||window.etudeEmbedded)&&window.parent&&window.parent!==window)return 'pack';
-  return university.has(key)||key==='learn'||key==='big-quiz'||key==='everything-quiz'||key==='challenge'||studyCatalog.byID.has(key)?key:'studies';
+  if(['reach','reach-for-the-top','schoolreach'].includes(key))return 'reach';
+  return ib.has(key)||university.has(key)||key==='learn'||key==='big-quiz'||key==='everything-quiz'||key==='challenge'||studyCatalog.byID.has(key)?key:'studies';
 }
 let section=routeSection();
 let searchSubset=null;
@@ -1770,7 +2641,7 @@ if(window.LanguageModel?.availability) {
     }
   }).catch(()=>{});
 }
-function pageTitle(){if(section==='big-quiz'||section==='everything-quiz')return 'Everything Quiz';if(university.nodes.has(section))return university.nodes.get(section).name;if(section==='challenge')return 'General knowledge test';return studyCatalog.byID.get(section)?.name||(section==='learn'?'Learn anything':'General Studies');}
+function pageTitle(){if(ib.nodes.has(section))return ib.nodes.get(section).name;if(section==='reach')return reachPack.view.name;if(section==='big-quiz'||section==='everything-quiz')return 'Everything Quiz';if(university.nodes.has(section))return university.nodes.get(section).name;if(section==='challenge')return 'General knowledge test';return studyCatalog.byID.get(section)?.name||(section==='learn'?'Learn anything':'General Studies');}
 function allCards(){
   const custom=sets.filter(s=>s.section===section);
   const base=studyCatalog.byID.get(section)?.cards||[];
@@ -1857,6 +2728,7 @@ function openLesson(id,startMode){
   direction=id==='~forward'?'forward':id==='~reverse'?'reverse':'mixed';
   topic=id.startsWith('~')?'All topics':id;
   mode=startMode||defaultMode(section);
+  if(ib.courses.has(section))save("ib:last",section);
   if(university.byMajor.has(section))save('university:last',section);
   updateTopicURL(true);reset();focusPage();
 }
@@ -1894,6 +2766,7 @@ function chooseSection(value,push=true){
   if(section==='challenge')knowledgeTest.exit();
   studio.leave();
   const from=section;
+  if(value==='reach'){lastCategory='reach';reachPack.enter();}
   const wasGallery=inGallery;
   const item=studyCatalog.byID.get(value);
   if(from!==value){
@@ -1912,6 +2785,7 @@ function chooseSection(value,push=true){
   if(value==='studies'&&from==='studies')browse={query:'',group:'All categories',region:'All regions',sort:'featured'};
   section=value;topic='All topics';direction='mixed';mode=defaultMode(value);aiDraft=null;inGallery=!!item;
   if(!push)readRoute();
+  if(push&&ib.mixes.has(section)&&from!==value)delete item.bank;
   if(push&&university.mixed.has(section)&&from!==value)delete item.bank;
   if(push&&value!==from)updateTopicURL(true);
   reset();
@@ -1926,7 +2800,7 @@ window.addEventListener('popstate',()=>{
   chooseSection(routeSection(),false);
 });
 function topbar(){
-  header.innerHTML=window.etudeNavigation(university.has(section)?'university':section==='learn'?'learn':'studies');
+  header.innerHTML=window.etudeNavigation(ib.has(section)?'ib':university.has(section)?'university':section==='learn'?'learn':'studies');
   document.title=(!inGallery&&studyCatalog.byID.has(section)?topicName()+' · ':'')+pageTitle()+' · Étude';
 }
 function source(q){
@@ -1956,8 +2830,10 @@ function questionHeading(q){
 function render(){
   if(inPack()){packFrame();return;}
   topbar();
+  if(ib.nodes.has(section))return ib.browse(ib.nodes.get(section));
   if(university.nodes.has(section)){campus.browse(university.nodes.get(section));return;}
   if(section==='studies'){displayDirectory();return;}
+  if(section==='reach'){reachPack.render();return;}
   if(section==='everything-quiz'){bigQuiz.formats();return;}
   if(section==='big-quiz'){bigQuiz.render();return;}
   if(section==='challenge'){knowledgeTest.render();return;}
@@ -2073,7 +2949,7 @@ function quiz(){
   const label='Question '+(s.i+1)+' of '+s.list.length;
   const meter=duration?countdown.markup('round-clock',label,duration,answered?s.leftMs:duration):
     '<p class="eyebrow">'+label+'</p>'+progress(s.i+1,s.list.length);
-  return '<article class="panel exercise">'+toolbar(q)+meter+(q.everyday?everyday.quiz(q,choices(s,answered)):q.gameInfo?videoGames.quiz(q,choices(s,answered),!duration&&!answered):q.road?roadQuiz(q,choices(s,answered),!duration,answered):questionHeading(q)+choices(s,answered))+
+  return '<article class="panel exercise">'+toolbar(q)+meter+(q.reach?reachPack.quiz(q,choices(s,answered)):q.everyday?everyday.quiz(q,choices(s,answered)):q.gameInfo?videoGames.quiz(q,choices(s,answered),!duration&&!answered):q.road?roadQuiz(q,choices(s,answered),!duration,answered):questionHeading(q)+choices(s,answered))+
   (answered?'<div class="feedback '+(s.answers[s.i]===q.answer?'positive':'negative')+'"><strong>'+(s.answers[s.i]===q.answer?'✓ Correct!':(s.answers[s.i]===null?'Time’s up. ':'')+'Correct answer · '+esc(q.answer))+'</strong><p>'+esc(q.explanation)+'</p>'+source(q)+'</div>'+advanceControl(s.i===s.list.length-1):'')+'</article>'+(answered?studio.answerButtons(q):'');
 }
 function test(){
@@ -2379,6 +3255,8 @@ function pair(id){
 }
 async function handle(action){
   const [a,value]=action.split(':');
+  if(a.startsWith('ib-'))return ib.act(a,value);
+  if(section==='reach'&&['choice','reach','advance'].includes(a)){reachPack.act(a,value);return;}
   if(a==='big'){bigQuiz.act(value);return;}
   if(section==='big-quiz'&&(a==='choice'||a==='advance')){bigQuiz.act(a==='choice'?value:'next');return;}
   const s=session;
@@ -2526,8 +3404,9 @@ function changeMethod(el){
     message('');
 }
 document.addEventListener('keydown',event=>{
+  if(section==='reach'){reachPack.keys(event);return;}
   if(section==='big-quiz'){bigQuiz.keys(event);return;}
-  if(inGallery&&!university.has(section)&&event.key==='/'&&!event.target.closest('input,textarea,select')&&!modal.open&&!StudyPrefs.isOpen){
+  if(inGallery&&!ib.has(section)&&!university.has(section)&&event.key==='/'&&!event.target.closest('input,textarea,select')&&!modal.open&&!StudyPrefs.isOpen){
     event.preventDefault();document.getElementById('topic-search')?.focus();return;
   }
   if(StudyPrefs.isOpen||app.querySelector('#generation')||modal.open||event.ctrlKey||event.metaKey||event.altKey||event.repeat||!deck.length||event.target.closest('input,textarea,select,a,summary'))return;

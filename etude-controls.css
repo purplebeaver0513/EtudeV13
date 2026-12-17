@@ -228,4 +228,10 @@ header.etude-bar{--link:#526780;--logo:#2755d8;--accent-ink:#2755d8;--edge:#dbe3
 .etude-bar #header [data-destination=university] svg{color:#138575}
 [data-theme=dark] .etude-bar #header [data-destination=university] svg{color:#72d8c8}
 @media(min-width:981px) and (max-width:1140px){.etude-bar #header{gap:18px;width:96vw}.etude-bar #header :is(nav,.etude-rooms){gap:7px}.etude-bar #header [data-destination]{gap:5px;font-size:.86rem}}
-@media(max-width:620px){.etude-bar #header nav{display:grid;grid-template-columns:auto auto auto auto;gap:6px;align-items:stretch}.etude-bar #header nav [data-destination]{font-size:clamp(.76rem,2.6vw,.86rem);white-space:normal;line-height:1.17;min-height:42px}.etude-bar #header nav svg{display:none}}
+@media(max-width:620px){.etude-bar #header nav{display:grid;grid-template-columns:1.4fr 1.55fr .8fr 1.4fr 1fr;gap:1px;align-items:stretch}.etude-bar #header nav [data-destination]{font-size:clamp(.7rem,2.95vw,.83rem);padding-inline:1px;white-space:normal;line-height:1.17;min-height:42px}.etude-bar #header nav svg{display:none}}
+.etude-bar #header [data-destination=ib] svg{color:#a4561a}
+[data-theme=dark] .etude-bar #header [data-destination=ib] svg{color:#ffbe7e}
+@media(min-width:981px){.etude-bar #header{gap:clamp(16px,2vw,32px)}.etude-bar #header :is(nav,.etude-rooms){gap:clamp(8px,1.1vw,16px)}}
+@media(min-width:981px) and (max-width:1070px){.etude-bar #header nav svg{display:none}}
+@media(min-width:621px) and (max-width:750px){.etude-bar #header nav{justify-content:space-between;gap:3px}.etude-bar #header nav [data-destination]{gap:4px;font-size:.79rem}}
+@media(min-width:751px) and (max-width:980px){.etude-bar #header nav{gap:14px}}

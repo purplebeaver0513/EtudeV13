@@ -151,7 +151,7 @@ const university=(()=>{
       concepts&&key.length>2&&words.every(w=>(' '+m.words+' '+m.termsKey).includes(' '+w))?4:9;
     return pool.map(m=>[m,score(m)]).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
   }
-  return {nodes,fields,majors,areas,byMajor,mixed,topics,kinds,root,picture,order,matches,norm,has:id=>nodes.has(id)||byMajor.has(id)||mixed.has(id)};
+  return {makeBank,assignBands,nodes,fields,majors,areas,byMajor,mixed,topics,kinds,root,picture,order,matches,norm,has:id=>nodes.has(id)||byMajor.has(id)||mixed.has(id)};
 })();
 
 

@@ -1,6 +1,7 @@
 // One header across the directory, learning tools, study packs and planner.
 window.etudeNavigation = (()=>{
   const paths={
+    "ib": "M5 3h3v18H5zM10 3h3v18h-3zM15 5l3-1 4 16-3 1zM5 8h8M5 17h8",
     "cap": "M2 9 12 4 22 9 12 14 2 9ZM6 11v6q6 5 12 0v-6M22 9v7",
     "book": "M12 6Q7 2 2 5v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14",
     "globe": "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2C5 8 5 16 12 22 19 16 19 8 12 2Z",
@@ -12,6 +13,7 @@ window.etudeNavigation = (()=>{
   const links=[
     ['studies','General Studies','globe','./index.html'],
     ['university','University Prep','cap','./index.html?app=university'],
+    ['ib','IB Prep','ib','./index.html?app=ib'],
     ['learn','Learn anything','spark','./index.html?app=learn'],
     ['settings','Settings','settings'],
     ['study','Study room','book','./room.html?app=study'],
@@ -22,15 +24,15 @@ window.etudeNavigation = (()=>{
     const elements=links.map(([id,label,ic,url],i)=>{
       const attributes=' data-destination="'+id+'"'+(id===selected?' aria-current="page"':'');
       const contents=icon(ic)+label;
-      if(id==='settings'||(!inRoom&&i<3)){
+      if(id==='settings'||(!inRoom&&i<4)){
         const action=id==='settings'?'settings':'section:'+id;
         return '<button type="button" data-do="'+action+'"'+(id==='settings'?' aria-haspopup="dialog"':'')+attributes+'>'+contents+'</button>';
       }
       return '<a href="'+url+'"'+attributes+'>'+contents+'</a>';
     });
     return '<a href="./index.html" class="etude-home" aria-label="Étude home"><span>'+icon('book',23)+'</span>étude<b>.</b></a>'+
-      '<nav aria-label="Study sections">'+elements.slice(0,4).join('')+'</nav>'+
-      '<div class="etude-rooms">'+elements.slice(4).join('')+'</div>';
+      '<nav aria-label="Study sections">'+elements.slice(0,5).join('')+'</nav>'+
+      '<div class="etude-rooms">'+elements.slice(5).join('')+'</div>';
   };
 })();
 ;
