@@ -1,11 +1,7 @@
 // Original Canadian school quiz practice. One card identity per prompt across all views.
-const reachPack=(()=>{
-  const levels=['Junior','Intermediate','Senior'],grades=['7–8','9–10','11–12'];
-  const names=['All topics','Spelling','Canadian place names','Animals','Mental math','Canadian history & government','Music','Lakes & rivers','Astronomy','Fractions & percentages','Science & technology','Books & authors','Sports','World geography','World history','French'];
+const schoolQuestions=(()=>{
   const topics=['Spelling','Canadian place names','Animals & adaptations','Mental math','Canadian history & government','Music & composers','Lakes & rivers','Astronomy challenge','Fractions & percentages','Science & technology challenge','Books & authors','Sports & champions','World geography challenge','World history challenge','French vocabulary & grammar'];
   const subjects='languages canada nature general canada pop water astronomy general science literature international general general languages'.split(' ');
-  // Counts are observations in the learner's nine packs, not a prediction.
-  const frequency=[0,9,9,9,8,8,7,7,6,6];
   const rows=[
 
     [1,1,0,"How do you spell the word meaning “for the reason that”?","because",["becuase","beacause","becouse"],"B · E · C · A · U · S · E. The word has 7 letters."],
@@ -697,8 +693,387 @@ const reachPack=(()=>{
     id:'reach20-'+r+'-'+i,topic:topics[r-1],origin:subjects[r-1],reach:r,division:level,
     rank:level*2+1+(i%2)+(level===2&&i%3===0?1:0),prompt,answer,options:[answer,...wrong],explanation
   }));
-  const view={id:'reach',name:'Reach for the Top',cards,topics,aliases:'reach for the top pack rftt schoolreach junior intermediate senior school quiz bowl',regions:[],periods:[],collections:{},group:'Trivia'};
-  const byId=new Map(cards.map(c=>[c.id,c]));
+  const additional=[
+    [1, 1, 0, "How do you spell this word? A person who lives next door.", "neighbour", ["neigbour", "nieghbour", "neighboor"], "N · E · I · G · H · B · O · U · R. Canadian English normally keeps the u after o."],
+    [1, 2, 0, "How do you spell this word? A book that lists words and meanings.", "dictionary", ["dictionery", "dictonary", "dictionnary"], "D · I · C · T · I · O · N · A · R · Y. The opening syllable ends with ct."],
+    [1, 3, 0, "How do you spell this word? A place where aircraft land.", "airport", ["airpourt", "airporte", "aerport"], "A · I · R · P · O · R · T. Join air and port."],
+    [1, 4, 0, "How do you spell this word? A round, orange Halloween vegetable.", "pumpkin", ["pumkin", "pumpking", "pumppkin"], "P · U · M · P · K · I · N. Notice the p before k."],
+    [1, 5, 0, "How do you spell this word? A vehicle carrying passengers on rails.", "train", ["trane", "treyn", "trayn"], "T · R · A · I · N. The vowel pair is ai."],
+    [1, 6, 0, "How do you spell this word? A person who prepares meals in a restaurant.", "chef", ["shef", "cheff", "cheph"], "C · H · E · F. The sound at the start is spelled ch."],
+    [1, 7, 0, "How do you spell this word? The opposite of noisy.", "silent", ["silant", "sillent", "silint"], "S · I · L · E · N · T. The second vowel is e."],
+    [1, 8, 0, "How do you spell this word? A sweet food made from cacao.", "chocolate", ["chocolat", "choclate", "chockolate"], "C · H · O · C · O · L · A · T · E. Keep the o in the middle even if you barely hear it."],
+    [1, 9, 0, "How do you spell this word? The season between summer and winter.", "autumn", ["autum", "automn", "autumm"], "A · U · T · U · M · N. The last letter is a silent n."],
+    [1, 10, 0, "How do you spell this word? A person who repairs leaking pipes.", "plumber", ["plummer", "plumer", "plumbr"], "P · L · U · M · B · E · R. The b is silent."],
+    [1, 11, 0, "How do you spell this word? An area of open land for playing games at school.", "playground", ["playgrownd", "plaiground", "playgroun"], "P · L · A · Y · G · R · O · U · N · D. Join play and ground."],
+    [1, 12, 0, "How do you spell this word? The act of moving through water using strokes.", "swimming", ["swiming", "swimmin", "swimmeng"], "S · W · I · M · M · I · N · G. Double the final m of swim before adding ing."],
+    [1, 13, 0, "How do you spell this word? A metal tool used for cutting paper with two blades.", "scissors", ["scisors", "sissors", "scizzors"], "S · C · I · S · S · O · R · S. Begin with sc and keep the double s."],
+    [1, 14, 0, "How do you spell this word? A small furry animal with a bushy tail that stores nuts.", "squirrel", ["squirrell", "squirel", "sqirrel"], "S · Q · U · I · R · R · E · L. Use qu and double r."],
+    [1, 15, 0, "How do you spell this word? A meal eaten outside on a blanket.", "picnic", ["picnick", "piknic", "picniq"], "P · I · C · N · I · C. Both syllables end in c."],
+    [1, 16, 1, "How do you spell this word? A place where goods are stored.", "warehouse", ["warehous", "wherehouse", "warehouze"], "W · A · R · E · H · O · U · S · E. The first part is ware."],
+    [1, 17, 1, "How do you spell this word? A person competing with others for a prize.", "competitor", ["competiter", "competetor", "compeditor"], "C · O · M · P · E · T · I · T · O · R. The ending is itor."],
+    [1, 18, 1, "How do you spell this word? Happening at an expected or appointed time.", "punctual", ["puntual", "punctuel", "puncutal"], "P · U · N · C · T · U · A · L. The middle sound is written ctu."],
+    [1, 19, 1, "How do you spell this word? A spoken version of how a word sounds.", "pronunciation", ["pronounciation", "pronunceation", "pronunciaton"], "P · R · O · N · U · N · C · I · A · T · I · O · N. The middle syllable is nun rather than noun."],
+    [1, 20, 1, "How do you spell this word? A set of people watching a performance.", "audience", ["audiense", "audiance", "audince"], "A · U · D · I · E · N · C · E. The ending is ience."],
+    [1, 21, 1, "How do you spell this word? A written message brought by a postal worker.", "letter", ["leter", "lettar", "lettr"], "L · E · T · T · E · R. Double t appears between the vowels."],
+    [1, 22, 1, "How do you spell this word? A span of one hundred years.", "century", ["centery", "sentury", "centurie"], "C · E · N · T · U · R · Y. The opening c sounds like s."],
+    [1, 23, 1, "How do you spell this word? A list of items to buy or tasks to complete.", "checklist", ["cheklist", "checklest", "checlist"], "C · H · E · C · K · L · I · S · T. This compound is written as one word."],
+    [1, 24, 1, "How do you spell this word? The part of an aircraft where passengers sit.", "cabin", ["cabbin", "caben", "caban"], "C · A · B · I · N. End the word with in."],
+    [1, 25, 1, "How do you spell this word? An account of a person’s life written by another person.", "biography", ["biografy", "biograpy", "biogrophy"], "B · I · O · G · R · A · P · H · Y. The prefix bio refers to life."],
+    [1, 26, 1, "How do you spell this word? A comparison using like or as.", "simile", ["similie", "simmily", "simmilee"], "S · I · M · I · L · E. The final e is pronounced."],
+    [1, 27, 1, "How do you spell this word? A person who draws or designs buildings.", "architect", ["architecht", "arcitect", "architekt"], "A · R · C · H · I · T · E · C · T. The ch makes a k sound."],
+    [1, 28, 1, "How do you spell this word? A group of musicians playing under a conductor.", "orchestra", ["orcestra", "orchastra", "orchestre"], "O · R · C · H · E · S · T · R · A. Remember the ch before es."],
+    [1, 29, 1, "How do you spell this word? A view of a wide area of land.", "landscape", ["lanscape", "landcape", "landscaip"], "L · A · N · D · S · C · A · P · E. Keep the d at the end of land."],
+    [1, 30, 1, "How do you spell this word? The middle of a Canadian city, using the British-style ending.", "centre", ["centere", "centtre", "centure"], "C · E · N · T · R · E. The ending is re."],
+    [1, 31, 2, "How do you spell this word? A word formed from initials and pronounced as a word.", "acronym", ["acronim", "ackronym", "acroynm"], "A · C · R · O · N · Y · M. The last vowel sound is written y."],
+    [1, 32, 2, "How do you spell this word? A story told through an exchange of letters, as an adjective.", "epistolary", ["epistolery", "epistollary", "episolary"], "E · P · I · S · T · O · L · A · R · Y. The root is related to epistle."],
+    [1, 33, 2, "How do you spell this word? A speech delivered by a character alone on stage.", "soliloquy", ["soliloquey", "soliloqy", "soliliquy"], "S · O · L · I · L · O · Q · U · Y. The ending is quy."],
+    [1, 34, 2, "How do you spell this word? A person who studies ancient societies through their remains, using the ae spelling.", "archaeologist", ["archaeologest", "archaelogist", "archieologist"], "A · R · C · H · A · E · O · L · O · G · I · S · T. The ae follows arch."],
+    [1, 35, 2, "How do you spell this word? An event that interrupts a performance for a short break.", "intermission", ["intermision", "intermmision", "intermisson"], "I · N · T · E · R · M · I · S · S · I · O · N. The final part has a double s."],
+    [1, 36, 2, "How do you spell this word? An extreme fear of confined spaces.", "claustrophobia", ["clostrophobia", "claustraphobia", "claustrofobia"], "C · L · A · U · S · T · R · O · P · H · O · B · I · A. The opening is claus and the fear suffix is phobia."],
+    [1, 37, 2, "How do you spell this word? A small model or representation of something.", "miniature", ["miniture", "miniatuer", "miniatore"], "M · I · N · I · A · T · U · R · E. The middle vowel sequence is ia."],
+    [1, 38, 2, "How do you spell this word? The apparent contradiction in a statement that may still be true.", "paradox", ["paridox", "parradox", "peradox"], "P · A · R · A · D · O · X. The final sound is written x."],
+    [1, 39, 2, "How do you spell this word? A public performance by a musician or dancer.", "recital", ["resital", "recitel", "recitle"], "R · E · C · I · T · A · L. The c is followed by i."],
+    [1, 40, 2, "How do you spell this word? An account of events in their order of occurrence.", "chronicle", ["chronical", "crhonicle", "cronicle"], "C · H · R · O · N · I · C · L · E. The ch represents a k sound."],
+    [1, 41, 2, "How do you spell this word? A person who uses both hands equally well, as an adjective.", "ambidextrous", ["ambidexterus", "ambidextrus", "ambadextrous"], "A · M · B · I · D · E · X · T · R · O · U · S. Keep the x in dextrous."],
+    [1, 42, 2, "How do you spell this word? The quality of being able to recover after difficulties.", "resilience", ["resiliance", "resilence", "ressillience"], "R · E · S · I · L · I · E · N · C · E. The final syllables are ience."],
+    [1, 43, 2, "How do you spell this word? A phrase that joins contradictory words, as in “deafening silence”.", "oxymoron", ["oximoron", "oxymorron", "oxymoran"], "O · X · Y · M · O · R · O · N. The second vowel is y."],
+    [1, 44, 2, "How do you spell this word? An error in the order of historical events or objects.", "anachronism", ["anachronizm", "anacronism", "anachronisim"], "A · N · A · C · H · R · O · N · I · S · M. The middle root chron means time."],
+    [1, 45, 2, "How do you spell this word? A figure of speech using deliberate overstatement.", "hyperbole", ["hyperboly", "hiperbole", "hyperbolie"], "H · Y · P · E · R · B · O · L · E. The final e is pronounced."],
+    [2, 1, 0, "Which Saskatchewan city on the South Saskatchewan River takes its name from a berry?", "Saskatoon", ["Fredericton", "Peterborough", "Wolfville"], "This city takes its name from the Cree word for the local berry."],
+    [2, 2, 0, "Which British Columbia city hosts the annual Pacific National Exhibition?", "Vancouver", ["Churchill", "Lunenburg", "Flin Flon"], "The exhibition takes place at Hastings Park."],
+    [2, 3, 0, "Which Ontario city shares a river crossing with Detroit, Michigan?", "Windsor", ["Peterborough", "Saskatoon", "Dawson City"], "The Detroit River separates these two cities."],
+    [2, 4, 0, "Which Manitoba town on Hudson Bay is famous for autumn polar bear viewing?", "Churchill", ["Windsor", "Trois-Rivières", "Kamloops"], "Bears gather on this coast as they wait for sea ice."],
+    [2, 5, 0, "Which Alberta town in Canada’s first national park is below Sulphur Mountain?", "Banff", ["Peterborough", "Vancouver", "Nanaimo"], "Its hot springs helped inspire the protection of the area."],
+    [2, 6, 0, "Which Nova Scotia port is home to the replica schooner Bluenose II?", "Lunenburg", ["Stratford", "Nanaimo", "Fredericton"], "The original Bluenose was also built in this South Shore town."],
+    [2, 7, 0, "Which New Brunswick city is known for the tidal bore on the Petitcodiac River?", "Moncton", ["Tuktoyaktuk", "Wolfville", "Peterborough"], "The incoming tide sends a wave upstream."],
+    [2, 8, 0, "Which city is the provincial capital on New Brunswick’s Wolastoq or Saint John River?", "Fredericton", ["Saskatoon", "Lethbridge", "Cambridge"], "Its provincial legislature stands near the river."],
+    [2, 9, 0, "Which Yukon settlement was the centre of the Klondike Gold Rush?", "Dawson City", ["Peterborough", "Saguenay", "Saskatoon"], "It lies at the meeting of the Klondike and Yukon rivers."],
+    [2, 10, 0, "Which Ontario city is home to the Canadian Canoe Museum and a famous hydraulic lift lock?", "Peterborough", ["Saskatoon", "Cambridge", "Churchill"], "The lift lock forms part of the Trent–Severn Waterway."],
+    [2, 11, 1, "Which city on the Avalon Peninsula hosts an annual regatta at Quidi Vidi Lake?", "St. John’s", ["Watson Lake", "Hamilton", "Banff"], "Its Royal Regatta is a major summer event in Newfoundland."],
+    [2, 12, 1, "Which Quebec city stands where the Saint-Maurice meets the St. Lawrence?", "Trois-Rivières", ["Niagara Falls", "Dawson City", "Lethbridge"], "Islands split the mouth of the Saint-Maurice into three channels."],
+    [2, 13, 1, "Which Alberta city is famous for the huge railway trestle called the High Level Bridge across the Oldman River?", "Lethbridge", ["Watson Lake", "Stratford", "Gatineau"], "The steel viaduct crosses the broad river valley."],
+    [2, 14, 1, "Which Ontario community shares its name with the famous waterfall city across the river in New York?", "Niagara Falls", ["Nanaimo", "Fredericton", "Windsor"], "Both the Canadian and US cities use the same name."],
+    [2, 15, 1, "Which British Columbia city is named for a meeting of waters and sits where two branches of the Thompson meet?", "Kamloops", ["Dawson City", "Windsor", "Trois-Rivières"], "The North and South Thompson rivers meet in the city."],
+    [2, 16, 1, "Which Saskatchewan city is known for underground tours and a giant moose called Mac?", "Moose Jaw", ["Tuktoyaktuk", "Tulita", "Nanaimo"], "The sculpture stands near the Trans-Canada Highway."],
+    [2, 17, 1, "Which Quebec city includes the districts of Chicoutimi and Jonquière?", "Saguenay", ["Moose Jaw", "Cambridge", "Dawson City"], "It shares its name with a river and fjord."],
+    [2, 18, 1, "Which Northwest Territories town sits near the meeting of the Mackenzie and Great Bear rivers?", "Tulita", ["Kinngait", "Hamilton", "Nanaimo"], "It was formerly named Fort Norman."],
+    [2, 19, 1, "Which Ontario city lies at the meeting of the Grand and Speed rivers and includes Galt?", "Cambridge", ["Moncton", "St. John’s", "Nanaimo"], "Galt, Preston and Hespeler joined in 1973."],
+    [2, 20, 1, "Which Yukon town is known for a signpost forest along the Alaska Highway?", "Watson Lake", ["St. John’s", "Vancouver", "Moncton"], "Travellers leave signs from their home communities in southeast Yukon."],
+    [2, 21, 2, "Which Prince Edward Island city is the second largest in the province and hosts a lobster carnival?", "Summerside", ["Windsor", "Saguenay", "Fredericton"], "It lies on the south shore of Prince County."],
+    [2, 22, 2, "Which Ontario city hosts a theatre festival named after Shakespeare’s birthplace and stands on the Avon River?", "Stratford", ["Watson Lake", "Windsor", "Nanaimo"], "The city and river share names with places in England."],
+    [2, 23, 2, "Which city in Alberta’s oil sands region was built near the junction of the Athabasca and Clearwater rivers?", "Fort McMurray", ["Lunenburg", "Stratford", "Trois-Rivières"], "It is an urban service area of the Regional Municipality of Wood Buffalo."],
+    [2, 24, 2, "Which Vancouver Island city gives its name to a layered dessert with a custard-flavoured filling?", "Nanaimo", ["Fort McMurray", "Tuktoyaktuk", "Fredericton"], "A local trail features the dessert in several variations."],
+    [2, 25, 2, "Which northern Manitoba mining settlement takes its name from a fictional prospector called Josiah Flintabbatey Flonatin?", "Flin Flon", ["Dawson City", "Cambridge", "Saskatoon"], "The town extends across the Manitoba–Saskatchewan boundary."],
+    [2, 26, 2, "Which Ontario city at the western end of Lake Ontario is famous for its steel industry and the nearby Niagara Escarpment?", "Hamilton", ["Nanaimo", "Wolfville", "Saskatoon"], "Its harbour is protected by a long sandbar."],
+    [2, 27, 2, "Which Nunavut community on southern Baffin Island was formerly known as Cape Dorset?", "Kinngait", ["Gatineau", "St. John’s", "Churchill"], "The community is renowned for Inuit prints and sculpture."],
+    [2, 28, 2, "Which Northwest Territories community near the Arctic Ocean marks the coastal end of a highway from Inuvik?", "Tuktoyaktuk", ["Gatineau", "St. John’s", "Hamilton"], "The all-season road reaches the Beaufort Sea."],
+    [2, 29, 2, "Which Quebec city on the Ottawa River is home to the Canadian Museum of History?", "Gatineau", ["Windsor", "Fort McMurray", "St. John’s"], "The museum faces Parliament Hill across the river."],
+    [2, 30, 2, "Which Nova Scotia town is home to Acadia University in the Annapolis Valley?", "Wolfville", ["Peterborough", "Lethbridge", "Moose Jaw"], "The campus overlooks the Minas Basin."],
+    [3, 1, 0, "Which North American rodent defends itself with barbed quills it cannot shoot?", "Porcupine", ["Wandering albatross", "Beluga whale", "Kangaroo"], "The quills detach on contact."],
+    [3, 2, 0, "Which African mammal has a long neck and a prehensile tongue used to strip leaves?", "Giraffe", ["Wombat", "Manatee", "Chameleon"], "It can reach high branches of acacia trees."],
+    [3, 3, 0, "Which hoofed Arctic animal includes populations in which both sexes routinely grow antlers?", "Caribou", ["Wandering albatross", "Cuttlefish", "Marine iguana"], "Domesticated forms of the same species are called reindeer."],
+    [3, 4, 0, "Which marsupial uses its large tail as a fifth limb when moving slowly?", "Kangaroo", ["Sea star", "Manatee", "Pangolin"], "The tail helps push the body forward."],
+    [3, 5, 0, "Which flightless African bird has two toes on each foot and lays the largest eggs of any living bird?", "Ostrich", ["Arctic tern", "Moose", "Giant panda"], "Its long legs allow rapid running."],
+    [3, 6, 0, "Which spotted African carnivore lives in clans led by females and has powerful bone-crushing jaws?", "Spotted hyena", ["Whale shark", "Cuttlefish", "Meerkat"], "Clans have a female-dominated social hierarchy."],
+    [3, 7, 0, "Which bear has a thumb-like wrist bone that helps it grip bamboo?", "Giant panda", ["Arctic tern", "Beluga whale", "Wood frog"], "An enlarged wrist bone acts as a false thumb."],
+    [3, 8, 0, "Which armoured mammal is covered in overlapping keratin scales and rolls into a ball?", "Pangolin", ["Kangaroo", "Spotted hyena", "Canada lynx"], "Its scales are made of the same material as fingernails."],
+    [3, 9, 0, "Which North American wild cat uses large furry paws to pursue snowshoe hares over deep snow?", "Canada lynx", ["Whale shark", "Kākāpō", "Wandering albatross"], "Broad paws spread its weight over soft snow."],
+    [3, 10, 0, "Which large marine mammal has tusks and uses sensitive whiskers to find shellfish on the seabed?", "Walrus", ["Wandering albatross", "Atlantic puffin", "Kākāpō"], "Both sexes can grow long upper canine teeth."],
+    [3, 11, 1, "Which primate of Madagascar taps on wood and uses a very long middle finger to extract insect larvae?", "Aye-aye", ["Giant panda", "Giraffe", "Pangolin"], "The specialised finger can reach into narrow cavities."],
+    [3, 12, 1, "Which small desert mammal of southern Africa stands upright as a lookout while its group forages?", "Meerkat", ["Atlantic puffin", "Whale shark", "Cuttlefish"], "Sentinels give alarm calls when they see predators."],
+    [3, 13, 1, "Which lizard of the Galápagos dives into the ocean to graze on algae?", "Marine iguana", ["Manatee", "Giant panda", "Sea star"], "It expels excess salt through glands near its nose."],
+    [3, 14, 1, "Which reptile with independently moving eyes projects its tongue to catch insects?", "Chameleon", ["Aye-aye", "Meerkat", "Marine iguana"], "It can aim both eyes at prey before striking."],
+    [3, 15, 1, "Which Australian mammal has cube-shaped droppings and digs extensive burrows?", "Wombat", ["Arctic tern", "Ostrich", "Kākāpō"], "The shape develops in its intestine."],
+    [3, 16, 1, "Which highly social mammal lives in underground colonies in East Africa with a breeding queen?", "Naked mole-rat", ["Whale shark", "Moose", "Sea star"], "Most colony members help maintain tunnels and care for young."],
+    [3, 17, 1, "Which bright pink wading bird strains food through a specialised bill held upside down?", "Flamingo", ["Kangaroo", "Whale shark", "Arctic tern"], "Carotenoid pigments in its food contribute to its colour."],
+    [3, 18, 1, "Which shorebird is famous for migrating between Arctic breeding grounds and Antarctic waters?", "Arctic tern", ["Giraffe", "Caribou", "Meerkat"], "It experiences summer conditions in both hemispheres each year."],
+    [3, 19, 1, "Which North American amphibian can survive winter with part of its body water frozen?", "Wood frog", ["Meerkat", "Cuttlefish", "Kangaroo"], "Protective compounds help its cells tolerate seasonal freezing."],
+    [3, 20, 1, "Which shark is the largest living fish and filters tiny organisms from the water?", "Whale shark", ["Chameleon", "Arctic tern", "Moose"], "Its spotted body can exceed ten metres in length."],
+    [3, 21, 2, "Which large ray has two head fins that guide plankton towards its mouth?", "Manta ray", ["Naked mole-rat", "Giant panda", "Pangolin"], "Its cephalic fins help funnel food."],
+    [3, 22, 2, "Which sea mammal belongs to the order Sirenia and is sometimes called a sea cow in Florida?", "Manatee", ["Giraffe", "Arctic tern", "Porcupine"], "Its broad rounded paddle tail moves it through the water."],
+    [3, 23, 2, "Which reef animal can evert its stomach over a bivalve to digest the prey outside its body?", "Sea star", ["Kākāpō", "Giant panda", "Ostrich"], "Some species use tube feet to pull shells slightly apart."],
+    [3, 24, 2, "Which cephalopod has an internal cuttlebone that helps control buoyancy?", "Cuttlefish", ["Sea star", "Pangolin", "Marine iguana"], "Gas and liquid in the porous shell regulate density."],
+    [3, 25, 2, "Which seabird with a colourful bill digs burrows on Newfoundland’s coast and can carry several fish at once?", "Atlantic puffin", ["Wood frog", "Caribou", "Beluga whale"], "It can hold prey against the roof of its mouth."],
+    [3, 26, 2, "Which member of the deer family has particularly broad, palm-shaped antlers and a flap of skin called a bell?", "Moose", ["Caribou", "Atlantic puffin", "Wandering albatross"], "A bull’s broad antlers distinguish it from most other deer."],
+    [3, 27, 2, "Which marine bird of the Southern Ocean has the widest wingspan of any living bird?", "Wandering albatross", ["Moose", "Arctic tern", "Meerkat"], "Long narrow wings let it glide over the ocean."],
+    [3, 28, 2, "Which nocturnal bird of New Zealand is a heavy, flightless parrot?", "Kākāpō", ["Spotted hyena", "Ostrich", "Pangolin"], "It climbs trees and uses its wings for balance."],
+    [3, 29, 2, "Which aquatic salamander of the Great Lakes has feathery external gills even as an adult and a puppy in its common name?", "Mudpuppy", ["Arctic tern", "Naked mole-rat", "Whale shark"], "Unlike many salamanders, it remains aquatic as an adult."],
+    [3, 30, 2, "Which animal of Arctic coasts has a rounded white body, no dorsal fin and a flexible neck, earning it the nickname sea canary?", "Beluga whale", ["Ostrich", "Kangaroo", "Whale shark"], "Its many calls include whistles and chirps."],
+    [4, 1, 0, "How many minutes are in 3 hours and 8 minutes?", "188", ["198", "191", "187"], "Multiply 3 by 60, then add 8."],
+    [4, 2, 0, "How many wheels are on 8 bicycles and 3 tricycles altogether?", "25", ["20", "26", "27"], "Count two per bicycle and three per tricycle. That gives 16 + 9."],
+    [4, 3, 0, "What number is halfway between 24 and 40?", "32", ["29", "31", "27"], "Half the gap is 8. Add that to 24."],
+    [4, 4, 1, "The mean of four numbers is 24. Three of them are 22, 28 and 8. What is the fourth?", "38", ["48", "41", "43"], "The total is 96. Subtract the known sum of 58."],
+    [4, 5, 1, "How many diagonals can you draw from one vertex of a convex 8-sided polygon?", "5", ["10", "8", "7"], "Exclude the starting vertex and both neighbours."],
+    [4, 6, 1, "A square has a perimeter of 24 cm. What is its area in square centimetres?", "36", ["37", "35", "41"], "Each side is 6 cm. Square that length."],
+    [4, 7, 2, "Find 51² − 49² without working out either square.", "200", ["190", "202", "210"], "Difference of squares gives 2 × 100."],
+    [4, 8, 2, "A clock reads 3:30. What is the smaller angle between its hands in degrees?", "75", ["73", "80", "65"], "The minute hand is at 180° and the hour hand is at 105° from twelve."],
+    [4, 9, 2, "A cube has side length 3 cm. How many 1 cm cubes in it touch no outside face?", "1", ["11", "4", "3"], "Remove an outer layer from each side. The remaining cube has edge length 1."],
+    [4, 10, 0, "How many minutes are in 4 hours and 10 minutes?", "250", ["248", "240", "253"], "Multiply 4 by 60, then add 10."],
+    [4, 11, 0, "How many wheels are on 10 bicycles and 4 tricycles altogether?", "32", ["34", "37", "31"], "Count two per bicycle and three per tricycle. That gives 20 + 12."],
+    [4, 12, 0, "What number is halfway between 28 and 48?", "38", ["37", "48", "40"], "Half the gap is 10. Add that to 28."],
+    [4, 13, 1, "The mean of four numbers is 28. Three of them are 26, 32 and 10. What is the fourth?", "44", ["54", "39", "46"], "The total is 112. Subtract the known sum of 68."],
+    [4, 14, 1, "How many diagonals can you draw from one vertex of a convex 10-sided polygon?", "7", ["4", "17", "12"], "Exclude the starting vertex and both neighbours."],
+    [4, 15, 1, "A square has a perimeter of 28 cm. What is its area in square centimetres?", "49", ["39", "44", "46"], "Each side is 7 cm. Square that length."],
+    [4, 16, 2, "Find 53² − 51² without working out either square.", "208", ["218", "209", "210"], "Difference of squares gives 2 × 104."],
+    [4, 17, 2, "A clock reads 4:30. What is the smaller angle between its hands in degrees?", "45", ["48", "55", "35"], "The minute hand is at 180° and the hour hand is at 135° from twelve."],
+    [4, 18, 2, "A cube has side length 4 cm. How many 1 cm cubes in it touch no outside face?", "8", ["13", "10", "18"], "Remove an outer layer from each side. The remaining cube has edge length 2."],
+    [4, 19, 0, "How many minutes are in 5 hours and 12 minutes?", "312", ["309", "307", "317"], "Multiply 5 by 60, then add 12."],
+    [4, 20, 0, "How many wheels are on 12 bicycles and 5 tricycles altogether?", "39", ["42", "29", "38"], "Count two per bicycle and three per tricycle. That gives 24 + 15."],
+    [4, 21, 0, "What number is halfway between 32 and 56?", "44", ["41", "47", "42"], "Half the gap is 12. Add that to 32."],
+    [4, 22, 1, "The mean of four numbers is 32. Three of them are 30, 36 and 12. What is the fourth?", "50", ["53", "45", "49"], "The total is 128. Subtract the known sum of 78."],
+    [4, 23, 1, "How many diagonals can you draw from one vertex of a convex 12-sided polygon?", "9", ["12", "10", "11"], "Exclude the starting vertex and both neighbours."],
+    [4, 24, 1, "A square has a perimeter of 32 cm. What is its area in square centimetres?", "64", ["69", "61", "62"], "Each side is 8 cm. Square that length."],
+    [4, 25, 2, "Find 55² − 53² without working out either square.", "216", ["213", "215", "219"], "Difference of squares gives 2 × 108."],
+    [4, 26, 2, "A clock reads 5:30. What is the smaller angle between its hands in degrees?", "15", ["14", "25", "5"], "The minute hand is at 180° and the hour hand is at 165° from twelve."],
+    [4, 27, 2, "A cube has side length 5 cm. How many 1 cm cubes in it touch no outside face?", "27", ["28", "22", "37"], "Remove an outer layer from each side. The remaining cube has edge length 3."],
+    [4, 28, 0, "How many minutes are in 6 hours and 14 minutes?", "374", ["369", "372", "377"], "Multiply 6 by 60, then add 14."],
+    [4, 29, 0, "How many wheels are on 14 bicycles and 6 tricycles altogether?", "46", ["36", "41", "48"], "Count two per bicycle and three per tricycle. That gives 28 + 18."],
+    [4, 30, 0, "What number is halfway between 36 and 64?", "50", ["51", "53", "49"], "Half the gap is 14. Add that to 36."],
+    [4, 31, 1, "The mean of four numbers is 36. Three of them are 34, 40 and 14. What is the fourth?", "56", ["55", "46", "58"], "The total is 144. Subtract the known sum of 88."],
+    [4, 32, 1, "How many diagonals can you draw from one vertex of a convex 14-sided polygon?", "11", ["8", "1", "10"], "Exclude the starting vertex and both neighbours."],
+    [4, 33, 1, "A square has a perimeter of 36 cm. What is its area in square centimetres?", "81", ["76", "86", "78"], "Each side is 9 cm. Square that length."],
+    [4, 34, 2, "Find 57² − 55² without working out either square.", "224", ["222", "225", "226"], "Difference of squares gives 2 × 112."],
+    [4, 35, 2, "A clock reads 6:30. What is the smaller angle between its hands in degrees?", "15", ["14", "18", "20"], "The minute hand is at 180° and the hour hand is at 195° from twelve."],
+    [4, 36, 2, "A cube has side length 6 cm. How many 1 cm cubes in it touch no outside face?", "64", ["61", "63", "65"], "Remove an outer layer from each side. The remaining cube has edge length 4."],
+    [4, 37, 0, "How many minutes are in 7 hours and 16 minutes?", "436", ["437", "434", "431"], "Multiply 7 by 60, then add 16."],
+    [4, 38, 0, "How many wheels are on 16 bicycles and 7 tricycles altogether?", "53", ["43", "63", "50"], "Count two per bicycle and three per tricycle. That gives 32 + 21."],
+    [4, 39, 0, "What number is halfway between 40 and 72?", "56", ["59", "55", "51"], "Half the gap is 16. Add that to 40."],
+    [4, 40, 1, "The mean of four numbers is 40. Three of them are 38, 44 and 16. What is the fourth?", "62", ["63", "57", "59"], "The total is 160. Subtract the known sum of 98."],
+    [4, 41, 1, "How many diagonals can you draw from one vertex of a convex 16-sided polygon?", "13", ["15", "11", "16"], "Exclude the starting vertex and both neighbours."],
+    [4, 42, 1, "A square has a perimeter of 40 cm. What is its area in square centimetres?", "100", ["110", "90", "97"], "Each side is 10 cm. Square that length."],
+    [4, 43, 2, "Find 59² − 57² without working out either square.", "232", ["227", "229", "242"], "Difference of squares gives 2 × 116."],
+    [4, 44, 2, "A clock reads 7:30. What is the smaller angle between its hands in degrees?", "45", ["35", "43", "46"], "The minute hand is at 180° and the hour hand is at 225° from twelve."],
+    [4, 45, 2, "A cube has side length 7 cm. How many 1 cm cubes in it touch no outside face?", "125", ["130", "126", "124"], "Remove an outer layer from each side. The remaining cube has edge length 5."],
+    [4, 46, 0, "How many minutes are in 8 hours and 18 minutes?", "498", ["497", "488", "500"], "Multiply 8 by 60, then add 18."],
+    [4, 47, 0, "How many wheels are on 18 bicycles and 8 tricycles altogether?", "60", ["57", "65", "59"], "Count two per bicycle and three per tricycle. That gives 36 + 24."],
+    [4, 48, 0, "What number is halfway between 44 and 80?", "62", ["59", "60", "52"], "Half the gap is 18. Add that to 44."],
+    [4, 49, 1, "The mean of four numbers is 44. Three of them are 42, 48 and 18. What is the fourth?", "68", ["65", "69", "73"], "The total is 176. Subtract the known sum of 108."],
+    [4, 50, 1, "How many diagonals can you draw from one vertex of a convex 18-sided polygon?", "15", ["18", "10", "12"], "Exclude the starting vertex and both neighbours."],
+    [4, 51, 1, "A square has a perimeter of 44 cm. What is its area in square centimetres?", "121", ["120", "119", "118"], "Each side is 11 cm. Square that length."],
+    [4, 52, 2, "Find 61² − 59² without working out either square.", "240", ["242", "243", "239"], "Difference of squares gives 2 × 120."],
+    [4, 53, 2, "A clock reads 8:30. What is the smaller angle between its hands in degrees?", "75", ["76", "72", "85"], "The minute hand is at 180° and the hour hand is at 255° from twelve."],
+    [4, 54, 2, "A cube has side length 8 cm. How many 1 cm cubes in it touch no outside face?", "216", ["226", "215", "214"], "Remove an outer layer from each side. The remaining cube has edge length 6."],
+    [5, 1, 0, "Which province joined Canada in 1873 after struggling with railway debt?", "Prince Edward Island", ["Manitoba", "Nova Scotia", "Ontario"], "It had hosted the Charlottetown Conference nine years earlier."],
+    [5, 2, 0, "Which province entered Confederation in 1871 with a promise of a railway link to the east?", "British Columbia", ["Prince Edward Island", "Nova Scotia", "New Brunswick"], "The Canadian Pacific Railway later linked the Pacific coast with eastern Canada."],
+    [5, 3, 0, "Which province was created in 1870 after the Red River Resistance?", "Manitoba", ["British Columbia", "Ontario", "Nova Scotia"], "Its original boundaries were much smaller than today’s."],
+    [5, 4, 0, "Which founding province includes Cape Breton Island?", "Nova Scotia", ["New Brunswick", "Manitoba", "Prince Edward Island"], "It was one of the four provinces of 1867."],
+    [5, 5, 0, "Which founding province was previously known as Canada West?", "Ontario", ["Prince Edward Island", "Nova Scotia", "British Columbia"], "The Province of Canada split into Ontario and Quebec in 1867."],
+    [5, 6, 0, "Which founding province has Fredericton as its capital?", "New Brunswick", ["Nova Scotia", "Ontario", "Prince Edward Island"], "It joined Confederation in 1867."],
+    [5, 7, 0, "Who presides over debates and maintains order in the Canadian House of Commons?", "Speaker", ["Usher of the Black Rod", "Premier", "Prime minister"], "Members elect one of their colleagues to fill this role."],
+    [5, 8, 0, "Which official represents the Crown in a Canadian province?", "Lieutenant governor", ["Premier", "Usher of the Black Rod", "Speaker"], "The equivalent federal representative is the governor general."],
+    [5, 9, 0, "Who leads the federal government and normally selects its cabinet ministers?", "Prime minister", ["Speaker", "Premier", "Auditor general"], "By convention the head of government must be able to maintain the confidence of the House."],
+    [5, 10, 0, "What is the title of the head of a Canadian provincial government?", "Premier", ["Usher of the Black Rod", "Lieutenant governor", "Auditor general"], "The premier leads the provincial cabinet."],
+    [5, 11, 1, "Which federal official provides independent audits of government spending to Parliament?", "Auditor general", ["Usher of the Black Rod", "Premier", "Prime minister"], "This office reports findings to Parliament."],
+    [5, 12, 1, "Which official summons the Commons to the Senate for a Speech from the Throne?", "Usher of the Black Rod", ["Speaker", "Lieutenant governor", "Prime minister"], "The office is named for the ceremonial staff carried by the usher."],
+    [5, 13, 1, "What is the term for the formal approval that turns a Canadian bill passed by both houses into an act?", "Royal assent", ["Dissolution", "Official Opposition", "First past the post"], "Some provisions may enter into force later."],
+    [5, 14, 1, "What parliamentary term means ending a session without triggering a general election?", "Prorogation", ["Official Opposition", "Royal assent", "Dissolution"], "Parliament itself continues and can meet in a new session."],
+    [5, 15, 1, "What term means ending a Parliament before a federal general election?", "Dissolution", ["Royal assent", "Prorogation", "Official Opposition"], "This ends the terms of members of the Commons."],
+    [5, 16, 1, "What three-word name is given to a vote held to affirm that the government retains the support of the Commons?", "Vote of confidence", ["Dissolution", "Official Opposition", "Prorogation"], "A government that loses confidence must generally resign or request dissolution."],
+    [5, 17, 1, "Which electoral system awards a riding to the candidate with the most votes even without a majority?", "First past the post", ["Official Opposition", "Royal assent", "Dissolution"], "The leading total in the riding is enough to win."],
+    [5, 18, 1, "What is the Canadian term for the formal opposition party with the most seats in the Commons?", "Official Opposition", ["Vote of confidence", "Dissolution", "Royal assent"], "Its leader normally questions the prime minister during Question Period."],
+    [5, 19, 1, "What year did the British North America Act bring the Dominion of Canada into existence?", "1867", ["1982", "1960", "1871"], "The act took effect on July 1."],
+    [5, 20, 1, "In what year did Canada’s four divisions fight together at Vimy Ridge?", "1917", ["1982", "1960", "1885"], "The battle took place in France in April."],
+    [5, 21, 2, "In what year did the Canadian Pacific Railway’s Last Spike ceremony take place at Craigellachie?", "1885", ["1982", "1960", "1871"], "Donald Smith drove the ceremonial spike in British Columbia."],
+    [5, 22, 2, "In what year did the Canadian Charter of Rights and Freedoms become part of the Constitution?", "1982", ["1885", "1917", "1867"], "It is Part I of the Constitution Act of that year."],
+    [5, 23, 2, "In which year did most status First Nations adults gain the federal vote without giving up status?", "1960", ["1917", "1982", "1867"], "The federal franchise was extended without requiring enfranchisement under the Indian Act."],
+    [5, 24, 2, "In which year was the first official national census after Confederation held?", "1871", ["1960", "1982", "1885"], "The census counted the four original provinces."],
+    [5, 25, 2, "Which former Saskatchewan premier championed public medical insurance and became the first federal NDP leader?", "Tommy Douglas", ["Jean Chrétien", "William Lyon Mackenzie King", "Viola Desmond"], "He served as premier of Saskatchewan before moving into federal leadership."],
+    [5, 26, 2, "Which Canadian diplomat proposed a UN emergency force during the Suez Crisis?", "Lester B. Pearson", ["Tommy Douglas", "John Diefenbaker", "William Lyon Mackenzie King"], "He won the 1957 Nobel Peace Prize."],
+    [5, 27, 2, "Which Canadian activist challenged segregated seating at the Roseland Theatre in 1946?", "Viola Desmond", ["John Diefenbaker", "Jean Chrétien", "Tommy Douglas"], "She was a business owner from Nova Scotia."],
+    [5, 28, 2, "Which Canadian prime minister was known as the Little Guy from Shawinigan?", "Jean Chrétien", ["Lester B. Pearson", "John Diefenbaker", "Viola Desmond"], "His nickname refers to his Quebec hometown."],
+    [5, 29, 2, "Which Canadian prime minister led Canada during both the Great Depression’s later years and the Second World War?", "William Lyon Mackenzie King", ["Lester B. Pearson", "John Diefenbaker", "Jean Chrétien"], "He returned to office in 1935 and served until 1948."],
+    [5, 30, 2, "Which Canadian prime minister oversaw the 1960 Canadian Bill of Rights?", "John Diefenbaker", ["William Lyon Mackenzie King", "Tommy Douglas", "Viola Desmond"], "The bill was a federal statute."],
+    [6, 1, 0, "What Italian marking asks musicians to become gradually softer?", "Diminuendo", ["Richard Wagner", "Pizzicato", "Ritardando"], "A decrescendo conveys the same instruction."],
+    [6, 2, 0, "What musical direction asks a performer to slow down gradually?", "Ritardando", ["Viola", "George Gershwin", "Arpeggio"], "It is often abbreviated rit."],
+    [6, 3, 0, "What term describes a smooth slide through a range of pitches?", "Glissando", ["Glenn Gould", "Ritardando", "Arpeggio"], "A trombone slide can produce a continuous one."],
+    [6, 4, 0, "What term means playing a string instrument by plucking instead of bowing?", "Pizzicato", ["Jean Sibelius", "Diminuendo", "Deceptive cadence"], "A composer may use arco to signal a return to the bow."],
+    [6, 5, 0, "What musical device delays the expected resolution from a dominant chord to the tonic by moving to another chord?", "Deceptive cadence", ["Trombone", "Pizzicato", "George Gershwin"], "A common example in major moves from V to vi."],
+    [6, 6, 0, "What is a broken chord with its notes sounded successively called?", "Arpeggio", ["Ritardando", "Trombone", "Jean Sibelius"], "The name comes from the Italian word for harp."],
+    [6, 7, 1, "Which texture consists of a single melodic line without independent harmony?", "Monophony", ["Glissando", "Modest Mussorgsky", "Pizzicato"], "Several voices singing one tune in unison still form one line."],
+    [6, 8, 1, "What is the term for two or more independent melodic lines sounding together?", "Polyphony", ["Glenn Gould", "Trombone", "Monophony"], "A fugue provides a familiar example."],
+    [6, 9, 1, "Which instrument traditionally supplies the tuning A for a symphony orchestra?", "Oboe", ["Pizzicato", "George Gershwin", "Richard Wagner"], "Its distinctive sound carries across the ensemble."],
+    [6, 10, 1, "Which brass instrument uses a large sliding tube to change pitch in standard orchestral use?", "Trombone", ["Jean Sibelius", "Ritardando", "Diminuendo"], "Changing the length of the air column changes the pitch."],
+    [6, 11, 1, "Which double-reed instrument usually plays the lowest parts of a standard woodwind quintet?", "Bassoon", ["Pizzicato", "Glenn Gould", "Polyphony"], "A standard quintet also includes flute, oboe, clarinet and horn."],
+    [6, 12, 1, "Which bowed instrument is tuned a fifth lower than the violin with strings C, G, D and A and is held under the chin?", "Viola", ["Polyphony", "Jean Sibelius", "Trombone"], "The alto clef is common in its written parts."],
+    [6, 13, 2, "Which Canadian pianist recorded celebrated versions of the Goldberg Variations in 1955 and 1981?", "Glenn Gould", ["George Gershwin", "Modest Mussorgsky", "Trombone"], "The recordings present two different approaches to Bach."],
+    [6, 14, 2, "Who wrote the piano cycle Pictures at an Exhibition, later orchestrated by Ravel?", "Modest Mussorgsky", ["Richard Wagner", "Monophony", "Jean Sibelius"], "It was inspired by artwork by Viktor Hartmann."],
+    [6, 15, 2, "Which composer wrote the opera The Barber of Seville first performed in Rome in 1816?", "Gioachino Rossini", ["Ritardando", "Oboe", "Bassoon"], "Its main characters include Rosina and Figaro."],
+    [6, 16, 2, "Who composed the orchestral work Finlandia?", "Jean Sibelius", ["Ritardando", "Gioachino Rossini", "Polyphony"], "Its hymn section became particularly well known."],
+    [6, 17, 2, "Which composer wrote the opera Porgy and Bess and the orchestral work An American in Paris?", "George Gershwin", ["Ritardando", "Glissando", "Pizzicato"], "He also composed Rhapsody in Blue."],
+    [6, 18, 2, "Which German composer wrote the four-opera cycle The Ring of the Nibelung?", "Richard Wagner", ["Gioachino Rossini", "Monophony", "Diminuendo"], "The cycle draws on Germanic and Norse legends."],
+    [7, 1, 0, "Which lake drains north into Hudson Bay through the Nelson River?", "Lake Winnipeg", ["Lake Titicaca", "Lake Louise", "Lake Victoria"], "It receives the Red and Saskatchewan rivers."],
+    [7, 2, 0, "Which lake in the Northwest Territories is the source of the Mackenzie River proper?", "Great Slave Lake", ["Ottawa River", "Great Bear Lake", "Rhine"], "The Mackenzie continues northwest to the Beaufort Sea."],
+    [7, 3, 0, "Which lake lies entirely in the Northwest Territories and is the largest lake wholly in Canada?", "Great Bear Lake", ["Danube", "Nile", "Niagara River"], "Its outlet is the Great Bear River."],
+    [7, 4, 0, "Which large lake straddles northern Alberta and Saskatchewan near the Peace–Athabasca Delta?", "Lake Athabasca", ["Lake Louise", "Lake Tanganyika", "Lake Saint-Louis"], "The community of Fort Chipewyan sits near its western end."],
+    [7, 5, 0, "Which Great Lake is linked to Lake Erie by the Welland Canal at its northern end?", "Lake Ontario", ["Lake Victoria", "Lake Athabasca", "Lake Winnipeg"], "The canal bypasses Niagara Falls."],
+    [7, 6, 0, "Which Great Lake borders the cities of Duluth and Thunder Bay?", "Lake Superior", ["Lake Titicaca", "Lake Winnipeg", "Lake Victoria"], "The two ports are near the western side of the lake."],
+    [7, 7, 0, "Which Great Lake has Georgian Bay as a large eastern arm?", "Lake Huron", ["Lake Tanganyika", "Lake Constance", "Lake Ontario"], "The Bruce Peninsula divides much of the bay from the main lake."],
+    [7, 8, 0, "What widening of the St. Lawrence lies immediately upstream of the Lachine Rapids by Montreal?", "Lake Saint-Louis", ["Lake Constance", "Lake Baikal", "Lake Victoria"], "This widening of the St. Lawrence lies beside the western end of Montreal Island."],
+    [7, 9, 0, "Which Alberta lake lies beneath Victoria Glacier in Banff National Park?", "Lake Louise", ["Lake Huron", "Lake Athabasca", "Lake Titicaca"], "Fine rock particles help give the lake its colour."],
+    [7, 10, 0, "Which British Columbia lake is associated with the legend often called Ogopogo?", "Okanagan Lake", ["Danube", "Great Slave Lake", "Bow River"], "Kelowna lies along its shores."],
+    [7, 11, 1, "Which Manitoba river joins the Red River at The Forks in Winnipeg?", "Assiniboine River", ["Columbia River", "Great Bear Lake", "Rhine"], "The two rivers meet near the city centre."],
+    [7, 12, 1, "Which river runs through Calgary and joins the Oldman to form the South Saskatchewan?", "Bow River", ["Ottawa River", "Columbia River", "Tigris"], "Its headwaters lie in the Rocky Mountains."],
+    [7, 13, 1, "Which river passes through Whitehorse and Dawson City before crossing into Alaska?", "Yukon River", ["Rhine", "Ottawa River", "Great Slave Lake"], "It eventually empties into the Bering Sea."],
+    [7, 14, 1, "Which major British Columbia river reaches the Strait of Georgia near Vancouver without entering the United States?", "Fraser River", ["Nile", "Great Slave Lake", "St. Lawrence River"], "It flows through the Fraser Canyon before reaching its lower valley."],
+    [7, 15, 1, "Which river has its source in British Columbia and forms part of the Washington–Oregon border?", "Columbia River", ["Churchill River", "Yukon River", "Great Slave Lake"], "It empties into the Pacific near Astoria."],
+    [7, 16, 1, "Which river marks much of the border between Ontario and Quebec before joining the St. Lawrence?", "Ottawa River", ["Nile", "Danube", "St. Lawrence River"], "The Algonquin name Kichi Sibi refers to this waterway."],
+    [7, 17, 1, "Which Newfoundland and Labrador river is home to the hydroelectric facility at Churchill Falls?", "Churchill River", ["Ottawa River", "Great Bear Lake", "Seine"], "This river lies in Labrador and flows towards Lake Melville."],
+    [7, 18, 1, "Which river drains Lake Ontario past the Thousand Islands and Quebec City?", "St. Lawrence River", ["Ottawa River", "Great Bear Lake", "Seine"], "It flows northeast to the Gulf of St. Lawrence."],
+    [7, 19, 1, "Which river takes water from Lake Winnipeg to Hudson Bay near Port Nelson?", "Nelson River", ["Ottawa River", "Great Bear Lake", "Nile"], "Its watershed extends west towards the Rocky Mountains."],
+    [7, 20, 1, "Which river links Lake Erie to Lake Ontario and crosses an international waterfall?", "Niagara River", ["Yukon River", "St. Lawrence River", "Great Bear Lake"], "It forms part of the Canada–US boundary."],
+    [7, 21, 2, "Which African lake is the world’s longest freshwater lake and extends along much of Tanzania’s western border?", "Lake Tanganyika", ["Lake Huron", "Lake Athabasca", "Lake Saint-Louis"], "It occupies part of the East African Rift."],
+    [7, 22, 2, "Which lake is the common meeting point of Tanzania, Uganda and Kenya?", "Lake Victoria", ["Lake Winnipeg", "Lake Superior", "Lake Tanganyika"], "It is the largest lake in Africa by surface area."],
+    [7, 23, 2, "Which high-altitude lake lies between Peru and Bolivia and contains the floating Uros islands?", "Lake Titicaca", ["Lake Ontario", "Lake Baikal", "Lake Tanganyika"], "The islands are made from totora reeds."],
+    [7, 24, 2, "Which central European lake has shorelines in Switzerland, Germany and Austria and is called Bodensee in German?", "Lake Constance", ["Lake Victoria", "Lake Winnipeg", "Lake Superior"], "The Rhine flows through it."],
+    [7, 25, 2, "Which Siberian lake holds more liquid freshwater by volume than any other lake?", "Lake Baikal", ["Lake Louise", "Lake Athabasca", "Lake Ontario"], "Its depth gives it an enormous volume."],
+    [7, 26, 2, "Which river runs through Baghdad and joins the Euphrates to form the Shatt al-Arab?", "Tigris", ["St. Lawrence River", "Seine", "Nelson River"], "Together the rivers shaped ancient Mesopotamia."],
+    [7, 27, 2, "Which river runs past the Louvre and under the Pont Neuf?", "Seine", ["Bow River", "Yukon River", "Fraser River"], "It flows through Paris and enters the English Channel."],
+    [7, 28, 2, "Which river passes through Vienna, Bratislava, Budapest and Belgrade?", "Danube", ["Columbia River", "Nelson River", "Great Bear Lake"], "It crosses or borders ten European countries."],
+    [7, 29, 2, "Which European river flows through Cologne before reaching the Netherlands?", "Rhine", ["Danube", "Nelson River", "Yukon River"], "Its delta lies on the North Sea."],
+    [7, 30, 2, "Which river passes through Cairo and splits into the Rosetta and Damietta branches?", "Nile", ["Tigris", "Bow River", "Okanagan Lake"], "These branches carry water across its delta."],
+    [8, 1, 0, "Which dwarf planet between Mars and Jupiter was discovered by Giuseppe Piazzi in 1801?", "Ceres", ["Eris", "Jupiter", "Uranus"], "It is the largest object in the main asteroid belt."],
+    [8, 2, 0, "Which planet’s Great Dark Spot was photographed by Voyager 2 in 1989?", "Neptune", ["Venus", "Mars", "Pluto"], "The feature was an enormous storm."],
+    [8, 3, 0, "Which planet has a large volcano called Olympus Mons and a canyon system called Valles Marineris?", "Mars", ["Eris", "Mercury", "Ceres"], "The planet has two small moons."],
+    [8, 4, 0, "Which planet rotates almost on its side with an axial tilt of about 98 degrees?", "Uranus", ["Pluto", "Eris", "Jupiter"], "This tilt produces extreme seasons."],
+    [8, 5, 0, "Which planet is orbited by the four Galilean moons?", "Jupiter", ["Mercury", "Venus", "Ceres"], "Galileo observed them in 1610."],
+    [8, 6, 0, "Which planet has a north polar cloud pattern shaped like a hexagon?", "Saturn", ["Neptune", "Pluto", "Uranus"], "Voyager images first revealed this atmospheric pattern."],
+    [8, 7, 0, "Which terrestrial planet turns so slowly that one rotation takes longer than its orbital year?", "Venus", ["Pluto", "Mercury", "Uranus"], "Its rotation is also retrograde."],
+    [8, 8, 0, "Which planet completes an orbit around the Sun in roughly 88 Earth days?", "Mercury", ["Venus", "Pluto", "Eris"], "It is the closest planet to the Sun."],
+    [8, 9, 0, "Which dwarf planet has a moon named Charon and a heart-shaped region named Tombaugh Regio?", "Pluto", ["Neptune", "Saturn", "Venus"], "New Horizons visited it in 2015."],
+    [8, 10, 0, "Which dwarf planet has a moon named Dysnomia and is named for a Greek goddess of discord?", "Eris", ["Mars", "Uranus", "Neptune"], "Its discovery contributed to the debate over planet classification."],
+    [8, 11, 1, "Which moon of Jupiter has its own internally generated magnetic field?", "Ganymede", ["Mimas", "Phobos", "Miranda"], "It is the largest moon in the Solar System."],
+    [8, 12, 1, "Which moon of Saturn has methane lakes and a dense nitrogen-rich atmosphere?", "Titan", ["Europa", "Mimas", "Phobos"], "The Huygens probe landed there in 2005."],
+    [8, 13, 1, "Which large moon of Neptune moves in a retrograde orbit?", "Triton", ["Phobos", "Io", "Miranda"], "Its orbit suggests that Neptune captured it."],
+    [8, 14, 1, "Which Galilean moon has hundreds of active volcanoes driven by tidal heating?", "Io", ["Enceladus", "Deimos", "Phobos"], "Gravitational flexing supplies internal heat."],
+    [8, 15, 1, "Which small moon of Saturn releases water-rich plumes from fractures called tiger stripes?", "Enceladus", ["Deimos", "Phobos", "Triton"], "The plumes emerge near the south pole."],
+    [8, 16, 1, "Which Uranian moon has enormous cliffs and is named for Prospero’s daughter in The Tempest?", "Miranda", ["Europa", "Deimos", "Titan"], "Voyager 2 revealed its varied landscape."],
+    [8, 17, 1, "Which moon is closer to Mars and moves around it faster than Mars rotates?", "Phobos", ["Ganymede", "Mimas", "Europa"], "Its orbital period is under eight hours."],
+    [8, 18, 1, "Which more distant moon of Mars shares its name with the Greek personification of dread?", "Deimos", ["Enceladus", "Titan", "Phobos"], "It is the smaller of the two Martian moons."],
+    [8, 19, 1, "Which icy Galilean moon is covered with long reddish fractures and may contain a deep ocean?", "Europa", ["Triton", "Phobos", "Titan"], "Its smooth surface shows relatively few large impact craters."],
+    [8, 20, 1, "Which moon of Saturn has a large crater named Herschel that makes it look like a giant eye?", "Mimas", ["Europa", "Titan", "Phobos"], "The impact left a conspicuous circular basin."],
+    [8, 21, 2, "What term means the point of a planet’s orbit closest to the Sun?", "Perihelion", ["Apogee", "Oort Cloud", "Kuiper Belt"], "The opposite point is aphelion."],
+    [8, 22, 2, "What is the point farthest from Earth in a satellite’s orbit called?", "Apogee", ["Meteor", "White dwarf", "Stellar parallax"], "Perigee is the nearest point to Earth."],
+    [8, 23, 2, "Which unit of distance equals about 3.26 light-years?", "Parsec", ["Meteor", "White dwarf", "Apparent retrograde motion"], "Its name combines parallax and arcsecond."],
+    [8, 24, 2, "What term describes a nearby star’s apparent shift as Earth moves around the Sun?", "Stellar parallax", ["Apparent retrograde motion", "Meteor", "Kuiper Belt"], "The apparent shift can be used to infer distance."],
+    [8, 25, 2, "What is the glowing streak produced by a small space rock entering an atmosphere called?", "Meteor", ["White dwarf", "Perihelion", "Stellar parallax"], "The piece that reaches the ground is a meteorite."],
+    [8, 26, 2, "Which region beyond Neptune contains many small icy bodies and the dwarf planet Pluto?", "Kuiper Belt", ["Stellar parallax", "Perihelion", "White dwarf"], "It is a source of many short-period comets."],
+    [8, 27, 2, "Which proposed distant spherical reservoir may supply many long-period comets?", "Oort Cloud", ["Meteor", "Apparent retrograde motion", "Apogee"], "This region is inferred from the orbits of comets."],
+    [8, 28, 2, "What term describes the apparent backward movement of a planet against the background stars as seen from Earth?", "Apparent retrograde motion", ["Meteor", "Stellar parallax", "Total lunar eclipse"], "Relative orbital motion can make the planet seem to reverse course."],
+    [8, 29, 2, "What type of event occurs when the Moon passes directly through Earth’s central shadow?", "Total lunar eclipse", ["Apparent retrograde motion", "Apogee", "Meteor"], "The Moon must be completely within the umbra for totality."],
+    [8, 30, 2, "Which stage follows the collapse of the exposed core of a Sun-like star after it loses its outer layers?", "White dwarf", ["Apparent retrograde motion", "Oort Cloud", "Apogee"], "It slowly cools after the envelope is shed."],
+    [9, 1, 0, "What is three quarters of 24 dollars, in dollars?", "18", ["15", "23", "28"], "One quarter is 6. Triple it."],
+    [9, 2, 0, "Express 3 out of 20 as a percentage.", "15%", ["18%", "12%", "10%"], "Each twentieth is worth five percentage points."],
+    [9, 3, 0, "A pizza is cut into 8 equal slices. Three are eaten. What fraction remains?", "5/8", ["3/4", "1", "7/8"], "5 slices remain out of 8."],
+    [9, 4, 1, "A book costs $24 before a 25% discount. What is the new price in dollars?", "18", ["8", "28", "19"], "Subtract one quarter of 24, which is 6."],
+    [9, 5, 1, "What is the reciprocal of 3/5?", "5/3", ["1/3", "8/3", "3"], "Exchange numerator and denominator, then reduce."],
+    [9, 6, 1, "A class has 24 students. 6 walk and 3 cycle. If nobody does both, what fraction use neither?", "5/8", ["3/4", "7/8", "1/4"], "15 use neither method out of 24."],
+    [9, 7, 2, "A value rises by 10% and then falls by 10%. By what percentage is the result below the original?", "1%", ["4%", "6%", "11%"], "The multipliers are 110/100 and 90/100. The net loss is the square of the rate as a decimal."],
+    [9, 8, 2, "A tank is 3/6 full. What fraction of its capacity is empty after half the water is removed?", "3/4", ["1/2", "5/4", "1"], "Subtract 3/12 from 1."],
+    [9, 9, 2, "What is the smaller share as a fraction of the whole if two shares are in the ratio 3 to 6?", "1/3", ["5/3", "4/3", "2/3"], "The total has 9 parts. The smaller share has 3."],
+    [9, 10, 0, "What is three quarters of 28 dollars, in dollars?", "21", ["18", "26", "22"], "One quarter is 7. Triple it."],
+    [9, 11, 0, "Express 4 out of 20 as a percentage.", "20%", ["25%", "15%", "10%"], "Each twentieth is worth five percentage points."],
+    [9, 12, 0, "A pizza is cut into 10 equal slices. Three are eaten. What fraction remains?", "7/10", ["3/10", "4/5", "1/2"], "7 slices remain out of 10."],
+    [9, 13, 1, "A book costs $28 before a 25% discount. What is the new price in dollars?", "21", ["20", "22", "23"], "Subtract one quarter of 28, which is 7."],
+    [9, 14, 1, "What is the reciprocal of 4/6?", "3/2", ["3", "1", "2"], "Exchange numerator and denominator, then reduce."],
+    [9, 15, 1, "A class has 28 students. 7 walk and 4 cycle. If nobody does both, what fraction use neither?", "17/28", ["1/2", "9/14", "19/28"], "17 use neither method out of 28."],
+    [9, 16, 2, "A value rises by 20% and then falls by 20%. By what percentage is the result below the original?", "4%", ["1%", "3%", "6%"], "The multipliers are 120/100 and 80/100. The net loss is the square of the rate as a decimal."],
+    [9, 17, 2, "A tank is 4/7 full. What fraction of its capacity is empty after half the water is removed?", "5/7", ["3/7", "4/7", "8/7"], "Subtract 4/14 from 1."],
+    [9, 18, 2, "What is the smaller share as a fraction of the whole if two shares are in the ratio 4 to 7?", "4/11", ["6/11", "3/11", "8/11"], "The total has 11 parts. The smaller share has 4."],
+    [9, 19, 0, "What is three quarters of 32 dollars, in dollars?", "24", ["22", "25", "26"], "One quarter is 8. Triple it."],
+    [9, 20, 0, "Express 5 out of 20 as a percentage.", "25%", ["24%", "23%", "27%"], "Each twentieth is worth five percentage points."],
+    [9, 21, 0, "A pizza is cut into 12 equal slices. Three are eaten. What fraction remains?", "3/4", ["5/4", "1/4", "3/2"], "9 slices remain out of 12."],
+    [9, 22, 1, "A book costs $32 before a 25% discount. What is the new price in dollars?", "24", ["26", "14", "19"], "Subtract one quarter of 32, which is 8."],
+    [9, 23, 1, "What is the reciprocal of 5/7?", "7/5", ["1", "3/5", "11/5"], "Exchange numerator and denominator, then reduce."],
+    [9, 24, 1, "A class has 32 students. 8 walk and 5 cycle. If nobody does both, what fraction use neither?", "19/32", ["9/16", "15/32", "23/32"], "19 use neither method out of 32."],
+    [9, 25, 2, "A value rises by 30% and then falls by 30%. By what percentage is the result below the original?", "9%", ["7%", "11%", "19%"], "The multipliers are 130/100 and 70/100. The net loss is the square of the rate as a decimal."],
+    [9, 26, 2, "A tank is 5/8 full. What fraction of its capacity is empty after half the water is removed?", "11/16", ["1/2", "13/16", "7/8"], "Subtract 5/16 from 1."],
+    [9, 27, 2, "What is the smaller share as a fraction of the whole if two shares are in the ratio 5 to 8?", "5/13", ["8/13", "7/13", "2/13"], "The total has 13 parts. The smaller share has 5."],
+    [9, 28, 0, "What is three quarters of 36 dollars, in dollars?", "27", ["22", "29", "30"], "One quarter is 9. Triple it."],
+    [9, 29, 0, "Express 6 out of 20 as a percentage.", "30%", ["33%", "32%", "20%"], "Each twentieth is worth five percentage points."],
+    [9, 30, 0, "A pizza is cut into 14 equal slices. Three are eaten. What fraction remains?", "11/14", ["13/14", "4/7", "15/14"], "11 slices remain out of 14."],
+    [9, 31, 1, "A book costs $36 before a 25% discount. What is the new price in dollars?", "27", ["24", "29", "30"], "Subtract one quarter of 36, which is 9."],
+    [9, 32, 1, "What is the reciprocal of 6/8?", "4/3", ["2/3", "5/3", "8/3"], "Exchange numerator and denominator, then reduce."],
+    [9, 33, 1, "A class has 36 students. 9 walk and 6 cycle. If nobody does both, what fraction use neither?", "7/12", ["11/12", "1/3", "2/3"], "21 use neither method out of 36."],
+    [9, 34, 2, "A value rises by 40% and then falls by 40%. By what percentage is the result below the original?", "16%", ["13%", "26%", "18%"], "The multipliers are 140/100 and 60/100. The net loss is the square of the rate as a decimal."],
+    [9, 35, 2, "A tank is 6/9 full. What fraction of its capacity is empty after half the water is removed?", "2/3", ["1", "4/3", "1/3"], "Subtract 6/18 from 1."],
+    [9, 36, 2, "What is the smaller share as a fraction of the whole if two shares are in the ratio 6 to 9?", "2/5", ["1", "3/5", "4/5"], "The total has 15 parts. The smaller share has 6."],
+    [9, 37, 0, "What is three quarters of 40 dollars, in dollars?", "30", ["25", "29", "33"], "One quarter is 10. Triple it."],
+    [9, 38, 0, "Express 7 out of 20 as a percentage.", "35%", ["36%", "32%", "37%"], "Each twentieth is worth five percentage points."],
+    [9, 39, 0, "A pizza is cut into 16 equal slices. Three are eaten. What fraction remains?", "13/16", ["9/16", "3/4", "11/16"], "13 slices remain out of 16."],
+    [9, 40, 1, "A book costs $40 before a 25% discount. What is the new price in dollars?", "30", ["25", "29", "27"], "Subtract one quarter of 40, which is 10."],
+    [9, 41, 1, "What is the reciprocal of 7/9?", "9/7", ["8/7", "10/7", "5/7"], "Exchange numerator and denominator, then reduce."],
+    [9, 42, 1, "A class has 40 students. 10 walk and 7 cycle. If nobody does both, what fraction use neither?", "23/40", ["1/2", "11/20", "27/40"], "23 use neither method out of 40."],
+    [9, 43, 2, "A value rises by 50% and then falls by 50%. By what percentage is the result below the original?", "25%", ["26%", "24%", "28%"], "The multipliers are 150/100 and 50/100. The net loss is the square of the rate as a decimal."],
+    [9, 44, 2, "A tank is 7/10 full. What fraction of its capacity is empty after half the water is removed?", "13/20", ["17/20", "3/5", "11/20"], "Subtract 7/20 from 1."],
+    [9, 45, 2, "What is the smaller share as a fraction of the whole if two shares are in the ratio 7 to 10?", "7/17", ["11/17", "3/17", "4/17"], "The total has 17 parts. The smaller share has 7."],
+    [9, 46, 0, "What is three quarters of 44 dollars, in dollars?", "33", ["43", "28", "23"], "One quarter is 11. Triple it."],
+    [9, 47, 0, "Express 8 out of 20 as a percentage.", "40%", ["45%", "35%", "43%"], "Each twentieth is worth five percentage points."],
+    [9, 48, 0, "A pizza is cut into 18 equal slices. Three are eaten. What fraction remains?", "5/6", ["1/2", "7/6", "2/3"], "15 slices remain out of 18."],
+    [9, 49, 1, "A book costs $44 before a 25% discount. What is the new price in dollars?", "33", ["35", "34", "30"], "Subtract one quarter of 44, which is 11."],
+    [9, 50, 1, "What is the reciprocal of 8/10?", "5/4", ["1/2", "3/4", "2"], "Exchange numerator and denominator, then reduce."],
+    [9, 51, 1, "A class has 44 students. 11 walk and 8 cycle. If nobody does both, what fraction use neither?", "25/44", ["21/44", "1/2", "7/11"], "25 use neither method out of 44."],
+    [9, 52, 2, "A value rises by 60% and then falls by 60%. By what percentage is the result below the original?", "36%", ["41%", "38%", "26%"], "The multipliers are 160/100 and 40/100. The net loss is the square of the rate as a decimal."],
+    [9, 53, 2, "A tank is 8/11 full. What fraction of its capacity is empty after half the water is removed?", "7/11", ["1", "3/11", "6/11"], "Subtract 8/22 from 1."],
+    [9, 54, 2, "What is the smaller share as a fraction of the whole if two shares are in the ratio 8 to 11?", "8/19", ["6/19", "7/19", "5/19"], "The total has 19 parts. The smaller share has 8."],
+    [10, 1, 0, "What electrical component stores energy in an electric field between conductors?", "Capacitor", ["Golgi apparatus", "Chlorine", "Oxygen"], "It can store separated electric charge."],
+    [10, 2, 0, "Which instrument separates light into its component wavelengths to reveal lines in a star’s spectrum?", "Spectroscope", ["Golgi apparatus", "Chlorine", "Chloroplast"], "The pattern of spectral lines can reveal chemical elements."],
+    [10, 3, 0, "Which device converts mechanical rotation into electrical power by electromagnetic induction?", "Generator", ["Ribosome", "Tungsten", "Spectroscope"], "Motion changes the magnetic flux through a circuit."],
+    [10, 4, 1, "Which element has the atomic number 74 and the chemical symbol W?", "Tungsten", ["Oxygen", "Chlorine", "Golgi apparatus"], "Its symbol comes from the name wolfram."],
+    [10, 5, 1, "Which element has a name derived from the Greek word for green and has atomic number 17?", "Chlorine", ["Capacitor", "Chloroplast", "Spectroscope"], "Its name refers to its greenish-yellow colour as a gas."],
+    [10, 6, 1, "What is the most abundant element by mass in Earth’s crust?", "Oxygen", ["Chlorine", "Generator", "Chloroplast"], "It is present in many minerals including silicates."],
+    [10, 7, 2, "What cell organelle is commonly compared to a sorting and shipping department for proteins?", "Golgi apparatus", ["Spectroscope", "Generator", "Tungsten"], "It modifies and packages material for transport."],
+    [10, 8, 2, "Which cell structure is made of RNA and protein and reads messenger RNA to assemble proteins?", "Ribosome", ["Chloroplast", "Oxygen", "Spectroscope"], "It links amino acids in the order specified by the message."],
+    [10, 9, 2, "Which plant cell organelle contains chlorophyll and captures light energy?", "Chloroplast", ["Golgi apparatus", "Chlorine", "Ribosome"], "Its internal membranes are called thylakoids."],
+    [11, 1, 0, "Who wrote about a pig named Wilbur and a mouse-like boy named Stuart in two different books?", "E. B. White", ["John Milton", "Samuel Taylor Coleridge", "Margaret Atwood"], "The two books are Charlotte’s Web and Stuart Little."],
+    [11, 2, 0, "Who created the detective Hercule Poirot and the amateur sleuth Miss Marple?", "Agatha Christie", ["Virgil", "Alice Munro", "Anthony Trollope"], "The two detectives appear in separate series."],
+    [11, 3, 0, "Which novelist created the fictional English county of Barsetshire and wrote Barchester Towers?", "Anthony Trollope", ["Margaret Atwood", "Louise Penny", "Samuel Taylor Coleridge"], "The novel is part of the Chronicles of Barsetshire."],
+    [11, 4, 1, "Which Canadian novelist created Chief Inspector Armand Gamache?", "Louise Penny", ["Alice Munro", "Samuel Taylor Coleridge", "Margaret Atwood"], "His cases often take him to the fictional Quebec village of Three Pines."],
+    [11, 5, 1, "Who wrote a trilogy consisting of Oryx and Crake, The Year of the Flood and MaddAddam?", "Margaret Atwood", ["Louise Penny", "Samuel Taylor Coleridge", "Alice Munro"], "The novels explore the same imagined future."],
+    [11, 6, 1, "Which Canadian author won the Nobel Prize in Literature in 2013 for her short fiction?", "Alice Munro", ["Samuel Taylor Coleridge", "Margaret Atwood", "Louise Penny"], "Many of her stories take place in southwestern Ontario."],
+    [11, 7, 2, "Which poet created the mariner who carries the burden of a dead albatross?", "Samuel Taylor Coleridge", ["Louise Penny", "Alice Munro", "E. B. White"], "The poem is The Rime of the Ancient Mariner."],
+    [11, 8, 2, "Who wrote the epic poem Paradise Lost, first published in 1667?", "John Milton", ["Anthony Trollope", "Alice Munro", "Agatha Christie"], "The poem is written in blank verse."],
+    [11, 9, 2, "Which ancient Roman poet tells the story of Aeneas’s journey from Troy to Italy?", "Virgil", ["Louise Penny", "Margaret Atwood", "Samuel Taylor Coleridge"], "The Latin epic is called the Aeneid."],
+    [12, 1, 0, "Who won the 100 m and 200 m at the 2008, 2012 and 2016 Olympics?", "Usain Bolt", ["Sidney Crosby", "Roger Federer", "Hayley Wickenheiser"], "The Jamaican sprinter completed the individual sprint double three times."],
+    [12, 2, 0, "Which Canadian sprinter won the men’s 200 m at the Tokyo Olympics?", "Andre De Grasse", ["Bianca Andreescu", "Hayley Wickenheiser", "Sidney Crosby"], "The Tokyo 2020 Games took place in 2021."],
+    [12, 3, 0, "Which Canadian sprinter won the men’s 100 m at the Atlanta Olympics?", "Donovan Bailey", ["Bianca Andreescu", "Andre De Grasse", "Steffi Graf"], "His 1996 winning time was 9.84 seconds."],
+    [12, 4, 1, "Which Canadian player scored the overtime goal in the men’s ice hockey final at Vancouver 2010?", "Sidney Crosby", ["Usain Bolt", "Hayley Wickenheiser", "Donovan Bailey"], "His goal defeated the United States 3–2."],
+    [12, 5, 1, "Which Canadian hockey captain wore number 99 and was nicknamed the Great One?", "Wayne Gretzky", ["Andre De Grasse", "Usain Bolt", "Sidney Crosby"], "His number was retired across the NHL."],
+    [12, 6, 1, "Which Canadian hockey player won four straight Olympic gold medals from 2002 to 2014 and wore number 22?", "Hayley Wickenheiser", ["Roger Federer", "Donovan Bailey", "Steffi Graf"], "She also played softball at the 2000 Summer Games."],
+    [12, 7, 2, "Which Canadian won the women’s singles title at the 2019 US Open?", "Bianca Andreescu", ["Wayne Gretzky", "Andre De Grasse", "Usain Bolt"], "She defeated Serena Williams in the final."],
+    [12, 8, 2, "Which Swiss tennis champion won eight men’s singles titles at Wimbledon between 2003 and 2017?", "Roger Federer", ["Usain Bolt", "Wayne Gretzky", "Andre De Grasse"], "His eighth title came against Marin Čilić."],
+    [12, 9, 2, "Which player won the 1988 Golden Slam in tennis singles?", "Steffi Graf", ["Usain Bolt", "Wayne Gretzky", "Hayley Wickenheiser"], "She won all four majors and Olympic singles gold in the same calendar year."],
+    [13, 1, 0, "Which country surrounds the tiny independent states of San Marino and Vatican City?", "Italy", ["South Africa", "Kazakhstan", "Spain"], "Both enclaves lie within the Italian peninsula."],
+    [13, 2, 0, "Which country contains the ancient city of Petra near Wadi Musa?", "Jordan", ["Belgium", "Chile", "Kazakhstan"], "Its famous facades are cut into sandstone."],
+    [13, 3, 0, "Which European country has two main regions called Flanders and Wallonia as well as a Brussels-Capital Region?", "Belgium", ["Kazakhstan", "Italy", "Spain"], "The country is a federal state."],
+    [13, 4, 1, "Which island nation lies across the Palk Strait from India?", "Sri Lanka", ["South Africa", "Malaysia", "Jordan"], "It was once called Ceylon."],
+    [13, 5, 1, "Which country has two main land areas separated by the South China Sea, including parts of Borneo?", "Malaysia", ["Jordan", "South Africa", "Spain"], "Its eastern states include Sabah and Sarawak."],
+    [13, 6, 1, "Which Central Asian country borders both the Caspian Sea and China?", "Kazakhstan", ["Italy", "Jordan", "Sri Lanka"], "It is the world’s largest landlocked country."],
+    [13, 7, 2, "Which South American country includes the port of Valparaíso and the Atacama Desert?", "Chile", ["Kazakhstan", "Jordan", "Sri Lanka"], "It stretches along the Pacific coast."],
+    [13, 8, 2, "Which country has a coast on both the Bay of Biscay and the Mediterranean and borders Portugal?", "Spain", ["South Africa", "Sri Lanka", "Italy"], "It occupies much of the Iberian Peninsula."],
+    [13, 9, 2, "Which African country entirely surrounds the Kingdom of Lesotho?", "South Africa", ["Chile", "Malaysia", "Belgium"], "Lesotho is a mountainous enclave."],
+    [14, 1, 0, "What year saw the storming of the Bastille in Paris?", "1789", ["1905", "1914", "1945"], "The fortress was stormed on July 14."],
+    [14, 2, 0, "In what year did the Berlin Wall first go up?", "1961", ["1914", "1945", "1991"], "East German authorities closed the border in August."],
+    [14, 3, 0, "In what year did the Titanic hit an iceberg in the North Atlantic?", "1912", ["1945", "1689", "1812"], "It sank during its maiden voyage in April."],
+    [14, 4, 1, "Which empire was ruled from its capital at Tenochtitlan when Hernán Cortés arrived?", "Aztec Empire", ["Ottoman Empire", "Napoleon Bonaparte", "Inca Empire"], "The capital was built in Lake Texcoco."],
+    [14, 5, 1, "Which empire was ruled by the Safavid dynasty’s neighbour Suleiman the Magnificent?", "Ottoman Empire", ["Simón Bolívar", "Aztec Empire", "Jean-Jacques Dessalines"], "Suleiman ruled from Constantinople in the sixteenth century."],
+    [14, 6, 1, "Which empire used a road network known today as the Qhapaq Ñan?", "Inca Empire", ["Napoleon Bonaparte", "Aztec Empire", "Ottoman Empire"], "The roads connected communities across the Andes."],
+    [14, 7, 2, "Which leader took the title Emperor of the French in 1804?", "Napoleon Bonaparte", ["1961", "1789", "Ottoman Empire"], "His coronation took place at Notre-Dame in Paris."],
+    [14, 8, 2, "Which leader declared Haiti independent in 1804 after the defeat of French forces?", "Jean-Jacques Dessalines", ["1789", "1961", "Aztec Empire"], "Haiti became the first independent Black republic."],
+    [14, 9, 2, "Which revolutionary leader is the namesake of Bolivia?", "Simón Bolívar", ["Inca Empire", "1789", "1912"], "He helped several South American countries secure independence."],
+    [15, 1, 0, "Which French noun means a butterfly?", "Un papillon", ["Un carrefour", "Avant-hier", "La rentrée"], "The plural is des papillons."],
+    [15, 2, 0, "What is the French word for an umbrella?", "Un parapluie", ["Ailleurs", "Un carrefour", "Un papillon"], "The word pluie means rain."],
+    [15, 3, 0, "What is the French term for a crossroads or intersection?", "Un carrefour", ["Avant-hier", "Après-demain", "Ailleurs"], "It can also describe a meeting point."],
+    [15, 4, 1, "Which French word for a set of traffic lights literally includes the word for fire?", "Un feu de circulation", ["Un carrefour", "Ailleurs", "Un parapluie"], "Feu can mean fire or a signal light."],
+    [15, 5, 1, "What is a French word for the event that marks the beginning of a new school year?", "La rentrée", ["Un carrefour", "Ailleurs", "Un papillon"], "The term refers to the return after the summer holidays."],
+    [15, 6, 1, "Which French word means the day before yesterday?", "Avant-hier", ["Après-demain", "La rentrée", "Un feu de circulation"], "Hier means yesterday."],
+    [15, 7, 2, "What is the French word for the day after tomorrow?", "Après-demain", ["Presque", "Ailleurs", "Un feu de circulation"], "Demain means tomorrow."],
+    [15, 8, 2, "Which French adverb means elsewhere?", "Ailleurs", ["La rentrée", "Un carrefour", "Presque"], "It refers to another place."],
+    [15, 9, 2, "Which French adverb means almost or nearly?", "Presque", ["Un feu de circulation", "Un parapluie", "Avant-hier"], "The expression presque fini means almost finished."]
+  ];
+  for(const [r,i,level,prompt,answer,wrong,explanation] of additional){
+    cards.push({id:'reach22-'+r+'-'+i,topic:topics[r-1],origin:subjects[r-1],reach:r,division:level,
+      rank:1+level*2+(i%2)+(level===2&&i%3===0?1:0),prompt,answer,options:[answer,...wrong],explanation});
+  }
   function art(n){
     return '<span aria-hidden="true" class="reach-art" style="--x:'+(n%4*100/3)+'%;--y:'+Math.floor(n/4)*100/3+'%"></span>';
   }
@@ -706,231 +1081,5 @@ const reachPack=(()=>{
     return '<div class="ev-stage reach-stage">'+art(q.reach)+'<h2>'+esc(q.prompt)+'</h2></div>'+choices;
   }
 
-  const formats=['Multiple choice','Recall aloud','Coach sheet'];
-  const sizes=[10,25,50,100,0],storage='reach-practice-1';
-  const levelCards=levels.map((_,i)=>cards.filter(q=>q.division===i));
-  let level=0,format=0,size=25,run=null,loaded=false,screen='home',reveal=false,confirm=false;
-  const countKnown=pool=>pool.filter(q=>record(q).known).length;
-  function tile(){
-    const known=countKnown(cards);
-    return button('section:reach','<span class="picture">'+art(0)+'</span><span class="category-name">Reach for the Top</span>'+
-      '<span class="category-info">'+icon('grid',15)+'15 topics <i></i> 684 questions</span>'+
-      (known?'<span class="earned">'+icon('check',14)+known+' mastered</span>':'')+studio.progressBar(known,cards.length),'category');
-  }
-  function enter(){
-    if(!loaded){
-      const prefs=load(storage+'-prefs',{});
-      if(levels[prefs.level])level=prefs.level;
-      if(formats[prefs.format])format=prefs.format;
-      if(sizes.includes(prefs.size))size=prefs.size;
-      const old=load(storage,null);
-      if(old&&levels[old.level]&&formats[old.format]&&old.ids?.length&&old.ids.every(id=>byId.has(id))&&old.i<old.ids.length)run=old;
-      loaded=true;
-    }
-    screen='home';confirm=false;reveal=false;
-  }
-  function savePrefs(){save(storage+'-prefs',{level,format,size});}
-  function persist(){save(storage,run);}
-  function poolFor(l,t){
-    return levelCards[l].filter(q=>t===0||(t===16?q.reach<=9:q.reach===t));
-  }
-  function title(t){return t===16?'Nine-pack mix':names[t];}
-  function draw(l,t,limit){
-    const pool=poolFor(l,t),count=Math.min(limit||pool.length,pool.length);
-    // Shuffle equal-priority cards. Bring missed and unseen prompts back before known ones.
-    const priority=q=>record(q).known?2:record(q).review?0:1;
-    const ordered=shuffle(pool).sort((a,b)=>priority(a)-priority(b)||(record(a).seenAt||0)-(record(b).seenAt||0));
-    if(t>0&&t<=15)return ordered.slice(0,count);
-    const groups=Array.from({length:t===16?9:15},(_,i)=>ordered.filter(q=>q.reach===i+1));
-    const result=[];
-    // Include every core topic first. A long enough round also includes each extra subject.
-    for(const index of [...shuffle([0,1,2,3,4,5,6,7,8]),...shuffle([9,10,11,12,13,14])]){
-      if(index<groups.length&&result.length<count)result.push(groups[index].shift());
-    }
-    while(result.length<count){
-      const ticket=[];
-      groups.forEach((g,i)=>{if(g.length)for(let n=0;n<(frequency[i+1]||2);n++)ticket.push(i);});
-      if(!ticket.length)break;
-      result.push(groups[ticket[Math.floor(Math.random()*ticket.length)]].shift());
-    }
-    return shuffle(result);
-  }
-  function begin(t,again){
-    if(again){
-      level=run.level;format=run.format;size=run.size;savePrefs();
-    }
-    const items=again==='missed'?shuffle(run.ids.filter((_,i)=>!run.answers[i].right).map(id=>byId.get(id))):draw(level,t,size);
-    if(!items.length)return;
-    run={level,format,size,t,ids:items.map(q=>q.id),orders:items.map(()=>shuffle([0,1,2,3])),
-      answers:[],i:0,done:false,review:again==='missed'};
-    persist();resume();
-  }
-  function resume(){
-    screen=run.done?'results':run.format===2?'sheet':'game';
-    reveal=false;confirm=false;paint(true);
-  }
-  function choose(t){
-    if(!Number.isInteger(t)||t<0||t>16)return;
-    if(run&&!run.done&&run.format!==2){
-      if(run.t===t&&run.level===level&&run.format===format&&run.size===size){resume();return;}
-      if(run.answers.length){confirm=t;paint(true);return;}
-    }
-    begin(t);
-  }
-  function current(){
-    const q=byId.get(run.ids[run.i]);
-    return {...q,options:run.orders[run.i].map(n=>q.options[n])};
-  }
-  function topicTile(t){
-    const batch=poolFor(level,t),n=batch.length,known=countKnown(batch);
-    const badge=frequency[t]?'<span class="rp-tag">'+frequency[t]+'/9 packs</span>' :'';
-    return button('reach:play-'+t,'<span class="picture">'+art(t)+'</span>'+badge+
-      '<span class="category-name">'+esc(names[t])+'</span><span class="category-info">'+icon(t?'cards':'shuffle',15)+
-      Math.min(size||n,n)+' of '+n+' questions</span>'+studio.progressBar(known,n),
-      'category'+(t?'':' all-topics'));
-  }
-  function options(items,selected){return items.map(([key,label])=>'<option value="'+key+'"'+(key===selected?' selected':'')+'>'+esc(label)+'</option>').join('');}
-  function home(){
-    const pool=levelCards[level],known=countKnown(pool);
-    const back=button('section:studies',icon('grid',16)+'Browse categories','text link browse-back');
-    if(confirm!==false){
-      return '<div class="bq-wrap">'+back+'<div class="panel centre"><h1>Replace your current round?</h1><p>'+
-       esc(levels[run.level])+' · '+esc(title(run.t))+' · '+run.answers.length+' of '+run.ids.length+' answered. Your subject progress will stay saved.</p>'+
-       '<div class="bq-actions">'+button('reach:cancel','Keep round')+button('reach:replace','Start '+esc(title(confirm)),'solid')+'</div></div></div>';
-    }
-    let carry='';
-    if(run){
-      const action=run.done?'See results':run.format===2?'Open sheet':'Resume';
-      carry='<div class="rp-saved">'+icon('clock',18)+'<span>'+levels[run.level]+' · '+esc(title(run.t))+' · '+
-        (run.format===2?run.ids.length+' questions':run.answers.length+' / '+run.ids.length+' answered')+'</span>'+
-        button('reach:resume',action,'text link')+'</div>';
-    }
-    return '<div class="gallery rp-home">'+back+
-      '<div class="directory-head"><div><h1>Reach for the Top</h1><p>15 topics · '+pool.length+' questions per level · '+known+' mastered in '+levels[level]+'</p></div>'+
-      '<div class="rp-config"><label>Practice mode<select id="rp-mode">'+options(formats.map((f,i)=>[i,f]),format)+'</select></label>'+
-      '<label>Round length<select id="rp-size">'+options(sizes.map(n=>[n,n?'Up to '+n:'All questions']),size)+'</select></label></div></div>'+
-      '<div class="rp-levels" role="group" aria-label="Practice level">'+levels.map((l,i)=>button('reach:level-'+i,
-      '<b>'+l+'</b><span>Grades '+grades[i]+'</span>','rp-level','aria-pressed="'+(i===level)+'"')).join('')+'</div>'+
-      carry+'<div class="rp-note"><div><h2>Choose a topic</h2><p>Counts show how often a topic appeared in the nine packs you reviewed.</p></div>'+
-      button('reach:play-16',icon('shuffle',18)+'Nine-pack mix','rp-quick')+'</div>'+
-      '<div class="study-grid">'+Array.from({length:16},(_,i)=>topicTile(i)).join('')+'</div>'+
-      '<p class="rp-foot">The nine-pack mix covers your nine core topics. All topics adds six more subjects. For a short round, the core topics come first. Your scores also count in each subject’s regular study pack.</p>'+
-      '<small>Original practice questions by Étude. These practice levels are for study and do not determine competition eligibility.</small></div>';
-  }
-  const heading=()=>'<div class="bq-head"><h1>'+esc(title(run.t))+'</h1>'+button('reach:home','Save &amp; exit')+'</div>';
-  function speech(q){
-    let say=q.reach===1?'Spell the word '+q.answer+'. '+q.prompt.replace('How do you spell the word meaning','It means').replace('?','.')+' '+q.answer:q.prompt;
-    if(q.reach===4||q.reach===9)say=say.replace(/(\d+)\/(\d+)/g,'$1 over $2').replaceAll('−',' minus ').replaceAll('×',' times ').replaceAll('÷',' divided by ').replaceAll('²',' squared ').replaceAll('+',' plus ').replaceAll('=',' equals ').replaceAll('%',' percent ');
-    window.studyVoice.read(say,0.94,0,()=>{},()=>notice('Audio unavailable. You can still use the written clue.'));
-  }
-  function game(){
-    const q=current(),answer=run.answers[run.i],mc=run.format===0;
-    const score=run.answers.filter(r=>r.right).length;
-    const ask=button('reach:hear',icon('volume',17)+(q.reach===1?'Hear the word':'Read aloud'),'rp-hear');
-    const prompt='<div class="rp-line"><span class="eyebrow">'+esc(names[q.reach])+'</span>'+ask+'</div>';
-    let controls='';
-    if(mc)controls=choices({list:[q],i:0,answers:answer?[answer.value]:[]},!!answer);
-    else if(!answer){
-      if(q.reach===1)controls='<form class="rp-typing" id="rp-spelling"><input id="rp-word" aria-label="Your spelling" required maxlength="60" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="Type the word">'+
-        '<button type="submit" class="solid">Check spelling</button></form>'+button('reach:pass','Show answer and mark missed','text link');
-      else if(reveal)controls='<div class="feedback"><b>'+esc(q.answer)+'</b><p>'+esc(q.explanation)+'</p></div><div class="bq-actions">'+button('reach:no','Missed it · 1')+button('reach:yes','Got it · 2','solid')+'</div>';
-      else controls='<div class="rp-recall"><p>Say your answer before revealing it.</p>'+button('reach:reveal','Reveal answer · Space','solid')+'</div>';
-    }
-    return '<div class="bq-wrap rp-round">'+heading()+'<article class="panel exercise bq-game">'+
-      '<div class="bq-meta"><span>'+levels[run.level]+' · '+(run.i+1)+' of '+run.ids.length+'</span><span>'+score+' correct</span></div>'+
-      progress(run.answers.length,run.ids.length)+prompt+quiz(q,controls)+
-      (answer?'<div role="status" class="feedback '+(answer.right?'positive':'negative')+'"><strong>'+
-       (answer.right?'✓ Correct · ':'Answer · ')+esc(q.answer)+'</strong>'+(answer.value&&!answer.right?'<p>Your answer was '+esc(answer.value)+'.</p>':'')+
-       '<p>'+esc(q.explanation)+'</p></div>'+advanceControl(run.i===run.ids.length-1):mc?'<p class="bq-key">Choose an answer or press 1–4</p>':'')+
-      '</article></div>';
-  }
-  function mark(value,right){
-    if(screen!=='game'||run.answers.length>run.i)return;
-    window.studyVoice.stop();
-    const q=current();
-    run.answers.push({value,right});persist();rememberGrade(q,right);
-    reveal=false;paint(false);
-    StudyPrefs.play(right?'right':'wrong',app.querySelector('.feedback'));
-    app.querySelector('.advance-control button')?.focus({preventScroll:true});
-    app.querySelector('.advance-control')?.scrollIntoView({block:'nearest'});
-  }
-  function spell(word){
-    const value=word.trim();
-    if(!value||screen!=='game'||run.format!==1||current().reach!==1)return;
-    mark(value,value.toLowerCase()===current().answer.toLowerCase());
-  }
-  function results(){
-    const right=run.answers.filter(a=>a.right).length,weak=new Map();
-    run.ids.forEach((id,i)=>{
-      if(run.answers[i].right)return;
-      const q=byId.get(id);
-      weak.set(q.reach,(weak.get(q.reach)||0)+1);
-    });
-    const sorted=[...weak].sort((a,b)=>b[1]-a[1]);
-    return '<div class="panel bq-results rp-results">'+art(0)+'<p class="eyebrow">'+levels[run.level]+' · '+esc(title(run.t))+'</p>'+
-      '<h1>'+Math.round(right*100/run.ids.length)+'% correct</h1><p>'+right+' of '+run.ids.length+' correct</p>'+
-      (sorted.length?'<h2>Review next</h2><ul>'+sorted.map(([t,n])=>'<li>'+esc(names[t])+' <b>'+n+' missed</b></li>').join('')+'</ul>':'<p>Perfect round!</p>')+
-      '<div class="bq-actions">'+(sorted.length?button('reach:retry','Retry missed questions','solid'):'')+button('reach:new','New round')+button('reach:home','Back to pack','text link')+'</div></div>';
-  }
-  function sheet(){
-    const items=run.ids.map(id=>byId.get(id));
-    return '<div class="rp-sheet bq-wrap">'+heading()+
-      '<div class="panel"><div class="rp-line"><p class="eyebrow">Reach for the Top · '+levels[run.level]+' · '+items.length+' questions</p>'+
-      '<div class="bq-actions">'+button('reach:new','New sheet')+button('reach:print','Print sheet','solid')+'</div></div>'+
-      '<ol>'+items.map(q=>'<li><small>'+esc(names[q.reach])+'</small><p>'+esc(q.prompt)+'</p></li>').join('')+'</ol>'+
-      '<div class="rp-key"><h2>Coach’s answer key</h2><ol>'+items.map(q=>'<li><strong>'+esc(q.answer)+'</strong> · '+esc(q.explanation)+'</li>').join('')+'</ol></div></div></div>';
-  }
-  function render(){
-    if(!loaded)enter();
-    app.innerHTML=screen==='home'?home():screen==='sheet'?sheet():screen==='results'?results():game();
-    if(screen==='home'){
-      document.getElementById('rp-mode')?.addEventListener('change',e=>{format=+e.target.value;savePrefs();});
-      document.getElementById('rp-size')?.addEventListener('change',e=>{size=+e.target.value;savePrefs();paint(false);});
-    }
-    if(screen==='game'){
-      document.getElementById('rp-spelling')?.addEventListener('submit',e=>{e.preventDefault();spell(document.getElementById('rp-word').value);});
-    }
-  }
-  function paint(scroll){render();if(scroll)focusPage();}
-  function act(a,v){
-    if(a==='reach'&&v==='home'){window.studyVoice.stop();screen='home';confirm=false;paint(true);return;}
-    if(screen==='home'){
-      if(a!=='reach')return;
-      if(v==='resume'&&run){resume();return;}
-      if(v.startsWith('level-')&&levels[+v.slice(6)]){level=+v.slice(6);savePrefs();paint(false);return;}
-      if(v.startsWith('play-')){choose(+v.slice(5));return;}
-      if(v==='cancel'){confirm=false;paint(true);return;}
-      if(v==='replace'&&confirm!==false){begin(confirm);return;}
-      return;
-    }
-    if(v==='new'&&(screen==='results'||screen==='sheet')){begin(run.t,'new');return;}
-    if(screen==='sheet'){if(v==='print')window.print();return;}
-    if(screen==='results'){if(v==='retry')begin(run.t,'missed');return;}
-    const q=current();
-    if(v==='hear'){speech(q);return;}
-    if(run.answers[run.i]){
-      if(a!=='advance')return;
-      window.studyVoice.stop();reveal=false;
-      if(run.i===run.ids.length-1){run.done=true;screen='results';}
-      else run.i++;
-      persist();paint(true);return;
-    }
-    if(a==='choice'&&run.format===0&&q.options[+v]!=null){mark(q.options[+v],q.options[+v]===q.answer);return;}
-    if(run.format!==1||a!=='reach')return;
-    if(v==='pass'&&q.reach===1){mark('',false);return;}
-    if(v==='reveal'&&q.reach!==1){reveal=true;paint(false);return;}
-    if(reveal&&(v==='yes'||v==='no'))mark('',v==='yes');
-  }
-  function keys(e){
-    if(screen!=='game'||!run||StudyPrefs.isOpen||modal.open||e.ctrlKey||e.metaKey||e.altKey||e.repeat||e.target.closest('input,textarea,select,a,summary'))return;
-    if(run.answers[run.i]){
-      if(['Enter','ArrowRight',' '].includes(e.key)&&(!e.target.closest('button')||e.target.closest('.advance-control'))){e.preventDefault();act('advance');}
-    }else if(!run.format&&/^[1-4]$/.test(e.key)){e.preventDefault();act('choice',String(+e.key-1));}
-    else if(run.format===1&&current().reach!==1){
-      if(!reveal&&e.key===' '&&!e.target.closest('button')){e.preventDefault();act('reach','reveal');}
-      else if(reveal&&['1','2'].includes(e.key)){e.preventDefault();act('reach',e.key==='1'?'no':'yes');}
-    }
-  }
-  return {view,cards,topics,art,quiz,enter,render,act,keys,tile,draw};
+  return {topics,cards,art,quiz};
 })();
-

@@ -51,6 +51,7 @@
   <link rel="stylesheet" href="./video-games.css">
   <link rel="stylesheet" href="./big-quiz.css">
 
+
 </head>
 <body>
   <header class="etude-bar"><div id="header"></div></header>
@@ -200,6 +201,428 @@
 <script src="./everyday.js"></script>
 <script src="./reach.js"></script>
 <script>
+// Titles, credits and original clues. The catalogue and the quizzes share stable records.
+const shelves=(()=>{
+  const music='music',books='childrens-books',libraries={};
+  const titles={
+    [music]:['Early & classical music','Romantic & modern classical','Film scores & musicals','Pop & songwriters','Rock & bands','Jazz, soul & R&B','Canadian artists','World music & country'],
+    [books]:['Canadian picture books','Canadian classics','Canadian adventures','Canadian fantasy','Canadian teen fiction','International classics','Fantasy series','Young adult favourites']
+  };
+  // Relative familiarity of titles within each collection, followed by
+  // harder identification and songwriting questions on the same material.
+  const challenge={
+    [music]:['1322412233423454','1122232323524525','1122343545542325','1133221223432313','1111113432223443','3452342344431343','2433344543232125','1233234534553233'],
+    [books]:['1121333452223344','1234522343434553','3452334543453545','2441343354354544','2543543344534435','1122212322111123','1111123232444544','1123232223233332']
+  };
+  const source={
+    [music]:`The Four Seasons|Antonio Vivaldi|A set of four violin concertos moves through the year from spring to winter.
+Brandenburg Concertos|Johann Sebastian Bach|Six concertos were dedicated to a margrave in 1721.
+Messiah|George Frideric Handel|An oratorio first performed in Dublin features the Hallelujah chorus.
+Canon in D|Johann Pachelbel|Three violin parts follow each other over a repeating bass line in this wedding favourite.
+Dido and Aeneas|Henry Purcell|An English opera gives the queen of Carthage a famous lament.
+The Magic Flute|Wolfgang Amadeus Mozart|In this opera, a bird catcher joins a prince on a quest involving the Queen of the Night.
+Eine kleine Nachtmusik|Wolfgang Amadeus Mozart|This G major string serenade has a German title meaning a little night music.
+Symphony No. 94 in G major|Joseph Haydn|A sudden loud chord in the slow movement earned this London symphony the nickname Surprise.
+Piano Sonata No. 14 in C-sharp minor (Moonlight)|Ludwig van Beethoven|An undulating triplet figure opens the piano sonata later nicknamed Moonlight.
+Symphony No. 3 in E-flat major|Ludwig van Beethoven|A symphony once intended to honour Napoleon came to be known as the Eroica.
+Water Music|George Frideric Handel|A collection of suites accompanied a royal outing on the River Thames in 1717.
+The Well-Tempered Clavier|Johann Sebastian Bach|Each of its two books contains a prelude and fugue in every major and minor key.
+The Marriage of Figaro|Wolfgang Amadeus Mozart|Susanna and a valet try to outwit Count Almaviva on their wedding day.
+The Creation|Joseph Haydn|A depiction of chaos precedes a burst of light in this oratorio based on Genesis.
+Orfeo ed Euridice|Christoph Willibald Gluck|This 1762 opera follows a musician into the underworld to retrieve his wife.
+Music for the Royal Fireworks|George Frideric Handel|This outdoor suite celebrated the end of the War of the Austrian Succession in 1749.
+
+The Nutcracker|Pyotr Ilyich Tchaikovsky|A celesta gives the Dance of the Sugar Plum Fairy its distinctive sparkle.
+Swan Lake|Pyotr Ilyich Tchaikovsky|A princess named Odette is transformed into a bird in this ballet.
+The Blue Danube|Johann Strauss II|The Viennese waltz takes its name from a European river.
+Carmen|Georges Bizet|An opera set in Seville features the Habanera and the Toreador Song.
+Clair de lune|Claude Debussy|This moonlit piano piece is the third movement of Suite bergamasque.
+Boléro|Maurice Ravel|A snare drum repeats its rhythm as the orchestra builds in volume almost continuously.
+The Planets|Gustav Holst|Mars brings war and Venus brings peace in a seven-movement orchestral suite.
+The Rite of Spring|Igor Stravinsky|Its 1913 Paris ballet premiere caused an uproar, with choreography by Nijinsky.
+Symphony No. 9 in E minor|Antonín Dvořák|This symphony written in the United States carries the subtitle From the New World.
+Minute Waltz|Frédéric Chopin|The rapid D-flat major piano waltz is Op. 64, No. 1.
+La Campanella|Franz Liszt|This piano étude takes a bell-like theme from a Paganini violin concerto.
+In the Hall of the Mountain King|Edvard Grieg|Trolls pursue Peer Gynt as a short theme gets faster and louder.
+The Carnival of the Animals|Camille Saint-Saëns|A cello portrays a graceful swan in this humorous suite of animal portraits.
+The Firebird|Igor Stravinsky|A magical feather helps Prince Ivan overcome an evil sorcerer in this 1910 ballet.
+The Lark Ascending|Ralph Vaughan Williams|A soaring solo violin evokes a bird in flight in this work inspired by George Meredith.
+On the Nature of Daylight|Max Richter|This string piece from The Blue Notebooks was used in the film Arrival.
+
+Star Wars|John Williams|A brass fanfare launches the opening crawl of the 1977 space adventure.
+Jaws|John Williams|Two alternating notes warn of an approaching shark near Amity Island.
+The Lord of the Rings: The Fellowship of the Ring|Howard Shore|The Shire theme introduces a pastoral corner of Middle-earth in the first film of a trilogy.
+The Good, the Bad and the Ugly|Ennio Morricone|Its Western score includes The Ecstasy of Gold and a theme imitating a coyote.
+Interstellar|Hans Zimmer|A pipe organ drives the score for a story of space travel, time dilation and a father’s promise.
+Dune|Hans Zimmer|This 2021 score blends striking vocals with unusual instruments to evoke the desert planet Arrakis.
+Spirited Away|Joe Hisaishi|One Summer’s Day opens a Japanese animated story of a girl working in a spirit bathhouse.
+Up|Michael Giacchino|The instrumental cue Married Life accompanies a couple’s life together before a balloon journey.
+Black Panther|Ludwig Göransson|The score for this 2018 film set in Wakanda features the Senegalese talking drum.
+Joker|Hildur Guðnadóttir|The Icelandic composer’s cello is central to the 2019 score about Arthur Fleck.
+Slumdog Millionaire|A. R. Rahman|This Oscar-winning score follows a contestant from Mumbai through a TV quiz.
+West Side Story|Leonard Bernstein|The Jets and Sharks clash in a musical with lyrics by Stephen Sondheim.
+Hamilton|Lin-Manuel Miranda|A hip-hop musical traces the life of the first US treasury secretary.
+The Phantom of the Opera|Andrew Lloyd Webber|A masked musician haunts a Paris opera house in a musical featuring The Music of the Night.
+The Sound of Music|Richard Rodgers|Oscar Hammerstein II wrote lyrics for this story of the singing von Trapp family.
+Emma (1996)|Rachel Portman|This Oscar-winning score accompanies Gwyneth Paltrow as a Jane Austen matchmaker.
+
+Love Story|Taylor Swift|A Romeo and Juliet retelling appeared on the album Fearless.|Taylor Swift
+Anti-Hero|Taylor Swift|The lead single from Midnights examines the singer’s insecurities.|Taylor Swift and Jack Antonoff
+All Too Well|Taylor Swift|A ten-minute version of this Red track appeared on the 2021 re-recording.|Taylor Swift and Liz Rose
+cardigan|Taylor Swift|This garment-titled lead single appeared on folklore.|Taylor Swift and Aaron Dessner
+Rolling in the Deep|Adele|The opening track of 21 won both Record and Song of the Year at the 2012 Grammys.|Adele and Paul Epworth
+Someone Like You|Adele|A piano ballad about meeting a former partner closes the standard edition of 21.|Adele and Dan Wilson
+bad guy|Billie Eilish|The bass-heavy hit follows the dental-aligner intro on the singer’s debut album.|Billie Eilish and Finneas O’Connell
+drivers license|Olivia Rodrigo|A first solo single turns a new driving milestone into a journey through heartbreak.|Olivia Rodrigo and Dan Nigro
+Royals|Lorde|The New Zealand singer’s breakout single questions pop music’s obsession with luxury.|Lorde and Joel Little
+Shape of You|Ed Sheeran|The dance hit from ÷ opens with a plucked, marimba-like hook.|Ed Sheeran, Steve Mac and others
+Flowers|Miley Cyrus|This self-reliance anthem was the lead single from Endless Summer Vacation.|Miley Cyrus, Gregory Aldae Hein and Michael Pollack
+Umbrella|Rihanna feat. Jay-Z|Rain gear becomes a symbol of loyalty on the lead single from Good Girl Gone Bad.|The-Dream, Tricky Stewart and others
+Halo|Beyoncé|A luminous ring provides the title of this power ballad from I Am… Sasha Fierce.|Beyoncé, Ryan Tedder and Evan Bogart
+Just the Way You Are|Bruno Mars|This singer’s debut solo single was the lead release from Doo-Wops & Hooligans.|Bruno Mars, Philip Lawrence and others
+Blinding Lights|The Weeknd|A synth-driven hit from After Hours takes its inspiration from 1980s pop.|The Weeknd, Max Martin and others
+Espresso|Sabrina Carpenter|A coffee drink gives its name to the first single from Short n’ Sweet.|Sabrina Carpenter, Amy Allen and others
+
+Hey Jude|The Beatles|Originally conceived to comfort John Lennon’s son Julian, this single ends with an extended singalong.|John Lennon and Paul McCartney
+Here Comes the Sun|The Beatles|A sunny Abbey Road track was written at Eric Clapton’s country home.|George Harrison
+Yesterday|The Beatles|Paul McCartney’s acoustic guitar and a string quartet accompany this ballad on Help!|John Lennon and Paul McCartney
+Let It Be|The Beatles|A dream about Paul McCartney’s mother inspired this title track of a 1970 album.|John Lennon and Paul McCartney
+Bohemian Rhapsody|Queen|A six-minute single from A Night at the Opera moves from piano ballad to mock opera and hard rock.|Freddie Mercury
+We Will Rock You|Queen|Two foot stomps and a handclap drive this arena anthem from News of the World.|Brian May
+Dreams|Fleetwood Mac|A Stevie Nicks composition was the band’s only US Hot 100 number one.|Stevie Nicks
+Go Your Own Way|Fleetwood Mac|This breakup song written by Lindsey Buckingham was the lead single from Rumours.|Lindsey Buckingham
+Smells Like Teen Spirit|Nirvana|A high-school pep rally becomes chaotic in the video for this Nevermind single.|Kurt Cobain, Krist Novoselic and Dave Grohl
+Hotel California|Eagles|This title track about a mysterious lodging ends with a long duet between electric guitars.|Don Felder, Don Henley and Glenn Frey
+Rocket Man|Elton John|An astronaut treats space travel as a lonely job in this 1972 single.|Elton John and Bernie Taupin
+Space Oddity|David Bowie|Major Tom loses contact with Ground Control in this 1969 single.|David Bowie
+Like a Rolling Stone|Bob Dylan|This six-minute 1965 single opens Highway 61 Revisited.|Bob Dylan
+Born to Run|Bruce Springsteen|A narrator urges Wendy to escape in this title song of a 1975 album.|Bruce Springsteen
+Every Breath You Take|The Police|A song about obsessive surveillance became a hit from Synchronicity.|Sting
+Seven Nation Army|The White Stripes|A guitar riff played through an octave pedal became a stadium chant after appearing on Elephant.|Jack White
+
+Take Five|The Dave Brubeck Quartet|This saxophone-led recording from Time Out has five beats to a bar.|Paul Desmond
+So What|Miles Davis|A call-and-response figure on double bass introduces the opening track on Kind of Blue.|Miles Davis
+My Favorite Things|John Coltrane|A 1960 jazz session turned a song from The Sound of Music into a soprano saxophone showcase.|Richard Rodgers and Oscar Hammerstein II
+What a Wonderful World|Louis Armstrong|A gravelly-voiced trumpeter released this optimistic song about the beauty of ordinary life in 1967.|Bob Thiele and George David Weiss
+Strange Fruit|Billie Holiday|A landmark 1939 recording protested the lynching of Black Americans.|Abel Meeropol
+Respect|Aretha Franklin|A 1967 soul recording transformed an Otis Redding song into an anthem of empowerment.|Otis Redding
+I Got You (I Feel Good)|James Brown|This funk pioneer’s 1965 hit pairs a shouted opening with a horn riff and a refrain about feeling good.|James Brown
+Superstition|Stevie Wonder|A clavinet riff opens this hit from Talking Book about irrational beliefs.|Stevie Wonder
+What’s Going On|Marvin Gaye|The title track of a 1971 Motown album begins with the sound of people greeting each other.|Marvin Gaye, Al Cleveland and Renaldo Benson
+A Change Is Gonna Come|Sam Cooke|This civil rights anthem appeared on the 1964 album Ain’t That Good News.|Sam Cooke
+(Sittin’ On) The Dock of the Bay|Otis Redding|A whistled outro closes a posthumous hit about watching boats in San Francisco Bay.|Otis Redding and Steve Cropper
+Back to Black|Amy Winehouse|A 2006 album takes its title from this retro-soul breakup song co-written with Mark Ronson.|Amy Winehouse and Mark Ronson
+I Will Always Love You|Whitney Houston|The Bodyguard soundtrack features this 1992 cover of a Dolly Parton composition.|Dolly Parton
+No Woman, No Cry|Bob Marley and the Wailers|A 1975 live version from London’s Lyceum Theatre recalls life in Trenchtown.|Vincent Ford
+Purple Rain|Prince and the Revolution|An extended guitar solo caps this title track from a 1984 film and album.|Prince
+At Last|Etta James|A 1960 recording with a sweeping string introduction gave this singer’s debut album its name.|Mack Gordon and Harry Warren
+
+The Wreck of the Edmund Fitzgerald|Gordon Lightfoot|A 1976 ballad recounts the loss of a freighter on Lake Superior.|Gordon Lightfoot
+Canadian Railroad Trilogy|Gordon Lightfoot|A song commissioned for Canada’s centennial describes building a transcontinental railway.|Gordon Lightfoot
+Big Yellow Taxi|Joni Mitchell|A trip to Hawaii inspired this song about development replacing natural beauty.|Joni Mitchell
+Both Sides, Now|Joni Mitchell|This songwriter’s own recording closes the 1969 album Clouds.|Joni Mitchell
+Hallelujah|Leonard Cohen|This song from Various Positions was later covered by Jeff Buckley and k.d. lang.|Leonard Cohen
+Suzanne|Leonard Cohen|This song opens its writer’s 1967 debut album and evokes Montreal’s waterfront.|Leonard Cohen
+Northwest Passage|Stan Rogers|An unaccompanied folk song connects a cross-Canada drive with the search for an Arctic sea route.|Stan Rogers
+Barrett’s Privateers|Stan Rogers|The narrator of this sea song joins the ill-fated Antelope and ends up in Halifax.|Stan Rogers
+The Hockey Song|Stompin’ Tom Connors|A Canadian arena singalong is divided into three periods just like the game it describes.|Stompin’ Tom Connors
+Heart of Gold|Neil Young|This harmonica-led hit from Harvest features backing vocals by James Taylor and Linda Ronstadt.|Neil Young
+Bobcaygeon|The Tragically Hip|This track from Phantom Power takes its name from a town in Ontario’s Kawarthas.|The Tragically Hip
+Complicated|Avril Lavigne|This Canadian pop-punk singer’s debut single was released on Let Go in 2002.|Avril Lavigne and The Matrix
+Call Me Maybe|Carly Rae Jepsen|A Canadian singer offers her phone number to a new acquaintance on this 2012 US chart-topper.|Carly Rae Jepsen, Josh Ramsay and Tavish Crowe
+My Heart Will Go On|Céline Dion|This theme song from Titanic combines music by James Horner with words by Will Jennings.|James Horner and Will Jennings
+Man! I Feel Like a Woman!|Shania Twain|This country-pop hit opens the North American edition of Come On Over.|Shania Twain and Robert John Lange
+If I Had $1000000|Barenaked Ladies|This track from Gordon imagines extravagant purchases including an exotic pet.|Steven Page and Ed Robertson
+
+Dancing Queen|ABBA|A Swedish group’s disco classic was the only single by the group to top the US Hot 100.|Benny Andersson, Björn Ulvaeus and Stig Anderson
+Waterloo|ABBA|A comparison between romance and Napoleon’s defeat won Eurovision for Sweden in 1974.|Benny Andersson, Björn Ulvaeus and Stig Anderson
+Gangnam Style|PSY|A horse-riding dance helped a Korean video become the first on YouTube to pass a billion views.|PSY and Yoo Gun-hyung
+Dynamite|BTS|This disco-pop single was the Korean group’s first song recorded entirely in English to top the US Hot 100.|David Stewart and Jessica Agombar
+Despacito|Luis Fonsi feat. Daddy Yankee|The original 2017 Puerto Rican hit later received a remix featuring Justin Bieber.|Luis Fonsi, Erika Ender and Daddy Yankee
+Waka Waka (This Time for Africa)|Shakira feat. Freshlyground|The official 2010 men’s FIFA World Cup song draws on a Cameroonian song by Golden Sounds.|Shakira, John Hill and others
+La Bamba|Ritchie Valens|A teenage rock singer adapted a traditional song from Veracruz into a 1958 hit.|Traditional, adapted by Ritchie Valens
+La Vie en rose|Édith Piaf|This French chanson describes seeing life through rose-coloured glasses.|Édith Piaf and Louiguy
+The Girl from Ipanema|Stan Getz and João Gilberto with Astrud Gilberto|The Getz/Gilberto album features a bossa nova standard named for a Rio beach neighbourhood.|Antônio Carlos Jobim and Vinicius de Moraes, English lyrics by Norman Gimbel
+99 Luftballons|Nena|A 1980s German anti-war song imagines a military response to a cluster of balloons.|Uwe Fahrenkrog-Petersen and Carlo Karges
+Pata Pata|Miriam Makeba|A South African singer nicknamed Mama Africa brought this Xhosa-language dance hit to international audiences in 1967.|Miriam Makeba and Jerry Ragovoy
+Nel blu, dipinto di blu|Domenico Modugno|Italy’s 1958 Eurovision entry became internationally known as Volare.|Domenico Modugno and Franco Migliacci
+Zombie|Fela Kuti and Africa 70|This Afrobeat title track mocks unquestioning obedience among Nigerian soldiers.|Fela Kuti
+Jolene|Dolly Parton|A narrator pleads with a red-haired rival in this country song from the 1970s.|Dolly Parton
+Ring of Fire|Johnny Cash|Mariachi-style horns accompany a 1963 country recording of a song co-written by June Carter.|June Carter and Merle Kilgore
+Fast Car|Tracy Chapman|A 1988 debut single about escaping poverty was later a country hit for Luke Combs.|Tracy Chapman`,
+    [books]:`The Paper Bag Princess|Robert Munsch|Elizabeth outsmarts a dragon after her clothes and castle burn.
+Love You Forever|Robert Munsch|A mother rocks her son as he grows, and eventually he returns the gesture.
+Mortimer|Robert Munsch|A boy refuses to settle down at bedtime, despite visits from his family and even the police.
+The Hockey Sweater|Roch Carrier|A boy in a Quebec village receives a Toronto Maple Leafs jersey instead of the Montreal one he wanted.
+The Balloon Tree|Phoebe Gilman|Princess Leora must find a balloon to send a signal to her father after her uncle takes control.
+Something from Nothing|Phoebe Gilman|Joseph’s grandfather keeps turning a worn childhood blanket into smaller and smaller objects.
+The Subway Mouse|Barbara Reid|Nib sets out through the tunnels to find a fabled place called Tunnel’s End.
+The Party|Barbara Reid|Two sisters face a bustling family gathering in a story illustrated with Plasticine.
+Franklin in the Dark|Paulette Bourgeois|A little turtle is frightened of the darkness inside his own shell.
+Scaredy Squirrel|Mélanie Watt|A cautious rodent makes an emergency plan and discovers what happens when he leaves his tree.
+I Want My Hat Back|Jon Klassen|A bear politely asks the other animals whether they have seen his missing red headwear.
+This Is Not My Hat|Jon Klassen|A tiny fish narrates its theft from a much larger, apparently sleeping fish.
+Birdsong|Julie Flett|Katherena moves to the countryside and befriends an elderly artist named Agnes.
+The Darkest Dark|Chris Hadfield with Kate Fillion|A boy watches the Moon landing and begins to see the night sky differently.
+Shi-shi-etko|Nicola I. Campbell|A child gathers memories of her family and the land in the days before she must leave for residential school.
+When We Were Alone|David A. Robertson|A girl asks her grandmother about her long hair, colourful clothes and use of Cree.
+
+Anne of Green Gables|L. M. Montgomery|Marilla and Matthew Cuthbert expect a boy but instead meet a talkative orphan in Avonlea.
+Anne of Avonlea|L. M. Montgomery|The young heroine begins teaching at her former school and joins a village improvement society.
+Anne of the Island|L. M. Montgomery|The heroine and her friends attend Redmond College and share a house called Patty’s Place.
+Emily of New Moon|L. M. Montgomery|An aspiring writer goes to live with the Murray family after her father dies.
+The Story Girl|L. M. Montgomery|Sara Stanley captivates her cousins with tales on Prince Edward Island.
+The Incredible Journey|Sheila Burnford|A Labrador, a bull terrier and a Siamese cat cross the Canadian wilderness to find their family.
+Owls in the Family|Farley Mowat|Billy’s household in Saskatoon gains two unusual pets named Wol and Weeps.
+Lost in the Barrens|Farley Mowat|Jamie and Awasin must survive a northern winter after becoming stranded.
+The Dog Who Wouldn’t Be|Farley Mowat|An eccentric pet named Mutt climbs ladders and wears goggles on car rides.
+Mine for Keeps|Jean Little|Sally Copeland returns home after years at a school for children with physical disabilities.
+From Anna|Jean Little|A girl moving from Germany to Toronto discovers that her difficulties at school are related to her eyesight.
+The Sky Is Falling|Kit Pearson|Norah and Gavin are evacuated from wartime England to live with the Ogilvie family in Toronto.
+The Daring Game|Kit Pearson|Eliza joins a secret club at a Vancouver boarding school.
+The Hollow Tree|Janet Lunn|During the American Revolution, Phoebe takes on a dangerous mission and travels towards Quebec.
+The Root Cellar|Janet Lunn|Rose finds a way into the nineteenth century beneath an old Ontario farmhouse.
+Jacob Two-Two Meets the Hooded Fang|Mordecai Richler|A boy who repeats himself to be heard is sentenced to a children’s prison.
+
+This Can’t Be Happening at Macdonald Hall!|Gordon Korman|Bruno and Boots are separated by their headmaster after a string of boarding-school pranks.
+I Want to Go Home!|Gordon Korman|Rudy Miller is determined to escape from Camp Algonkian Island.
+No Coins, Please|Gordon Korman|Artie Geller dreams up money-making schemes on a group trip across the United States.
+Swindle|Gordon Korman|Griffin Bing assembles a team to get back a valuable Babe Ruth baseball card.
+Schooled|Gordon Korman|Capricorn Anderson leaves a commune and encounters the politics of middle school.
+Restart|Gordon Korman|Chase falls from a roof and must work out who he was before losing his memory.
+The Skeleton Tree|Iain Lawrence|Two boys survive a shipwreck on the Alaskan coast and uncover a family connection.
+The Wreckers|Iain Lawrence|John Spencer survives a shipwreck off Cornwall and discovers what drew the vessel onto the rocks.
+The Case of the Missing Moonstone|Jordan Stratford|Young Ada Byron and Mary Godwin form a detective agency in an imagined nineteenth-century London.
+The Breadwinner|Deborah Ellis|Parvana disguises herself as a boy to support her family in Kabul.
+Parvana’s Journey|Deborah Ellis|After her father dies, an Afghan girl travels with other children in search of her family.
+Mud City|Deborah Ellis|Shauzia leaves a refugee camp in Pakistan and tries to earn enough money to travel.
+I Am a Taxi|Deborah Ellis|Diego runs errands for prisoners in Bolivia before accepting a dangerous offer of work.
+Camp X|Eric Walters|Two brothers discover a secret wartime training facility near Whitby, Ontario.
+Shattered|Eric Walters|A student volunteering at a soup kitchen meets a former soldier who served in Rwanda.
+The Crazy Man|Pamela Porter|After a farm accident in Saskatchewan, Emaline gets to know a man hired to help plant the fields.
+
+Silverwing|Kenneth Oppel|A small bat named Shade loses his colony during the migration to Hibernaculum.
+Sunwing|Kenneth Oppel|Shade and Marina discover a building full of bats while searching for Shade’s father.
+Firewing|Kenneth Oppel|Shade sets out to rescue his son Griffin from the underworld.
+Airborn|Kenneth Oppel|Cabin boy Matt Cruse and passenger Kate de Vries search for winged creatures near a tropical island.
+Skybreaker|Kenneth Oppel|Matt and Kate pursue a legendary airship called the Hyperion at a dangerous altitude.
+The Nest|Kenneth Oppel|Steve receives a mysterious offer from a wasp queen involving his sick baby brother.
+The Barren Grounds|David A. Robertson|Two foster children in Winnipeg discover a portal to Misewa in an attic.
+The Great Bear|David A. Robertson|Morgan and Eli travel back in time to meet a younger Ochek in the second Misewa adventure.
+The Stone Child|David A. Robertson|Morgan tries to save Eli after finding him at the base of the Great Tree in the third book of the saga.
+The Night Gardener|Jonathan Auxier|Two Irish siblings go to work at an English estate where a sinister tree grants wishes.
+Peter Nimble and His Fantastic Eyes|Jonathan Auxier|A blind thief steals a box containing three pairs of magical eyes.
+Sweep|Jonathan Auxier|Nan Sparrow, a Victorian chimney climber, befriends a golem named Charlie.
+This Dark Endeavour|Kenneth Oppel|Young Victor Frankenstein seeks the ingredients for an elixir to save his twin brother Konrad.
+The Keeper of the Isis Light|Monica Hughes|Olwen grows up on a distant planet with a Guardian before colonists arrive.
+Such Wicked Intent|Kenneth Oppel|A young Victor Frankenstein explores the spirit world after the loss of his twin.
+The Boundless|Kenneth Oppel|Will Everett travels on a colossal train crossing Canada and becomes caught up in a murder plot.
+
+The Marrow Thieves|Cherie Dimaline|Frenchie joins a group fleeing recruiters in a future where most people have lost the ability to dream.
+Hunting by Stars|Cherie Dimaline|In a sequel, Frenchie awakens in captivity and must find his way back to his found family.
+The Summoning|Kelley Armstrong|Chloe Saunders sees ghosts and is sent to a group home called Lyle House.
+The Gathering|Kelley Armstrong|Maya lives in a secluded Vancouver Island community where strange events follow a friend’s drowning.
+Optimists Die First|Susin Nielsen|Petula attends an art therapy group in Vancouver and meets Jacob, a filmmaker with a bionic hand.
+The Reluctant Journal of Henry K. Larsen|Susin Nielsen|After a devastating family tragedy, a boy starts a new life in Vancouver and keeps a diary.
+No Fixed Address|Susin Nielsen|Felix lives secretly in a van with his mother while hoping to compete on a television quiz show.
+We Are All Made of Molecules|Susin Nielsen|Stewart and Ashley alternate telling the story of their newly blended family.
+Word Nerd|Susin Nielsen|Ambrose discovers a competitive Scrabble club with the help of an older neighbour.
+The Unteachables|Gordon Korman|A burned-out teacher named Mr. Kermit is assigned a class of students the school has given up on.
+The First Stone|Don Aker|Reef throws a rock from an overpass and later meets the person whose life he changed.
+Run|Eric Walters|A troubled teen named Winston joins his journalist father to report on Terry Fox’s Marathon of Hope.
+The Rule of Three|Eric Walters|Adam’s suburban neighbourhood must organise to survive after computers stop working.
+We All Fall Down|Eric Walters|Will accompanies his father to work at the World Trade Center on September 11, 2001.
+90 Days of Different|Eric Walters|Sophie agrees to try something different each day of the summer after a breakup.
+The King of Jam Sandwiches|Eric Walters|Robbie worries about his father and gradually confides in a classmate named Harmony.
+
+Charlotte’s Web|E. B. White|Wilbur is saved from slaughter by a spider who weaves words.
+The Secret Garden|Frances Hodgson Burnett|Mary Lennox discovers a locked outdoor space at Misselthwaite Manor.
+Little Women|Louisa May Alcott|Meg, Jo, Beth and Amy grow up in Massachusetts during the American Civil War.
+Alice’s Adventures in Wonderland|Lewis Carroll|A curious girl follows a rabbit with a pocket watch underground.
+The Wonderful Wizard of Oz|L. Frank Baum|A cyclone carries a Kansas girl and her dog to a land with a yellow brick road.
+The Tale of Peter Rabbit|Beatrix Potter|A disobedient young animal loses his jacket and shoes escaping Mr. McGregor’s garden.
+Winnie-the-Pooh|A. A. Milne|A bear visits Rabbit and gets stuck in the doorway after eating too much.
+The Wind in the Willows|Kenneth Grahame|Mole, Rat and Badger contend with Toad’s dangerous enthusiasm for motorcars.
+Matilda|Roald Dahl|A gifted reader develops telekinetic powers and helps her teacher Miss Honey.
+Charlie and the Chocolate Factory|Roald Dahl|Five golden tickets grant admission to a mysterious confectionery business.
+The Very Hungry Caterpillar|Eric Carle|A creature eats its way through a week of food before becoming a butterfly.
+Where the Wild Things Are|Maurice Sendak|Max wears a wolf suit and sails away to become king of some unusual creatures.
+Goodnight Moon|Margaret Wise Brown|A young rabbit says farewell to the objects in a great green room at bedtime.
+The Cat in the Hat|Dr. Seuss|A visiting animal brings Thing One and Thing Two into a house on a rainy day.
+Pippi Longstocking|Astrid Lindgren|A remarkably strong girl lives with a monkey and a horse at Villa Villekulla.
+The Little Prince|Antoine de Saint-Exupéry|A pilot stranded in the Sahara meets a visitor from asteroid B-612.
+
+Harry Potter and the Philosopher’s Stone|J. K. Rowling|A boy from Privet Drive starts at Hogwarts in a novel published in the US as Harry Potter and the Sorcerer’s Stone.
+Harry Potter and the Chamber of Secrets|J. K. Rowling|A series of petrifications and a mysterious diary disrupt a young wizard’s second year.
+Harry Potter and the Prisoner of Azkaban|J. K. Rowling|Sirius Black escapes and Dementors guard the school in a young wizard’s third year.
+Harry Potter and the Goblet of Fire|J. K. Rowling|An unexpected fourth champion competes in the Triwizard Tournament.
+The Hobbit|J. R. R. Tolkien|Bilbo Baggins accompanies a company of dwarves to a mountain guarded by Smaug.
+The Lion, the Witch and the Wardrobe|C. S. Lewis|Lucy Pevensie discovers a snowy country through a piece of furniture.
+The Magician’s Nephew|C. S. Lewis|Digory and Polly use magical rings and witness the creation of Narnia.
+The Lightning Thief|Rick Riordan|A son of Poseidon is accused of stealing Zeus’s master bolt.
+The Sea of Monsters|Rick Riordan|Percy and his friends seek the Golden Fleece to save the protective tree at Camp Half-Blood.
+A Wrinkle in Time|Madeleine L’Engle|Meg and Charles Wallace cross dimensions to find their missing father.
+The Golden Compass|Philip Pullman|Lyra Belacqua travels north with a truth-telling instrument in a story also published as Northern Lights.
+Howl’s Moving Castle|Diana Wynne Jones|A curse turns Sophie Hatter into an old woman before she meets a fire demon called Calcifer.
+The Book of Three|Lloyd Alexander|An assistant pig-keeper named Taran must find an escaped oracular pig.
+How to Train Your Dragon|Cressida Cowell|A young Viking named Hiccup has to earn his place in the Hairy Hooligan tribe.
+Coraline|Neil Gaiman|A hidden door leads to another family whose members have buttons for eyes.
+Inkheart|Cornelia Funke|Meggie discovers her father can read fictional characters into the real world.
+
+The Hunger Games|Suzanne Collins|Katniss volunteers for her sister Prim at the reaping in District 12.
+Catching Fire|Suzanne Collins|Former victors return to the arena for the Third Quarter Quell.
+Mockingjay|Suzanne Collins|District 13 asks Katniss to become the symbol of a rebellion against the Capitol.
+The Ballad of Songbirds and Snakes|Suzanne Collins|A young Coriolanus Snow mentors Lucy Gray Baird in the tenth Games.
+Divergent|Veronica Roth|Beatrice Prior chooses Dauntless in a society organised into five factions.
+The Maze Runner|James Dashner|Thomas travels up in a lift and finds himself among boys in the Glade.
+The Giver|Lois Lowry|Jonas is chosen to receive memories from a world his community has suppressed.
+Holes|Louis Sachar|Stanley Yelnats is sent to Camp Green Lake, where digging is part of the daily routine.
+Wonder|R. J. Palacio|Auggie Pullman starts fifth grade at Beecher Prep after years of homeschooling.
+The Outsiders|S. E. Hinton|Ponyboy Curtis tells the story of the Greasers and their rivalry with the Socs.
+The Book Thief|Markus Zusak|Death narrates the story of Liesel Meminger in Nazi Germany.
+The Fault in Our Stars|John Green|Hazel and Augustus meet at a support group and travel to Amsterdam.
+The Hate U Give|Angie Thomas|Starr Carter witnesses the shooting of her friend Khalil and decides to speak out.
+Hatchet|Gary Paulsen|After a plane crash, Brian Robeson must survive alone in the Canadian wilderness.
+The Bad Beginning|Lemony Snicket|The newly orphaned Baudelaire children are put in the care of Count Olaf.
+Diary of a Wimpy Kid|Jeff Kinney|Greg Heffley records the perils of middle school in a cartoon-filled journal.`
+  };
+  function roll(pool,answer,offset){
+    const options=[answer];
+    for(let j=0;j<pool.length&&options.length<4;j++){
+      const value=pool[(offset+j*7)%pool.length];
+      if(!options.includes(value))options.push(value);
+    }
+    return options;
+  }
+  for(const id of [music,books]){
+    const book=id===books,topics=titles[id],entries=[],cards=[];
+    source[id].split('\n\n').forEach((group,g)=>{
+      const list=group.split('\n').map((line,i)=>{
+        const [name,person,clue,writer]=line.split('|');
+        const role=book?'Author':g<3?'Composer':'Artist';
+        const entry={name,person,clue,role,writer,g,slot:g+1,id,key:id+'-'+g+'-'+i,topic:topics[g],canadian:book?g<5:g===6};
+        entries.push(entry);return entry;
+      });
+      list.forEach((entry,i)=>{
+        const {name,person,clue,writer,topic,key}=entry, difficulty=+challenge[id][g][i];
+        const explanation=name+' — '+person+'. '+(writer?'Songwriting credits include '+writer+'. ':'')+clue;
+        function add(type,prompt,prop,rank,offset){
+          const answer=entry[prop],options=roll(list.map(row=>row[prop]),answer,offset);
+          cards.push({id:key+'-'+type,topic,prompt,options,answer,explanation,origin:id,entry,rank,kind:type});
+        }
+        const ask=book?'Who wrote':g<2?'Who composed':g===2?'Who composed the music for':'Who recorded';
+        const prompt=ask+' “'+name+'”?';
+        const extra=book||g>2?' '+clue:'';
+        add('credit',prompt+extra,'person',difficulty,i+3);
+        const question=book?'Which book fits this description?':g<2?'Which composition is this?':g===2?'Which film or musical is this?':'Which song is this?';
+        add('work',question+' '+clue,'name',difficulty+2,i+9);
+        if(writer)add('writing','Which songwriting credit goes with “'+name+'” as recorded by '+person+'?','writer',difficulty+3,i+4);
+      });
+    });
+    libraries[id]={id,topics,entries,cards,book,view:'list',query:'',group:'all',sort:'group',hidden:false};
+  }
+  function art(id,slot=0){
+    return '<span aria-hidden="true" class="shelf-art art-'+id+'" style="--ax:'+(slot%3*50)+'%;--ay:'+(Math.floor(slot/3)*50)+'%"></span>';
+  }
+  function quiz(q,options){
+    return '<div class="ev-stage shelf-stage">'+art(q.entry.id,q.entry.slot)+'<h2>'+esc(q.prompt)+'</h2></div>'+options;
+  }
+  function enter(id,filter=''){
+    const shelf=libraries[id];
+    if(!shelf)return;
+    if(filter){
+      const request={...shelf,query:filter,group:'all'};
+      shelf.query=matching(request).length?filter:'';
+      shelf.group='all';shelf.view='list';
+    }
+  }
+  function tabs(id){
+    const s=libraries[id];
+    return '<div class="shelf-tabs u-tabs" role="group" aria-label="View">'+
+      button('shelf:list',icon('book',16)+(s.book?'Book list':'Song list'),'text','aria-pressed="'+(s.view==='list')+'"')+
+      button('shelf:gallery',icon('grid',16)+'Study topics','text','aria-pressed="'+(s.view==='gallery')+'"')+'</div>';
+  }
+  function matching(s){
+    const norm=studyCatalog.normalize,words=norm(s.query).split(' ').filter(Boolean);
+    const rows=s.entries.filter(e=>{
+      if(s.group==='ca'?!e.canadian:s.group!=='all'&&e.g!==+s.group)return false;
+      const series=e.person==='Suzanne Collins'?'The Hunger Games Panem':e.person==='J. K. Rowling'?'Harry Potter Hogwarts':e.person==='Rick Riordan'?'Percy Jackson':e.person==='C. S. Lewis'?'Narnia':'';
+      const hay=norm([e.name,e.person,e.topic,e.writer,e.clue,e.role,series,e.canadian?'Canada':''].join(' '));
+      return words.every(w=>hay.includes(w));
+    });
+    if(s.sort!=='group')rows.sort((a,b)=>a[s.sort].localeCompare(b[s.sort],'en-CA')||a.name.localeCompare(b.name,'en-CA'));
+    return rows;
+  }
+  function options(rows,value){
+    return rows.map(([k,t])=>'<option value="'+k+'"'+(k===value?' selected':'')+'>'+esc(t)+'</option>').join('');
+  }
+  function list(s){
+    const name=studyCatalog.byID.get(s.id).name,base=s.book?'book':'track',author=s.book?'Author':'Artist or composer';
+    const types=[['all',s.book?'All books':'All music'],...(s.book?[['ca','Canadian books']]:[]),...s.topics.map((t,i)=>[String(i),t])];
+    const sub=s.book?'128 books · 80 Canadian titles · Picture books to young adult fiction':'128 works · Classical music, film scores and popular songs';
+    app.innerHTML='<div class="gallery shelf">'+button('section:studies',icon('grid',16)+'Browse categories','text link browse-back')+
+      '<div class="directory-head"><div><h1>'+esc(name)+'</h1><p>'+sub+'</p></div>'+
+      '<form role="search" id="category-search">'+icon('search',22)+'<input type="search" maxlength="110" id="topic-search" value="'+esc(s.query)+'" placeholder="'+(s.book?'Title, author or character':'Title, artist or songwriter')+'" aria-label="Search '+esc(name)+'">'+button('shelf:clear',icon('close',18),'tool','aria-label="Clear search"')+'</form></div>'+
+      '<div class="shelf-nav">'+tabs(s.id)+studio.levelMenu()+'</div>'+
+      '<div class="shelf-controls"><select id="shelf-group" aria-label="Filter '+base+' list">'+options(types,s.group)+'</select>'+
+      '<select id="shelf-sort" aria-label="Sort list">'+options([['group','By topic'],['name','By title'],['person','By '+author.toLowerCase()]],s.sort)+'</select>'+
+      button('shelf:cover',s.hidden?'Show credits':'Hide credits','text link','aria-pressed="'+s.hidden+'"')+
+      '<div class="shelf-start" id="shelf-actions"></div></div>'+
+      '<div class="shelf-report" id="shelf-report" role="status"></div><div id="shelf-rows"></div></div>';
+    const input=document.getElementById('topic-search');
+    input.oninput=()=>{s.query=input.value;refresh(s)};
+    document.getElementById('shelf-group').onchange=e=>{s.group=e.target.value;refresh(s)};
+    document.getElementById('shelf-sort').onchange=e=>{s.sort=e.target.value;refresh(s)};
+    document.getElementById('category-search').onsubmit=e=>{e.preventDefault();refresh(s)};
+    refresh(s);
+  }
+  // If the search itself names a single author or band, let learners
+  // identify works instead of giving them that name as the answer.
+  function filteredBank(s,rows){
+    const keys=new Set(rows.map(e=>e.key));
+    const onePerson=new Set(rows.map(e=>e.person)).size===1;
+    const query=studyCatalog.normalize(s.query);
+    const wordInQuery=value=>query&&studyCatalog.normalize(value).includes(query);
+    return s.cards.filter(q=>keys.has(q.entry.key)&&
+      !(onePerson&&q.kind==='credit'&&wordInQuery(q.entry.person))&&
+      !(rows.length===1&&q.kind==='work'&&wordInQuery(q.entry.name)));
+  }
+  function refresh(s){
+    const rows=matching(s),bank=filteredBank(s,rows);
+    const mastered=bank.filter(q=>record(q).known).length;
+    document.getElementById('shelf-report').textContent=rows.length+' of '+s.entries.length+(s.book?' books':' works')+' · '+bank.length+' questions · '+mastered+' mastered';
+    document.getElementById('shelf-actions').innerHTML=bank.length?button('shelf:cards',icon('cards',17)+'Flashcards','')+button('shelf:quiz',icon('quiz',17)+'Quiz this list','solid'):'';
+    const clear=app.querySelector('[data-do="shelf:clear"]');if(clear)clear.hidden=!s.query;
+    document.getElementById('shelf-rows').innerHTML=rows.length?'<div class="shelf-table">'+rows.map(e=>{
+      const by='<span class="sh-role">'+esc(e.role)+'</span> <b>'+esc(e.person)+'</b>'+(e.writer?'<small>Writing credits · '+esc(e.writer)+'</small>':'');
+      return '<div class="sh-entry"><div class="sh-thumb">'+art(s.id,e.slot)+'</div><div class="sh-title"><small>'+esc(e.topic)+'</small><h2>'+esc(e.name)+'</h2></div>'+
+      '<div class="sh-credit">'+(s.hidden?'<details><summary>Reveal credit</summary>'+by+'</details>':by)+'</div>'+
+      '<details class="sh-clue"><summary>Study clue</summary><p>'+esc(e.clue)+'</p></details></div>';
+    }).join('')+'</div>':'<div class="no-match panel centre"><h2>No matching titles</h2>'+button('shelf:reset','Clear filters','solid')+'</div>';
+  }
+  function act(key){
+    const s=libraries[section];if(!s||!inGallery)return;
+    if(key==='list'||key==='gallery'){
+      s.view=key;galleryQuery='';searchSubset=null;displayGallery();return;
+    }
+    if(key==='clear'||key==='reset'){
+      s.query='';if(key==='reset')s.group='all';list(s);document.getElementById('topic-search').focus();return;
+    }
+    if(key==='cover'){s.hidden=!s.hidden;list(s);return}
+    if(['cards','quiz'].includes(key)){
+      const rows=matching(s),bank=filteredBank(s,rows);
+      if(!bank.length)return;
+      if(rows.length===s.entries.length){searchSubset=null;openLesson('All topics',key);return}
+      searchSubset={label:s.query.trim()?'Filtered practice':(s.group==='ca'?'Canadian books':s.topics[+s.group])||'Selected titles',
+        cards:bank};
+      openLesson('Search results',key);
+    }
+  }
+  return {libraries,match:matching,art,quiz,tabs,list,act,enter};
+})();
+
+</script>
+<script>
 // Keys are permanent. They appear in links and in the browser's saved study sets.
 const studyCatalog = (() => {
   const international = ['History','Arts & culture','Inventions & ideas','Notable people','Geography','Society & landmarks'];
@@ -231,6 +654,8 @@ const studyCatalog = (() => {
   for(const [id,[name,group,aliases,art,topics]] of Object.entries(window.STUDY_COLLECTIONS)){
     entries.push([id,name,'',aliases,art,topics.length?topics:window.CONTINENTS,group]);
   }
+  entries.push(['music','Songs & Artists','','music song artists songwriter composer classical pop rock country instruments film scores musicians','books',shelves.libraries.music.topics,'Arts & culture'],
+    ['childrens-books','Children’s Books','','children childrens kids books novels literature authors YA young adult family canadian picture books fantasy','books',shelves.libraries['childrens-books'].topics,'Arts & culture']);
   const field=window.ETUDE_FIELD;
   const allBirths=Object.assign({},...Object.values(window.STUDY_BIRTHS));
   const categories=entries.map(([id,name,regions,aliases,art,subjects=international,group='Countries'])=>{
@@ -250,6 +675,7 @@ const studyCatalog = (() => {
     const cards=original.concat(incoming.map(([key,theme,prompt,answer,b,c,d,explanation,flag,caption,description,reverseFlag])=>({
       id:key,topic:typeof theme==='number'?topics[theme]:theme,prompt,answer,options:[answer,b,c,d],explanation,flag,caption,description,reverseFlag
     })));
+    if(shelves.libraries[id])cards.push(...shelves.libraries[id].cards);
     if(id==='bollards')cards.push(...roadPosts.cards);
     if(id==='poles')cards.push(...poleQuiz.cards);
     if(id==='video-games')cards.push(...videoGames.cards);
@@ -257,7 +683,7 @@ const studyCatalog = (() => {
       if(!topics.includes(q.topic))topics.push(q.topic);
       cards.push(q);
     }
-    for(const q of reachPack.cards)if(q.origin===id){
+    for(const q of schoolQuestions.cards)if(q.origin===id){
       if(!topics.includes(q.topic))topics.push(q.topic);
       cards.push(q);
     }
@@ -283,7 +709,7 @@ const studyCatalog = (() => {
     if(bios.length)collections.bios={name:'People & athletes',list:[...bios,...topics.filter(t=>['Notable people','People & government','Kings & emperors'].includes(t))]};
     return {id,name,group,regions:regions.split(' ').filter(Boolean),aliases,art,topics,isGroup,cards,collections,periods};
   });
-  const order=['canada','video-games','bollards','poles','dinosaurs','china','astronomy','usa','nature','science','mountains','capitals','flags','oceans','water','parks','biomes','tectonics','wonders','unesco','currencies','explorers','ancient','languages','paintings','religions','astrology','nba','fifa','ww1','pop','ww2','korean-war','nfl','nhl','mlb','wnba','international','other-wars','food','literature','general'];
+  const order=['music','childrens-books','canada','video-games','bollards','poles','dinosaurs','china','astronomy','usa','nature','science','mountains','capitals','flags','oceans','water','parks','biomes','tectonics','wonders','unesco','currencies','explorers','ancient','languages','paintings','religions','astrology','nba','fifa','ww1','pop','ww2','korean-war','nfl','nhl','mlb','wnba','international','other-wars','food','literature','general'];
   const priority=id=>order.includes(id)?order.indexOf(id):order.length;
   categories.sort((a,b)=>priority(a.id)-priority(b.id));
   const byID=new Map(categories.map(item=>[item.id,item]));
@@ -366,7 +792,7 @@ const studyCatalog = (() => {
   };
   // Island names and historical figures are indexed from the actual lessons.
   // Exclude distractors so that wrong answers never lead to a category.
-  for(const item of [...categories,everyday.view,reachPack.view]){
+  for(const item of [...categories,everyday.view]){
     item.search=normalize([item.name,item.aliases,item.group==='Countries'?'countries':item.group,...item.regions,item.isGroup?'island groups':''].join(' ')).split(' ');
     item.lessons=item.cards.map(q=>({q,text:normalize([q.prompt,q.answer,q.explanation].join(' '))}));
   }
@@ -1135,7 +1561,6 @@ function updateResults(){
   // Keep both pop culture collections together without changing the order of seeded rounds.
   const list=mixed?[studyCatalog.byID.get('everything')]:studyCatalog.categories.flatMap(item=>
     item.id==='pop'?[item,everyday.view]:[item]);
-  if(!mixed)list.unshift(reachPack.view);
   for(const item of list){
     if(browse.group!=='All categories'&&item.group!==browse.group&&
        !(browse.group==='Trivia'&&item.id==='video-games')&&
@@ -1174,12 +1599,11 @@ function updateResults(){
     document.getElementById('categories').innerHTML='';return;
   }
   const content=visible.map(({item,match,known,total,topics})=>{
-    if(item.id==='reach')return reachPack.tile();
     const caption=match.cards?'<span class="category-match">'+icon('search',16)+match.cards.length+' matching '+(match.cards.length===1?'question':'questions')+'</span>':match.topic?'<span class="category-match">'+icon('book',16)+esc(match.topic.name)+' · '+total+'</span>':
       '<span class="category-info">'+icon('grid',15)+topics+' topics <i></i>'+total+' questions</span>';
     const earned=known?'<span class="earned" title="'+known+' of '+total+' mastered">'+icon('check',14)+known+' mastered</span>':'';
     return button('section:'+item.id,
-      '<span class="picture">'+(item.id==='everyday'?everyday.art(2):['bollards','poles'].includes(item.id)?roadPosts.cover('',item.id):'<span aria-hidden="true" class="art '+item.art+'"></span>')+'</span>'+
+      '<span class="picture">'+(shelves.libraries[item.id]?shelves.art(item.id):item.id==='everyday'?everyday.art(2):['bollards','poles'].includes(item.id)?roadPosts.cover('',item.id):'<span aria-hidden="true" class="art '+item.art+'"></span>')+'</span>'+
       '<span class="category-name">'+esc(item.name)+'</span>'+caption+earned+studio.progressBar(known,total),
       'category');
   }).join('');
@@ -1276,8 +1700,14 @@ const galleryArt = (() => {
     'Moons':'w7 c','Asteroids & comets':'w7 e','Chinese zodiac':'w7 d'
   };
   return function(item,title){
-    const ri=reachPack.topics.indexOf(title);
-    if(ri>=0)return reachPack.art(ri+1);
+    const library=shelves.libraries[item.id];
+    if(library&&(['All topics','Search results'].includes(title)||library.topics.includes(title)))return shelves.art(item.id,library.topics.indexOf(title)+1);
+    if(item.id==='everything'){
+      const found=studyCatalog.categories.find(c=>c.name===title);
+      if(found&&shelves.libraries[found.id])return shelves.art(found.id);
+    }
+    const ri=schoolQuestions.topics.indexOf(title);
+    if(ri>=0)return schoolQuestions.art(ri+1);
     const evIndex=everyday.topics.indexOf(title);
     if(evIndex>=0)return everyday.art(evIndex+1);
     if(item.id==='everyday')return everyday.art(0);
@@ -1343,6 +1773,7 @@ function gallerySections(item,bank){
   return buckets;
 }
 function displayGallery(){
+  if(shelves.libraries[section]?.view==='list')return shelves.list(shelves.libraries[section]);
   if(ib.has(section))return ib.overview(studyCatalog.byID.get(section));
   if(university.has(section))return campus.overview(studyCatalog.byID.get(section));
   const item=studyCatalog.byID.get(section),bank=allCards();
@@ -1363,7 +1794,7 @@ function displayGallery(){
     '<input type="search" id="topic-search" aria-label="Search subtopics" placeholder="Search subtopics" autocomplete="off" maxlength="100" value="'+esc(galleryQuery)+'">'+
     button('clear-subtopics',icon('close',18),'tool','aria-label="Clear subtopic search"')+'</form></div>'+
     (item.id==='astrology'?'<p class="subject-note">Explore astrology as a cultural tradition. Scientific tests haven’t shown that birth charts reliably predict personality or future events.</p>':'')+
-    fieldNote(item.id,'')+'<div class="collection-options">'+
+    (shelves.libraries[item.id]?shelves.tabs(item.id):'')+fieldNote(item.id,'')+'<div class="collection-options">'+
     (tabs.length?'<select aria-label="Filter subtopics" id="gallery-filter">'+tabs.map(([k,title])=>'<option value="'+k+'" '+(k===galleryGroup?'selected':'')+'>'+esc(title)+'</option>').join('')+'</select>':'')+
     studio.levelMenu()+button('expand',icon('spark',16)+'Create a set','text link')+'</div>'+
     studySuggestions(item.id)+'<div id="subtopics" aria-live="polite"></div></div>';
@@ -1487,7 +1918,7 @@ function studySuggestions(id){
 <script src="./Upload-1/study/difficulty.js"></script>
 <script>
 // Difficulty is relative to a subject. Cards keep their original progress keys.
-window.ETUDE_DIFFICULTY=Object.freeze({...window.ETUDE_DIFFICULTY,...Object.fromEntries(reachPack.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(everyday.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(videoGames.cards.map(q=>[q.id,q.gameInfo.rank])),...Object.fromEntries([...roadPosts.cards,...poleQuiz.cards].map(q=>[q.id,q.road.rank]))});
+window.ETUDE_DIFFICULTY=Object.freeze({...window.ETUDE_DIFFICULTY,...Object.fromEntries(Object.values(shelves.libraries).flatMap(s=>s.cards.map(q=>[q.id,q.rank]))),...Object.fromEntries(schoolQuestions.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(everyday.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(videoGames.cards.map(q=>[q.id,q.gameInfo.rank])),...Object.fromEntries([...roadPosts.cards,...poleQuiz.cards].map(q=>[q.id,q.road.rank]))});
 const studyLevels=(()=>{
   const labels=['Easy','Medium','Hard','Expert','Master','Grandmaster','Purplebeaver'];
   const limits=labels.map(name=>name==='Purplebeaver'?7:0);
@@ -1584,7 +2015,7 @@ const knowledgeTest=(()=>{
     [4,['capitals','flags','bollards','poles','parks','unesco','currencies','mountains','water','oceans']],
     [4,['nature','dinosaurs','tectonics','wonders','biomes']],
     [2,['science','astronomy']],
-    [4,['astrology','pop','video-games','languages','religions','paintings','literature','food','general']],
+    [4,['astrology','pop','video-games','languages','religions','paintings','literature','food','music','childrens-books','general']],
     [3,['fifa','nba','nfl','nhl','wnba','mlb','international']]
   ];
   let game=null,interval=0,advance=0,memory=null,historyCache=null,saved=true;
@@ -1913,7 +2344,8 @@ const cardPicture=(()=>{
   return function(q,back=false){
     const id=q.origin||section,item=studyCatalog.byID.get(id),subject=q.sourceTopic||q.topic;
     if(q.road)return roadPosts.show(q);
-    if(q.reach)return reachPack.art(q.reach);
+    if(q.entry)return shelves.art(q.entry.id,q.entry.slot);
+    if(q.reach)return schoolQuestions.art(q.reach);
     if(q.everyday)return everyday.art(q.everyday);
     if(q.gameInfo)return videoGames.cover(videoGames.topics[q.gameInfo.era]);
     if(q.prep&&item?.prep)return university.picture(item);
@@ -2122,7 +2554,7 @@ const coach=(()=>{
 // A compact study workspace. The illustrated gallery and search stay on the browse route.
 const studio=(()=>{
   let focus=false,drawer=false,collapsed,filter='',shelfGroup='',bandKey='',scroll=0;
-  const active=()=>!inGallery&&!ib.nodes.has(section)&&!university.nodes.has(section)&&!['studies','reach','challenge','big-quiz','everything-quiz'].includes(section)&&!(section==='learn'&&['new','All topics'].includes(topic));
+  const active=()=>!inGallery&&!ib.nodes.has(section)&&!university.nodes.has(section)&&!['studies','challenge','big-quiz','everything-quiz'].includes(section)&&!(section==='learn'&&['new','All topics'].includes(topic));
   const details=(label,body,cl='')=>'<details class="study-menu '+cl+'"><summary>'+label+icon('down',15)+'</summary><div class="menu-body">'+body+'</div></details>';
   const pick=(action,label,selected,ic,note='')=>button(action,(ic?icon(ic,17):'')+'<span>'+esc(label)+(note?'<small>'+esc(note)+'</small>':'')+'</span>'+(selected?icon('check',17):''),'text menu-item',selected?'aria-current="true"':'');
   const progressBar=(known,total,description='Cards mastered')=>'<span class="topic-track" role="progressbar" aria-label="'+description+'"  aria-valuemin="0" aria-valuenow="'+known+'" aria-valuemax="'+Math.max(1,total)+'"><i style="width:'+100*known/Math.max(total,1)+'%"></i></span>';
@@ -2327,15 +2759,19 @@ const studio=(()=>{
 // Regenerate a round from its seed. Only the picks and the current position need saving.
 const bigQuiz=(()=>{
   const gs=studyCatalog.byID.get('everything').cards, subjects=studyCatalog.categories;
+  // Everyday Trivia is a separately browsable category of shared cards.
+  const categoryCount=subjects.length+1;
   const topicCount=subjects.reduce((n,c)=>n+c.topics.length,0);
   const fmt=n=>n.toLocaleString('en-CA');
   const modes={
-    topics:{name:'Every topic',count:topicCount+university.majors.length,desc:'One question from each of '+topicCount+' General Studies topics and '+university.majors.length+' majors.'},
-    mix:{name:'Quick mix',count:100,desc:'All '+subjects.length+' subjects, the 19 trivia topics and all eight University Prep fields in one round.'},
-    trivia:{name:'Everyday trivia',count:everyday.cards.length,desc:'All 19 trivia topics, from classic films to the periodic table.'},
-    marathon:{name:'Every question',count:gs.length+100*university.majors.length,desc:'Every General Studies question and every University Prep prompt, shuffled together.'}
+    topics:{name:'Every topic',count:topicCount,desc:'One question from each of the '+topicCount+' General Studies topics.'},
+    mix:{name:'Quick mix',count:100,desc:'Every subject, all 19 everyday trivia topics and extra practice in common school quiz topics.'},
+    subjects:{name:'Every subject',count:categoryCount,desc:'One question per category, including music and children’s books.'},
+    marathon:{name:'Every question',count:gs.length,desc:'The complete General Studies collection, shuffled. Shared questions appear once.'}
   };
-  const prefix='big-quiz-v18-';
+  // Previous versions saved indexes into a different deck. Keep mastery, start
+  // the new formats in a separate key, and leave earlier quiz data intact.
+  const prefix='big-quiz-v22-';
   const cache=new Map();
   let active='',list=[],game=null,confirming=false;
   function read(key){
@@ -2360,29 +2796,38 @@ const bigQuiz=(()=>{
     }
     return a;
   }
-  function draw(key,seed,legacy=false){
-    // Preserve V18/V19 question order and scores when resuming a seeded round.
-    const general=legacy?gs.filter(q=>!q.reach):gs;
-    const poolSubjects=legacy?subjects.map(c=>({...c,cards:c.cards.filter(q=>!q.reach),
-      topics:c.topics.filter(t=>!reachPack.topics.includes(t))})):subjects;
+  function draw(key,seed){
     const rng=random(seed);
-    if(key==='trivia')return mix(everyday.cards,rng);
-    if(key==='marathon')return mix(general.concat(university.majors.flatMap(m=>m.cards)),rng);
-    const result=[],used=new Set();
+    if(key==='marathon')return mix(gs,rng);
+    const result=[],used=new Set(),works=new Set();
     function take(pool){
-      const eligible=pool.filter(q=>!used.has(q.id));
+      const eligible=pool.filter(q=>!used.has(q.id)&&(!q.entry||!works.has(q.entry.key)));
+      if(!eligible.length)return;
       const q=eligible[Math.floor(rng()*eligible.length)];
-      if(q){result.push(q);used.add(q.id);}
+      result.push(q);used.add(q.id);if(q.entry)works.add(q.entry.key);
     }
     if(key==='topics'){
-      // Country park sets and the national parks shelves share card IDs.
-      for(const c of poolSubjects)for(const t of c.topics)take(c.cards.filter(q=>q.topic===t));
-      for(const m of university.majors)take(m.cards);
+      for(const c of subjects)for(const t of c.topics)take(c.cards.filter(q=>q.topic===t));
     }else{
-      for(const t of everyday.topics)take(everyday.cards.filter(q=>q.topic===t));
-      for(const c of poolSubjects)take(c.cards.filter(q=>!q.everyday));
-      for(const f of university.fields)take(f.majors[Math.floor(rng()*f.majors.length)].cards);
-      for(const c of mix(poolSubjects,rng).slice(0,100-result.length))take(c.cards);
+      if(key==='mix'){
+        for(const t of everyday.topics)take(everyday.cards.filter(q=>q.topic===t));
+        for(const t of schoolQuestions.topics)take(schoolQuestions.cards.filter(q=>q.topic===t));
+      }
+      if(key==='subjects')take(everyday.cards);
+      for(const c of subjects)take(c.cards.filter(q=>!q.everyday&&(key==='subjects'||!q.reach)));
+      if(key==='mix'){
+        const priority=mix([1,2,3],rng).concat(mix([4,5],rng),mix([6,7,8,9],rng));
+        for(const r of priority){
+          if(result.length>=modes.mix.count)break;
+          take(schoolQuestions.cards.filter(q=>q.reach===r));
+        }
+        if(result.length<modes.mix.count){
+          for(const c of mix(subjects,rng)){
+            take(c.cards);
+            if(result.length>=modes.mix.count)break;
+          }
+        }
+      }
     }
     return mix(result,rng);
   }
@@ -2405,12 +2850,12 @@ const bigQuiz=(()=>{
     const badge=saved&&!saved.done?'<span class="earned">'+fmt(saved.picks.length)+' answered</span>':'';
     return button('section:everything-quiz',
       '<span class="picture">'+everyday.art(0)+'</span><span class="category-name">Everything Quiz</span>'+
-      '<span class="category-info">'+icon('shuffle',15)+'All subjects <i></i> 4 formats</span>'+badge+
+      '<span class="category-info">'+icon('shuffle',15)+categoryCount+' categories <i></i> 4 formats</span>'+badge+
       studio.progressBar(saved?.picks.length||0,saved?.length||modes.topics.count,'Questions answered'),
       'category');
   }
   function formats(){
-    const art={topics:0,mix:13,trivia:1,marathon:16};
+    const art={topics:0,mix:13,subjects:1,marathon:16};
     const cards=Object.entries(modes).map(([key,m])=>{
       const saved=read(key);
       const action=!saved?'Start quiz':saved.done?'See results':'Resume · '+fmt(saved.i+1)+' / '+fmt(saved.length);
@@ -2422,7 +2867,7 @@ const bigQuiz=(()=>{
     }).join('');
     app.innerHTML='<div class="gallery bq-formats">'+
       button('section:studies',icon('grid',16)+'Browse categories','text link browse-back')+
-      '<div class="directory-head"><div><h1>Everything Quiz</h1><p>Choose a format. Each quiz is untimed and saves your place on this device.</p></div></div>'+
+      '<div class="directory-head"><div><h1>Everything Quiz</h1><p>All '+categoryCount+' General Studies categories · '+fmt(gs.length)+' questions · Untimed with autosave</p></div></div>'+
       '<div class="study-grid">'+cards+'</div></div>';
   }
   function open(k,fresh=false,missed=null){
@@ -2431,20 +2876,18 @@ const bigQuiz=(()=>{
     active=k;confirming=false;
     const seed=old?.seed||(missed&&game.seed)||1+Math.floor(Math.random()*4294967294);
     const filter=old?.filter||missed;
-    const revision=old?(old.revision||19):missed?game.revision||19:20;
-    list=draw(k,seed,revision<20);
+    list=draw(k,seed);
     if(filter){
       const allowed=new Set(filter);
       list=list.filter(q=>allowed.has(q.id));
     }
-    game=old||{seed,revision,length:list.length,filter,score:0,i:0,picks:'',done:false};
+    game=old||{seed,revision:22,length:list.length,filter,score:0,i:0,picks:'',done:false};
     save(prefix+'last',active);
     write();
     if(section!=='big-quiz')chooseSection('big-quiz');
     else{render();focusPage();}
   }
   function topicLabel(q){
-    if(q.prep)return studyCatalog.byID.get(q.origin).name;
     return q.sourceTopic||q.topic;
   }
   function results(){
@@ -2468,7 +2911,7 @@ const bigQuiz=(()=>{
     const q=current(),answered=game.picks.length>game.i,pick=Number(game.picks[game.i])%4;
     const correct=answered&&q.options[pick]===q.answer;
     const opts=choices({i:0,list:[q],answers:answered?[q.options[pick]]:[]},answered);
-    const content=q.reach?reachPack.quiz(q,opts):q.everyday?everyday.quiz(q,opts):q.road?roadQuiz(q,opts,false,answered):
+    const content=q.entry?shelves.quiz(q,opts):q.reach?schoolQuestions.quiz(q,opts):q.everyday?everyday.quiz(q,opts):q.road?roadQuiz(q,opts,false,answered):
       q.gameInfo?videoGames.quiz(q,opts,false):questionHeading(q)+opts;
     app.innerHTML='<div class="bq-wrap"><div class="bq-head"><h1>Everything Quiz</h1>'+
       button('section:studies','Save &amp; exit','')+'</div>'+
@@ -2607,7 +3050,9 @@ const modes={cards:'Flashcards',quiz:'Multiple choice',podcast:'Podcast',test:'P
 function routeSection(){
   const key=new URLSearchParams(location.search).get('app');
   if((key==='pack'||window.etudeEmbedded)&&window.parent&&window.parent!==window)return 'pack';
-  if(['reach','reach-for-the-top','schoolreach'].includes(key))return 'reach';
+  if(['reach','reach-for-the-top','schoolreach'].includes(key))return 'everything-quiz';
+  if(['songs','songs-and-artists'].includes(key))return 'music';
+  if(['kids-books','children-books','books'].includes(key))return 'childrens-books';
   return ib.has(key)||university.has(key)||key==='learn'||key==='big-quiz'||key==='everything-quiz'||key==='challenge'||studyCatalog.byID.has(key)?key:'studies';
 }
 let section=routeSection();
@@ -2641,7 +3086,7 @@ if(window.LanguageModel?.availability) {
     }
   }).catch(()=>{});
 }
-function pageTitle(){if(ib.nodes.has(section))return ib.nodes.get(section).name;if(section==='reach')return reachPack.view.name;if(section==='big-quiz'||section==='everything-quiz')return 'Everything Quiz';if(university.nodes.has(section))return university.nodes.get(section).name;if(section==='challenge')return 'General knowledge test';return studyCatalog.byID.get(section)?.name||(section==='learn'?'Learn anything':'General Studies');}
+function pageTitle(){if(ib.nodes.has(section))return ib.nodes.get(section).name;if(section==='big-quiz'||section==='everything-quiz')return 'Everything Quiz';if(university.nodes.has(section))return university.nodes.get(section).name;if(section==='challenge')return 'General knowledge test';return studyCatalog.byID.get(section)?.name||(section==='learn'?'Learn anything':'General Studies');}
 function allCards(){
   const custom=sets.filter(s=>s.section===section);
   const base=studyCatalog.byID.get(section)?.cards||[];
@@ -2766,7 +3211,7 @@ function chooseSection(value,push=true){
   if(section==='challenge')knowledgeTest.exit();
   studio.leave();
   const from=section;
-  if(value==='reach'){lastCategory='reach';reachPack.enter();}
+  if(value==='reach')value='everything-quiz';
   const wasGallery=inGallery;
   const item=studyCatalog.byID.get(value);
   if(from!==value){
@@ -2780,6 +3225,7 @@ function chooseSection(value,push=true){
     const match=studyCatalog.match(item,terms,sets.filter(s=>s.section===value));
     // Keep the complete gallery visible, surfacing a match next to All topics.
     if(match?.rank===1)gallerySuggestion=match.topic.id;
+    if(shelves.libraries[value])shelves.enter(value,match?.rank===2?browse.query.trim():'');
     if(match?.rank===2)searchSubset={label:browse.query.trim(),cards:match.cards};
   }
   if(value==='studies'&&from==='studies')browse={query:'',group:'All categories',region:'All regions',sort:'featured'};
@@ -2833,7 +3279,6 @@ function render(){
   if(ib.nodes.has(section))return ib.browse(ib.nodes.get(section));
   if(university.nodes.has(section)){campus.browse(university.nodes.get(section));return;}
   if(section==='studies'){displayDirectory();return;}
-  if(section==='reach'){reachPack.render();return;}
   if(section==='everything-quiz'){bigQuiz.formats();return;}
   if(section==='big-quiz'){bigQuiz.render();return;}
   if(section==='challenge'){knowledgeTest.render();return;}
@@ -2906,9 +3351,10 @@ function startSet(kind,n,source=deck){
   const seen=new Set(),first=[],remaining=[];
   for(const q of pool){
     // Keep the opposite direction of a geography clue out of the same round when possible.
-    if(q.place&&seen.has(q.place))remaining.push(q);
+    const pair=q.place||q.entry?.key;
+    if(pair&&seen.has(pair))remaining.push(q);
     else first.push(q);
-    if(q.place)seen.add(q.place);
+    if(pair)seen.add(pair);
   }
   const level=studyLevels.level(section);
   // When the round uses a whole small subtopic, lead with the chosen
@@ -2949,7 +3395,7 @@ function quiz(){
   const label='Question '+(s.i+1)+' of '+s.list.length;
   const meter=duration?countdown.markup('round-clock',label,duration,answered?s.leftMs:duration):
     '<p class="eyebrow">'+label+'</p>'+progress(s.i+1,s.list.length);
-  return '<article class="panel exercise">'+toolbar(q)+meter+(q.reach?reachPack.quiz(q,choices(s,answered)):q.everyday?everyday.quiz(q,choices(s,answered)):q.gameInfo?videoGames.quiz(q,choices(s,answered),!duration&&!answered):q.road?roadQuiz(q,choices(s,answered),!duration,answered):questionHeading(q)+choices(s,answered))+
+  return '<article class="panel exercise">'+toolbar(q)+meter+(q.entry?shelves.quiz(q,choices(s,answered)):q.reach?schoolQuestions.quiz(q,choices(s,answered)):q.everyday?everyday.quiz(q,choices(s,answered)):q.gameInfo?videoGames.quiz(q,choices(s,answered),!duration&&!answered):q.road?roadQuiz(q,choices(s,answered),!duration,answered):questionHeading(q)+choices(s,answered))+
   (answered?'<div class="feedback '+(s.answers[s.i]===q.answer?'positive':'negative')+'"><strong>'+(s.answers[s.i]===q.answer?'✓ Correct!':(s.answers[s.i]===null?'Time’s up. ':'')+'Correct answer · '+esc(q.answer))+'</strong><p>'+esc(q.explanation)+'</p>'+source(q)+'</div>'+advanceControl(s.i===s.list.length-1):'')+'</article>'+(answered?studio.answerButtons(q):'');
 }
 function test(){
@@ -3256,7 +3702,7 @@ function pair(id){
 async function handle(action){
   const [a,value]=action.split(':');
   if(a.startsWith('ib-'))return ib.act(a,value);
-  if(section==='reach'&&['choice','reach','advance'].includes(a)){reachPack.act(a,value);return;}
+  if(a==='shelf')return shelves.act(value);
   if(a==='big'){bigQuiz.act(value);return;}
   if(section==='big-quiz'&&(a==='choice'||a==='advance')){bigQuiz.act(a==='choice'?value:'next');return;}
   const s=session;
@@ -3404,7 +3850,6 @@ function changeMethod(el){
     message('');
 }
 document.addEventListener('keydown',event=>{
-  if(section==='reach'){reachPack.keys(event);return;}
   if(section==='big-quiz'){bigQuiz.keys(event);return;}
   if(inGallery&&!ib.has(section)&&!university.has(section)&&event.key==='/'&&!event.target.closest('input,textarea,select')&&!modal.open&&!StudyPrefs.isOpen){
     event.preventDefault();document.getElementById('topic-search')?.focus();return;
