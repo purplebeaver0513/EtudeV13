@@ -52,6 +52,7 @@
   <link rel="stylesheet" href="./big-quiz.css">
 
 
+  <link rel="stylesheet" href="./people.css">
 </head>
 <body>
   <header class="etude-bar"><div id="header"></div></header>
@@ -622,6 +623,8 @@ Diary of a Wimpy Kid|Jeff Kinney|Greg Heffley records the perils of middle schoo
 })();
 
 </script>
+<script src="./people-data.js"></script>
+<script src="./people.js"></script>
 <script>
 // Keys are permanent. They appear in links and in the browser's saved study sets.
 const studyCatalog = (() => {
@@ -656,6 +659,7 @@ const studyCatalog = (() => {
   }
   entries.push(['music','Songs & Artists','','music song artists songwriter composer classical pop rock country instruments film scores musicians','books',shelves.libraries.music.topics,'Arts & culture'],
     ['childrens-books','Children’s Books','','children childrens kids books novels literature authors YA young adult family canadian picture books fantasy','books',shelves.libraries['childrens-books'].topics,'Arts & culture']);
+  entries.push(['people','People & Biographies','','biography biographies notable people artists creators important people leaders scientists entrepreneurs inventors philosophers composers','books',biographies.topics,'Arts & culture']);
   const field=window.ETUDE_FIELD;
   const allBirths=Object.assign({},...Object.values(window.STUDY_BIRTHS));
   const categories=entries.map(([id,name,regions,aliases,art,subjects=international,group='Countries'])=>{
@@ -675,6 +679,7 @@ const studyCatalog = (() => {
     const cards=original.concat(incoming.map(([key,theme,prompt,answer,b,c,d,explanation,flag,caption,description,reverseFlag])=>({
       id:key,topic:typeof theme==='number'?topics[theme]:theme,prompt,answer,options:[answer,b,c,d],explanation,flag,caption,description,reverseFlag
     })));
+    if(id==='people')cards.push(...biographies.cards);
     if(shelves.libraries[id])cards.push(...shelves.libraries[id].cards);
     if(id==='bollards')cards.push(...roadPosts.cards);
     if(id==='poles')cards.push(...poleQuiz.cards);
@@ -709,7 +714,7 @@ const studyCatalog = (() => {
     if(bios.length)collections.bios={name:'People & athletes',list:[...bios,...topics.filter(t=>['Notable people','People & government','Kings & emperors'].includes(t))]};
     return {id,name,group,regions:regions.split(' ').filter(Boolean),aliases,art,topics,isGroup,cards,collections,periods};
   });
-  const order=['music','childrens-books','canada','video-games','bollards','poles','dinosaurs','china','astronomy','usa','nature','science','mountains','capitals','flags','oceans','water','parks','biomes','tectonics','wonders','unesco','currencies','explorers','ancient','languages','paintings','religions','astrology','nba','fifa','ww1','pop','ww2','korean-war','nfl','nhl','mlb','wnba','international','other-wars','food','literature','general'];
+  const order=['people','music','childrens-books','canada','video-games','bollards','poles','dinosaurs','china','astronomy','usa','nature','science','mountains','capitals','flags','oceans','water','parks','biomes','tectonics','wonders','unesco','currencies','explorers','ancient','languages','paintings','religions','astrology','nba','fifa','ww1','pop','ww2','korean-war','nfl','nhl','mlb','wnba','international','other-wars','food','literature','general'];
   const priority=id=>order.includes(id)?order.indexOf(id):order.length;
   categories.sort((a,b)=>priority(a.id)-priority(b.id));
   const byID=new Map(categories.map(item=>[item.id,item]));
@@ -824,6 +829,10 @@ const studyCatalog = (() => {
     const left=terms.filter(word=>!item.search.some(token=>
       word==='us'||word==='ca'?word===token:token.startsWith(word)));
     if(!left.length)return {rank:0};
+    if(item.id==='people'){
+      const p=biographies.findName(left);
+      if(p)return {rank:1,topic:{id:p.name,name:p.name}};
+    }
     if(terms.length>1&&item.group!=='Countries'&&terms.some(t=>['history','culture','inventions','athletes','events'].includes(t))&&categories.some(c=>c.group==='Countries'&&terms.some(t=>[c.id,normalize(c.name).split(' ')[0]].includes(t))))return null;
     const topics=[...[...item.topics,...item.periods].map(name=>({name,id:name})),...custom.map(s=>({name:s.title,id:s.id}))];
     if(item.collections.events&&left.every(t=>['events','event','depth','deep','dive','wars'].includes(t))){
@@ -1603,7 +1612,7 @@ function updateResults(){
       '<span class="category-info">'+icon('grid',15)+topics+' topics <i></i>'+total+' questions</span>';
     const earned=known?'<span class="earned" title="'+known+' of '+total+' mastered">'+icon('check',14)+known+' mastered</span>':'';
     return button('section:'+item.id,
-      '<span class="picture">'+(shelves.libraries[item.id]?shelves.art(item.id):item.id==='everyday'?everyday.art(2):['bollards','poles'].includes(item.id)?roadPosts.cover('',item.id):'<span aria-hidden="true" class="art '+item.art+'"></span>')+'</span>'+
+      '<span class="picture">'+(item.id==='people'?biographies.art(0):shelves.libraries[item.id]?shelves.art(item.id):item.id==='everyday'?everyday.art(2):['bollards','poles'].includes(item.id)?roadPosts.cover('',item.id):'<span aria-hidden="true" class="art '+item.art+'"></span>')+'</span>'+
       '<span class="category-name">'+esc(item.name)+'</span>'+caption+earned+studio.progressBar(known,total),
       'category');
   }).join('');
@@ -1700,6 +1709,7 @@ const galleryArt = (() => {
     'Moons':'w7 c','Asteroids & comets':'w7 e','Chinese zodiac':'w7 d'
   };
   return function(item,title){
+    if(item.id==='people'||title==='People & Biographies')return biographies.art(biographies.people.find(p=>p.name===title)?.id||0);
     const library=shelves.libraries[item.id];
     if(library&&(['All topics','Search results'].includes(title)||library.topics.includes(title)))return shelves.art(item.id,library.topics.indexOf(title)+1);
     if(item.id==='everything'){
@@ -1773,6 +1783,7 @@ function gallerySections(item,bank){
   return buckets;
 }
 function displayGallery(){
+  if(section==='people'&&!biographies.library)return biographies.render();
   if(shelves.libraries[section]?.view==='list')return shelves.list(shelves.libraries[section]);
   if(ib.has(section))return ib.overview(studyCatalog.byID.get(section));
   if(university.has(section))return campus.overview(studyCatalog.byID.get(section));
@@ -1794,6 +1805,7 @@ function displayGallery(){
     '<input type="search" id="topic-search" aria-label="Search subtopics" placeholder="Search subtopics" autocomplete="off" maxlength="100" value="'+esc(galleryQuery)+'">'+
     button('clear-subtopics',icon('close',18),'tool','aria-label="Clear subtopic search"')+'</form></div>'+
     (item.id==='astrology'?'<p class="subject-note">Explore astrology as a cultural tradition. Scientific tests haven’t shown that birth charts reliably predict personality or future events.</p>':'')+
+    (item.id==='people'?button('bio:back',icon('person',16)+'Browse biographies','text link'):'')+
     (shelves.libraries[item.id]?shelves.tabs(item.id):'')+fieldNote(item.id,'')+'<div class="collection-options">'+
     (tabs.length?'<select aria-label="Filter subtopics" id="gallery-filter">'+tabs.map(([k,title])=>'<option value="'+k+'" '+(k===galleryGroup?'selected':'')+'>'+esc(title)+'</option>').join('')+'</select>':'')+
     studio.levelMenu()+button('expand',icon('spark',16)+'Create a set','text link')+'</div>'+
@@ -1918,7 +1930,7 @@ function studySuggestions(id){
 <script src="./Upload-1/study/difficulty.js"></script>
 <script>
 // Difficulty is relative to a subject. Cards keep their original progress keys.
-window.ETUDE_DIFFICULTY=Object.freeze({...window.ETUDE_DIFFICULTY,...Object.fromEntries(Object.values(shelves.libraries).flatMap(s=>s.cards.map(q=>[q.id,q.rank]))),...Object.fromEntries(schoolQuestions.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(everyday.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(videoGames.cards.map(q=>[q.id,q.gameInfo.rank])),...Object.fromEntries([...roadPosts.cards,...poleQuiz.cards].map(q=>[q.id,q.road.rank]))});
+window.ETUDE_DIFFICULTY=Object.freeze({...window.ETUDE_DIFFICULTY,...Object.fromEntries(biographies.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(Object.values(shelves.libraries).flatMap(s=>s.cards.map(q=>[q.id,q.rank]))),...Object.fromEntries(schoolQuestions.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(everyday.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(videoGames.cards.map(q=>[q.id,q.gameInfo.rank])),...Object.fromEntries([...roadPosts.cards,...poleQuiz.cards].map(q=>[q.id,q.road.rank]))});
 const studyLevels=(()=>{
   const labels=['Easy','Medium','Hard','Expert','Master','Grandmaster','Purplebeaver'];
   const limits=labels.map(name=>name==='Purplebeaver'?7:0);
@@ -1981,7 +1993,7 @@ const studyLevels=(()=>{
   }
   function ready(){
     const n=level(section);
-    return '<div class="panel setup"><div><span class="tag">'+esc(topicName())+'</span><h2>'+labels[n]+' round</h2><p>'+Math.min(StudyPrefs.round,deck.length)+' questions · '+limits[n]+' seconds each</p><p>Choose before the clock runs out. Read the explanation before moving on.</p>'+button('timed-quiz','Start round','solid')+'</div><div class="art '+studyCatalog.byID.get(section).art+'"></div></div>';
+    return '<div class="panel setup"><div><span class="tag">'+esc(topicName())+'</span><h2>'+labels[n]+' round</h2><p>'+Math.min(quizSize(),deck.length)+' questions · '+limits[n]+' seconds each</p><p>Choose before the clock runs out. Read the explanation before moving on.</p>'+button('timed-quiz','Start round','solid')+'</div><div class="art '+studyCatalog.byID.get(section).art+'"></div></div>';
   }
   function focus(){app.querySelector('#activity .exercise')?.scrollIntoView({block:'nearest'});}
   function stop(){clearInterval(interval);interval=0;deadline=0;active='';}
@@ -2015,7 +2027,7 @@ const knowledgeTest=(()=>{
     [4,['capitals','flags','bollards','poles','parks','unesco','currencies','mountains','water','oceans']],
     [4,['nature','dinosaurs','tectonics','wonders','biomes']],
     [2,['science','astronomy']],
-    [4,['astrology','pop','video-games','languages','religions','paintings','literature','food','music','childrens-books','general']],
+    [4,['astrology','pop','video-games','languages','religions','paintings','literature','food','music','childrens-books','people','general']],
     [3,['fifa','nba','nfl','nhl','wnba','mlb','international']]
   ];
   let game=null,interval=0,advance=0,memory=null,historyCache=null,saved=true;
@@ -2344,6 +2356,7 @@ const cardPicture=(()=>{
   return function(q,back=false){
     const id=q.origin||section,item=studyCatalog.byID.get(id),subject=q.sourceTopic||q.topic;
     if(q.road)return roadPosts.show(q);
+    if(q.bio)return biographies.art(q.bio);
     if(q.entry)return shelves.art(q.entry.id,q.entry.slot);
     if(q.reach)return schoolQuestions.art(q.reach);
     if(q.everyday)return everyday.art(q.everyday);
@@ -2766,8 +2779,8 @@ const bigQuiz=(()=>{
   const modes={
     topics:{name:'Every topic',count:topicCount,desc:'One question from each of the '+topicCount+' General Studies topics.'},
     mix:{name:'Quick mix',count:100,desc:'Every subject, all 19 everyday trivia topics and extra practice in common school quiz topics.'},
-    subjects:{name:'Every subject',count:categoryCount,desc:'One question per category, including music and children’s books.'},
-    marathon:{name:'Every question',count:gs.length,desc:'The complete General Studies collection, shuffled. Shared questions appear once.'}
+    subjects:{name:'Every subject',count:categoryCount,desc:'One question per category, including biographies, music and children’s books.'},
+    marathon:{name:'Every question',count:gs.length,desc:'Every General Studies question, including all 30 per biography and 99 identification clues.'}
   };
   // Previous versions saved indexes into a different deck. Keep mastery, start
   // the new formats in a separate key, and leave earlier quiz data intact.
@@ -2796,9 +2809,13 @@ const bigQuiz=(()=>{
     }
     return a;
   }
-  function draw(key,seed){
+  function draw(key,seed,revision=24){
+    // Keep seeded V22 and V23 runs (and their retries) identical down to option order.
+    const keep=q=>revision===22?q.origin!=='people':revision===23?!q.id.startsWith('life24-'):true;
     const rng=random(seed);
-    if(key==='marathon')return mix(gs,rng);
+    if(key==='marathon')return mix(revision===24?gs:gs.filter(keep),rng);
+    const groups=revision===22?subjects.filter(c=>c.id!=='people'):
+      revision===23?subjects.map(c=>c.id==='people'?{...c,cards:c.cards.filter(keep)}:c):subjects;
     const result=[],used=new Set(),works=new Set();
     function take(pool){
       const eligible=pool.filter(q=>!used.has(q.id)&&(!q.entry||!works.has(q.entry.key)));
@@ -2807,14 +2824,14 @@ const bigQuiz=(()=>{
       result.push(q);used.add(q.id);if(q.entry)works.add(q.entry.key);
     }
     if(key==='topics'){
-      for(const c of subjects)for(const t of c.topics)take(c.cards.filter(q=>q.topic===t));
+      for(const c of groups)for(const t of c.topics)take(c.cards.filter(q=>q.topic===t));
     }else{
       if(key==='mix'){
         for(const t of everyday.topics)take(everyday.cards.filter(q=>q.topic===t));
         for(const t of schoolQuestions.topics)take(schoolQuestions.cards.filter(q=>q.topic===t));
       }
       if(key==='subjects')take(everyday.cards);
-      for(const c of subjects)take(c.cards.filter(q=>!q.everyday&&(key==='subjects'||!q.reach)));
+      for(const c of groups)take(c.cards.filter(q=>!q.everyday&&(key==='subjects'||!q.reach)));
       if(key==='mix'){
         const priority=mix([1,2,3],rng).concat(mix([4,5],rng),mix([6,7,8,9],rng));
         for(const r of priority){
@@ -2822,7 +2839,7 @@ const bigQuiz=(()=>{
           take(schoolQuestions.cards.filter(q=>q.reach===r));
         }
         if(result.length<modes.mix.count){
-          for(const c of mix(subjects,rng)){
+          for(const c of mix(groups,rng)){
             take(c.cards);
             if(result.length>=modes.mix.count)break;
           }
@@ -2862,7 +2879,7 @@ const bigQuiz=(()=>{
       return button('big:'+key,'<span class="picture">'+everyday.art(art[key])+'</span>'+
         '<span class="category-name">'+m.name+'</span>'+
         '<span class="bq-size">'+fmt(m.count)+' questions</span>'+
-        '<span class="bq-description">'+esc(m.desc)+'</span><span class="category-info">'+icon(saved?.done?'check':'play',16)+action+'</span>'+
+        '<span class="bq-description">'+(saved&&saved.revision<24&&!saved.done?'Saved V'+saved.revision+' round. Restart to include the latest questions.':esc(m.desc))+'</span><span class="category-info">'+icon(saved?.done?'check':'play',16)+action+'</span>'+
         studio.progressBar(saved?.picks.length||0,saved?.length||m.count,'Questions answered'),'category');
     }).join('');
     app.innerHTML='<div class="gallery bq-formats">'+
@@ -2876,12 +2893,13 @@ const bigQuiz=(()=>{
     active=k;confirming=false;
     const seed=old?.seed||(missed&&game.seed)||1+Math.floor(Math.random()*4294967294);
     const filter=old?.filter||missed;
-    list=draw(k,seed);
+    const revision=old?.revision??(missed?game.revision:24);
+    list=draw(k,seed,revision);
     if(filter){
       const allowed=new Set(filter);
       list=list.filter(q=>allowed.has(q.id));
     }
-    game=old||{seed,revision:22,length:list.length,filter,score:0,i:0,picks:'',done:false};
+    game=old||{seed,revision,length:list.length,filter,score:0,i:0,picks:'',done:false};
     save(prefix+'last',active);
     write();
     if(section!=='big-quiz')chooseSection('big-quiz');
@@ -2911,7 +2929,7 @@ const bigQuiz=(()=>{
     const q=current(),answered=game.picks.length>game.i,pick=Number(game.picks[game.i])%4;
     const correct=answered&&q.options[pick]===q.answer;
     const opts=choices({i:0,list:[q],answers:answered?[q.options[pick]]:[]},answered);
-    const content=q.entry?shelves.quiz(q,opts):q.reach?schoolQuestions.quiz(q,opts):q.everyday?everyday.quiz(q,opts):q.road?roadQuiz(q,opts,false,answered):
+    const content=q.bio?biographies.quiz(q,opts):q.entry?shelves.quiz(q,opts):q.reach?schoolQuestions.quiz(q,opts):q.everyday?everyday.quiz(q,opts):q.road?roadQuiz(q,opts,false,answered):
       q.gameInfo?videoGames.quiz(q,opts,false):questionHeading(q)+opts;
     app.innerHTML='<div class="bq-wrap"><div class="bq-head"><h1>Everything Quiz</h1>'+
       button('section:studies','Save &amp; exit','')+'</div>'+
@@ -3051,6 +3069,7 @@ function routeSection(){
   const key=new URLSearchParams(location.search).get('app');
   if((key==='pack'||window.etudeEmbedded)&&window.parent&&window.parent!==window)return 'pack';
   if(['reach','reach-for-the-top','schoolreach'].includes(key))return 'everything-quiz';
+  if(['biographies','bios','artists-creators'].includes(key))return 'people';
   if(['songs','songs-and-artists'].includes(key))return 'music';
   if(['kids-books','children-books','books'].includes(key))return 'childrens-books';
   return ib.has(key)||university.has(key)||key==='learn'||key==='big-quiz'||key==='everything-quiz'||key==='challenge'||studyCatalog.byID.has(key)?key:'studies';
@@ -3066,7 +3085,7 @@ function directionCards(cards){
   if(!isGeography()||direction==='mixed')return cards;
   return cards.filter(q=>q.reverse===(direction==='reverse'));
 }
-const defaultMode=key=>['capitals','flags','bollards','poles','video-games','everyday'].includes(key)?'quiz':'cards';
+const defaultMode=key=>['capitals','flags','bollards','poles','video-games','everyday','people'].includes(key)?'quiz':'cards';
 let topic='All topics',mode=defaultMode(section),deck=[],position=0,flipped=false,session=null;
 let timer,track=0,playing=false,rate=1,pausedLine=0;
 let code='',server='',generating=null,aiDraft=null;
@@ -3103,7 +3122,14 @@ function rememberGrade(q,right,saveNow=true){
   if(saveNow)save('progress',stats);
 }
 function record(q){return stats[q.id]||{};}
+// Only explicit profile launches override the usual round length.
+let bioPart='';
+function quizSize(){return section==='people'&&bioPart?deck.length:StudyPrefs.round;}
 function topicName(){
+  if(section==='people'&&bioPart&&bioPart!=='full'){
+    const c=biographies.chapters.find(c=>c.key===bioPart);
+    if(c)return topic+' · '+biographies.chapterTitle(c,biographies.selected);
+  }
   if(topic.startsWith('@'))return studyCatalog.byID.get(section)?.collections[topic.slice(1)]?.name||topic;
   return topic==='Search results'&&searchSubset?searchSubset.label:sets.find(s=>s.id===topic)?.title || topic;
 }
@@ -3137,6 +3163,10 @@ function updateTopicURL(push=false){
   if(section==='studies')url.searchParams.delete('app');
   else url.searchParams.set('app',section);
   url.searchParams.delete('topic');
+  url.searchParams.delete('person');
+  url.searchParams.delete('chapter');
+  if(section==='people'&&!inGallery&&bioPart)url.searchParams.set('chapter',bioPart);
+  if(section==='people'&&inGallery&&biographies.selected)url.searchParams.set('person',biographies.selected);
   url.searchParams.delete('direction');
   if(!inGallery&&studyCatalog.byID.has(section)){
     url.searchParams.set('topic',validTopic(section,value)==='All topics'?'all':value);
@@ -3154,6 +3184,8 @@ function readRoute(){
   const params=new URLSearchParams(location.search);
   const requested=params.get('topic');
   topic=validTopic(section,requested);
+  bioPart=section==='people'?biographies.validPart(topic,params.get('chapter')):'';
+  if(section==='people')biographies.restore(params.get('person')||biographies.people.find(p=>p.name===topic)?.id);
   inGallery=studyCatalog.byID.has(section)&&topic==='All topics'&&requested!=='all';
   direction=!inGallery&&isGeography()&&['forward','reverse'].includes(params.get('direction'))?params.get('direction'):'mixed';
 }
@@ -3168,7 +3200,9 @@ function focusPage(restore){
     if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
   }
 }
-function openLesson(id,startMode){
+function openLesson(id,startMode,part=''){
+  bioPart=section==='people'?biographies.validPart(id,part):'';
+  if(section==='people'&&!biographies.library)biographies.restore(biographies.people.find(p=>p.name===id)?.id);
   inGallery=false;galleryFocus=id;
   direction=id==='~forward'?'forward':id==='~reverse'?'reverse':'mixed';
   topic=id.startsWith('~')?'All topics':id;
@@ -3178,6 +3212,7 @@ function openLesson(id,startMode){
   updateTopicURL(true);reset();focusPage();
 }
 function showGallery(){
+  bioPart='';
   studio.leave();
   topic='All topics';inGallery=true;direction='mixed';
   updateTopicURL(true);reset();focusPage('study:'+galleryFocus);
@@ -3194,6 +3229,7 @@ function fillDeck(){
   else if(topic==='Saved')deck=all.filter(q=>record(q).saved);
   else if(topic==='Review later')deck=all.filter(q=>record(q).review);
   else deck=(sets.some(s=>s.id===topic)?all:pool).filter(q=>studyCatalog.inTopic(studyCatalog.byID.get(section),q,topic));
+  if(section==='people'&&bioPart&&bioPart!=='full')deck=deck.filter(q=>q.part===bioPart);
   if(studyCatalog.byID.has(section))deck=studyLevels.order(deck,section);
   position=0;flipped=false;
 }
@@ -3208,6 +3244,7 @@ function reset(){
   render();
 }
 function chooseSection(value,push=true){
+  bioPart='';
   if(section==='challenge')knowledgeTest.exit();
   studio.leave();
   const from=section;
@@ -3225,6 +3262,7 @@ function chooseSection(value,push=true){
     const match=studyCatalog.match(item,terms,sets.filter(s=>s.section===value));
     // Keep the complete gallery visible, surfacing a match next to All topics.
     if(match?.rank===1)gallerySuggestion=match.topic.id;
+    if(value==='people')biographies.enter(match?.rank?browse.query.trim():'');
     if(shelves.libraries[value])shelves.enter(value,match?.rank===2?browse.query.trim():'');
     if(match?.rank===2)searchSubset={label:browse.query.trim(),cards:match.cards};
   }
@@ -3250,6 +3288,7 @@ function topbar(){
   document.title=(!inGallery&&studyCatalog.byID.has(section)?topicName()+' · ':'')+pageTitle()+' · Étude';
 }
 function source(q){
+  if(q.bio)return biographies.reference(q);
   if(q.everyday&&q.ref)return '<a class="simple" href="'+esc(q.ref)+'" target="_blank" rel="noopener noreferrer">Read the source</a>';
   if(q.road)return roadPosts.credit(q);
   if(q.packId)return q.pageNum?'<small>From your study pack · p. '+esc(q.pageNum)+'</small>':'';
@@ -3351,7 +3390,7 @@ function startSet(kind,n,source=deck){
   const seen=new Set(),first=[],remaining=[];
   for(const q of pool){
     // Keep the opposite direction of a geography clue out of the same round when possible.
-    const pair=q.place||q.entry?.key;
+    const pair=q.place||q.entry?.key||q.bio;
     if(pair&&seen.has(pair))remaining.push(q);
     else first.push(q);
     if(pair)seen.add(pair);
@@ -3389,13 +3428,13 @@ function advanceControl(last){
 }
 function quiz(){
   if(!session&&studyLevels.seconds(section))return studyLevels.ready();
-  if(!session)startSet('quiz',StudyPrefs.round);
+  if(!session)startSet('quiz',quizSize());
   const s=session,q=s.list[s.i],answered=s.answers[s.i]!==undefined;
   const duration=studyLevels.seconds(section)*1000;
   const label='Question '+(s.i+1)+' of '+s.list.length;
   const meter=duration?countdown.markup('round-clock',label,duration,answered?s.leftMs:duration):
     '<p class="eyebrow">'+label+'</p>'+progress(s.i+1,s.list.length);
-  return '<article class="panel exercise">'+toolbar(q)+meter+(q.entry?shelves.quiz(q,choices(s,answered)):q.reach?schoolQuestions.quiz(q,choices(s,answered)):q.everyday?everyday.quiz(q,choices(s,answered)):q.gameInfo?videoGames.quiz(q,choices(s,answered),!duration&&!answered):q.road?roadQuiz(q,choices(s,answered),!duration,answered):questionHeading(q)+choices(s,answered))+
+  return '<article class="panel exercise">'+toolbar(q)+meter+(q.bio?biographies.quiz(q,choices(s,answered)):q.entry?shelves.quiz(q,choices(s,answered)):q.reach?schoolQuestions.quiz(q,choices(s,answered)):q.everyday?everyday.quiz(q,choices(s,answered)):q.gameInfo?videoGames.quiz(q,choices(s,answered),!duration&&!answered):q.road?roadQuiz(q,choices(s,answered),!duration,answered):questionHeading(q)+choices(s,answered))+
   (answered?'<div class="feedback '+(s.answers[s.i]===q.answer?'positive':'negative')+'"><strong>'+(s.answers[s.i]===q.answer?'✓ Correct!':(s.answers[s.i]===null?'Time’s up. ':'')+'Correct answer · '+esc(q.answer))+'</strong><p>'+esc(q.explanation)+'</p>'+source(q)+'</div>'+advanceControl(s.i===s.list.length-1):'')+'</article>'+(answered?studio.answerButtons(q):'');
 }
 function test(){
@@ -3668,7 +3707,7 @@ function navigate(action){
   else if(action.startsWith('study:'))openLesson(action.slice(6));
   else if(action.startsWith('direction:')){direction=action.slice(10);reset();}
   else if(action.startsWith('filter:')){
-    topic=action.slice(7);
+    bioPart='';topic=action.slice(7);
     if(['Saved','Due now','Review later'].includes(topic))mode='cards';
     reset();
   }
@@ -3702,6 +3741,7 @@ function pair(id){
 async function handle(action){
   const [a,value]=action.split(':');
   if(a.startsWith('ib-'))return ib.act(a,value);
+  if(a==='bio')return biographies.act(value);
   if(a==='shelf')return shelves.act(value);
   if(a==='big'){bigQuiz.act(value);return;}
   if(section==='big-quiz'&&(a==='choice'||a==='advance')){bigQuiz.act(a==='choice'?value:'next');return;}
@@ -3711,7 +3751,7 @@ async function handle(action){
   if(a.startsWith('u-')){campus.act(a,value);return;}
   if(a==='knowledge'){knowledgeTest.act(value);return;}
   if(a==='level'){studyLevels.change(+value);return;}
-  if(a==='timed-quiz'){startSet('quiz',StudyPrefs.round);render();studyLevels.focus();return;}
+  if(a==='timed-quiz'){startSet('quiz',quizSize());render();studyLevels.focus();return;}
   if(generating&&!['cancel-ai','dismiss'].includes(a)){notice('Cancel the current generation before switching.');return;}
   if(a==='coach'||a.startsWith('coach-')){await coach.act(a,value);return;}
   if(a==='pack-classic'){packConnector.classic();return;}
