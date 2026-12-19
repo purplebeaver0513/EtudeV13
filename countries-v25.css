@@ -1,0 +1,12 @@
+/* Each row of the watercolour sheet contains a cover, two historical scenes and a national park. */
+.art.country25{aspect-ratio:3/2;background:white url(./countries-v25.webp) var(--x,0%) var(--y)/400% 600% no-repeat}
+.art.country25.c25-0{--y:0%}
+.art.country25.c25-1{--y:20%}
+.art.country25.c25-2{--y:40%}
+.art.country25.c25-3{--y:60%}
+.art.country25.c25-4{--y:80%}
+.art.country25.c25-5{--y:100%}
+.art.country25.scene1{--x:33.333333%}
+.art.country25.scene2{--x:66.666667%}
+.art.country25.scene3{--x:100%}
+

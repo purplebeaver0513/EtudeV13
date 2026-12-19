@@ -235,3 +235,34 @@ header.etude-bar{--link:#526780;--logo:#2755d8;--accent-ink:#2755d8;--edge:#dbe3
 @media(min-width:981px) and (max-width:1070px){.etude-bar #header nav svg{display:none}}
 @media(min-width:621px) and (max-width:750px){.etude-bar #header nav{justify-content:space-between;gap:3px}.etude-bar #header nav [data-destination]{gap:4px;font-size:.79rem}}
 @media(min-width:751px) and (max-width:980px){.etude-bar #header nav{gap:14px}}
+
+/* Games replaces Settings in the main group. Settings always ends the utility group. */
+.etude-bar #header [data-destination=games] svg{color:#8243bd}
+[data-theme=dark] .etude-bar #header [data-destination=games] svg{color:#c2acff}
+.etude-bar #header .etude-rooms [data-destination=settings]{margin-left:3px;padding-left:15px}
+.etude-bar #header .etude-rooms [data-destination=settings]::before{content:"";position:absolute;left:0;top:23%;bottom:23%;width:1px;background:var(--edge)}
+@media(min-width:981px){
+ .etude-bar #header{width:min(1320px,95vw);gap:clamp(12px,1.8vw,32px)}
+ .etude-bar #header :is(nav,.etude-rooms){gap:clamp(6px,1.05vw,18px)}
+}
+@media(min-width:981px) and (max-width:1240px){
+ .etude-bar #header [data-destination]{gap:5px;font-size:.85rem;padding-inline:2px}
+ .etude-bar #header :is(nav,.etude-rooms){gap:8px}
+ .etude-bar #header .etude-rooms [data-destination=settings]{padding-left:10px}
+}
+@media(min-width:981px) and (max-width:1100px){
+ .etude-bar #header [data-destination] svg{display:none}
+}
+@media(max-width:690px){
+ .etude-bar #header .etude-rooms{gap:clamp(6px,2vw,12px)}
+ .etude-bar #header .etude-rooms [data-destination=settings]{padding-left:8px;margin:0}
+}
+@media(max-width:420px){
+ .etude-bar #header .etude-home{font-size:1.13rem}
+ .etude-bar #header .etude-home span{display:none}
+ .etude-bar #header .etude-rooms [data-destination]{font-size:.76rem}
+}
+@media(max-width:348px){
+ .etude-bar #header .etude-rooms [data-destination]{font-size:.7rem}
+ .etude-bar #header{width:96vw}
+}

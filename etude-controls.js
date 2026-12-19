@@ -6,6 +6,7 @@ window.etudeNavigation = (()=>{
     "book": "M12 6Q7 2 2 5v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14",
     "globe": "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2C5 8 5 16 12 22 19 16 19 8 12 2Z",
     "spark": "M10 3C9 10 8 11 2 12c6 1 7 2 8 9 1-7 2-8 8-9-6-1-7-2-8-9ZM19 2v6m-3-3h6m-2 11v5m-2.5-2.5h5",
+    "games": "M7 5h10c4 0 5 7 5 12q0 5-5-1H7q-5 6-5 1C2 12 3 5 7 5ZM8 9v5m-2.5-2.5h5M16 12h.1m2-2h.1",
     "settings": "M3 6h9m5 0h4M3 18h3m5 0h10M3 12h4m5 0h9M17 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM12 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM11 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z",
     "calendar": "M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"
 };
@@ -15,16 +16,17 @@ window.etudeNavigation = (()=>{
     ['university','University Prep','cap','./index.html?app=university'],
     ['ib','IB Prep','ib','./index.html?app=ib'],
     ['learn','Learn anything','spark','./index.html?app=learn'],
-    ['settings','Settings','settings'],
+    ['games','Games','games','./index.html?app=games'],
     ['study','Study room','book','./room.html?app=study'],
-    ['planner','To-do list','calendar','./room.html?app=planner']
+    ['planner','To-do list','calendar','./room.html?app=planner'],
+    ['settings','Settings','settings']
   ];
   return function(selected){
     const inRoom=selected==='study'||selected==='planner';
     const elements=links.map(([id,label,ic,url],i)=>{
       const attributes=' data-destination="'+id+'"'+(id===selected?' aria-current="page"':'');
       const contents=icon(ic)+label;
-      if(id==='settings'||(!inRoom&&i<4)){
+      if(id==='settings'||(!inRoom&&i<5)){
         const action=id==='settings'?'settings':'section:'+id;
         return '<button type="button" data-do="'+action+'"'+(id==='settings'?' aria-haspopup="dialog"':'')+attributes+'>'+contents+'</button>';
       }

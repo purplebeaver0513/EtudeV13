@@ -53,6 +53,8 @@
 
 
   <link rel="stylesheet" href="./people.css">
+  <link rel="stylesheet" href="./countries-v25.css">
+  <link rel="stylesheet" href="./arcade.css">
 </head>
 <body>
   <header class="etude-bar"><div id="header"></div></header>
@@ -625,7 +627,48 @@ Diary of a Wimpy Kid|Jeff Kinney|Greg Heffley records the perils of middle schoo
 </script>
 <script src="./people-data.js"></script>
 <script src="./people.js"></script>
+<script src="./countries-v25.js"></script>
 <script>
+// Register each park card once, with the same ID in both galleries.
+// Birth dates are associated with this card, so a shared name can't change an older set.
+const countryPack25=(()=>{
+  const field=window.ETUDE_FIELD;
+  const ids=new Set(),places=new Map(),artwork=new Map(),births=new Map();
+  const entries=[],ratings={};
+  window.STUDY_COUNTRIES_25.forEach(({meta,rows,sources},slot)=>{
+    const [key,place,name,region,aliases,first,second]=meta;
+    const art='country25 c25-'+slot;
+    ids.add(key);places.set(place,key);
+    entries.push([key,name,region,place+' '+aliases,art]);
+    window.STUDY_EVENTS[key]=[first,second];
+    const refs=sources.filter(([label,url])=>/park|sanctuar|forest|reserve|wildlife|schutzgebiet|schutzgebiete|sanparks|moef|wii\.gov/i.test(label+' '+url));
+    field.parkRefs[place]=refs.length?refs:sources.slice(0,3);
+    window.STUDY_READING[key]=sources;
+    field.countries[key]=place;
+    field.parkTitles[key]='National parks';
+    window.STUDY_COLLECTIONS.parks[4].push(place);
+    artwork.set(key,new Map([[first,art+' scene1'],[second,art+' scene2'],['National parks',art+' scene3']]));
+    const items=window.STUDY_ADDITIONS[key]=[];
+    const totals=new Map(),seen=new Map();
+    for(const [t] of rows)totals.set(t,(totals.get(t)||0)+1);
+    for(const [t,prompt,answer,b,c,d,explanation,birth] of rows){
+      const i=seen.get(t)||0;seen.set(t,i+1);
+      const id=(t===10?'park-':'')+'country25-'+key+'-'+t+'-'+(i+1);
+      const content=[prompt,answer,b,c,d,explanation];
+      items.push([id,t,...content]);
+      if(t===10)window.STUDY_ADDITIONS.parks.push([id,place,...content]);
+      if(birth)births.set(id,birth);
+      ratings[id]=1+Math.round(6*i/(totals.get(t)-1));
+    }
+  });
+  function art(id,title){
+    if(id==='parks'&&places.has(title))return artwork.get(places.get(title)).get('National parks');
+    return artwork.get(id)?.get(title);
+  }
+  return {entries,ids,places,art,ratings,births};
+})();
+
+
 // Keys are permanent. They appear in links and in the browser's saved study sets.
 const studyCatalog = (() => {
   const international = ['History','Arts & culture','Inventions & ideas','Notable people','Geography','Society & landmarks'];
@@ -654,6 +697,7 @@ const studyCatalog = (() => {
     ['caribbean','Small Caribbean Islands','Americas','Caribbean Countries Caribean West Indies Lesser Antilles','w3 f'],
     ['general','General topics','','General knowledge','books',general]
   ];
+  entries.push(...countryPack25.entries);
   for(const [id,[name,group,aliases,art,topics]] of Object.entries(window.STUDY_COLLECTIONS)){
     entries.push([id,name,'',aliases,art,topics.length?topics:window.CONTINENTS,group]);
   }
@@ -694,7 +738,7 @@ const studyCatalog = (() => {
     }
     const periods=[];
     for(const q of cards){
-      const born=window.STUDY_BIRTHS[id]?.[q.answer]||allBirths[q.answer];
+      const born=countryPack25.births.get(q.id)||window.STUDY_BIRTHS[id]?.[q.answer]||allBirths[q.answer];
       if(born)q.birth=born;
       if(id==='capitals'||id==='flags'){
         q.reverse=q.id.startsWith('pickflag-')||q.id.startsWith('findcountry-');
@@ -714,7 +758,7 @@ const studyCatalog = (() => {
     if(bios.length)collections.bios={name:'People & athletes',list:[...bios,...topics.filter(t=>['Notable people','People & government','Kings & emperors'].includes(t))]};
     return {id,name,group,regions:regions.split(' ').filter(Boolean),aliases,art,topics,isGroup,cards,collections,periods};
   });
-  const order=['people','music','childrens-books','canada','video-games','bollards','poles','dinosaurs','china','astronomy','usa','nature','science','mountains','capitals','flags','oceans','water','parks','biomes','tectonics','wonders','unesco','currencies','explorers','ancient','languages','paintings','religions','astrology','nba','fifa','ww1','pop','ww2','korean-war','nfl','nhl','mlb','wnba','international','other-wars','food','literature','general'];
+  const order=['people','music','childrens-books','canada','video-games','bollards','poles','dinosaurs','china','astronomy','usa',...countryPack25.ids,'nature','science','mountains','capitals','flags','oceans','water','parks','biomes','tectonics','wonders','unesco','currencies','explorers','ancient','languages','paintings','religions','astrology','nba','fifa','ww1','pop','ww2','korean-war','nfl','nhl','mlb','wnba','international','other-wars','food','literature','general'];
   const priority=id=>order.includes(id)?order.indexOf(id):order.length;
   categories.sort((a,b)=>priority(a.id)-priority(b.id));
   const byID=new Map(categories.map(item=>[item.id,item]));
@@ -1710,6 +1754,8 @@ const galleryArt = (() => {
   };
   return function(item,title){
     if(item.id==='people'||title==='People & Biographies')return biographies.art(biographies.people.find(p=>p.name===title)?.id||0);
+    const scene=countryPack25.art(item.id,title);
+    if(scene)return '<span class="art '+scene+'" aria-hidden="true"></span>';
     const library=shelves.libraries[item.id];
     if(library&&(['All topics','Search results'].includes(title)||library.topics.includes(title)))return shelves.art(item.id,library.topics.indexOf(title)+1);
     if(item.id==='everything'){
@@ -1808,7 +1854,7 @@ function displayGallery(){
     (item.id==='people'?button('bio:back',icon('person',16)+'Browse biographies','text link'):'')+
     (shelves.libraries[item.id]?shelves.tabs(item.id):'')+fieldNote(item.id,'')+'<div class="collection-options">'+
     (tabs.length?'<select aria-label="Filter subtopics" id="gallery-filter">'+tabs.map(([k,title])=>'<option value="'+k+'" '+(k===galleryGroup?'selected':'')+'>'+esc(title)+'</option>').join('')+'</select>':'')+
-    studio.levelMenu()+button('expand',icon('spark',16)+'Create a set','text link')+'</div>'+
+    studio.levelMenu()+(item.group==='Countries'&&window.STUDY_READING[item.id]?.length?button('reading',icon('book',16)+'Further reading','text link'):'')+button('expand',icon('spark',16)+'Create a set','text link')+'</div>'+
     studySuggestions(item.id)+'<div id="subtopics" aria-live="polite"></div></div>';
   const input=document.getElementById('topic-search'),results=document.getElementById('subtopics');
   const clear=app.querySelector('[data-do="clear-subtopics"]');
@@ -1899,6 +1945,7 @@ function fieldReading(id,t){
     if(t==='@native'||t==='@invasive')return common.slice(-1).concat(grouped(f.areaRefs));
     if(t==='All topics')return common.concat(grouped(f.areaRefs));
   }
+  if(countryPack25.ids.has(id))return common;
   if(f.countries[id]&&t==='All topics')return common.concat(f.parkRefs[f.countries[id]]);
   return common;
 }
@@ -1930,7 +1977,7 @@ function studySuggestions(id){
 <script src="./Upload-1/study/difficulty.js"></script>
 <script>
 // Difficulty is relative to a subject. Cards keep their original progress keys.
-window.ETUDE_DIFFICULTY=Object.freeze({...window.ETUDE_DIFFICULTY,...Object.fromEntries(biographies.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(Object.values(shelves.libraries).flatMap(s=>s.cards.map(q=>[q.id,q.rank]))),...Object.fromEntries(schoolQuestions.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(everyday.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(videoGames.cards.map(q=>[q.id,q.gameInfo.rank])),...Object.fromEntries([...roadPosts.cards,...poleQuiz.cards].map(q=>[q.id,q.road.rank]))});
+window.ETUDE_DIFFICULTY=Object.freeze({...window.ETUDE_DIFFICULTY,...countryPack25.ratings,...Object.fromEntries(biographies.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(Object.values(shelves.libraries).flatMap(s=>s.cards.map(q=>[q.id,q.rank]))),...Object.fromEntries(schoolQuestions.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(everyday.cards.map(q=>[q.id,q.rank])),...Object.fromEntries(videoGames.cards.map(q=>[q.id,q.gameInfo.rank])),...Object.fromEntries([...roadPosts.cards,...poleQuiz.cards].map(q=>[q.id,q.road.rank]))});
 const studyLevels=(()=>{
   const labels=['Easy','Medium','Hard','Expert','Master','Grandmaster','Purplebeaver'];
   const limits=labels.map(name=>name==='Purplebeaver'?7:0);
@@ -2022,7 +2069,7 @@ const knowledgeTest=(()=>{
   const size=25,limit=15000;
   const trophy='<svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 5h16v7c0 5-4 10-8 10s-8-5-8-10ZM8 7H3c0 6 2 9 7 9m14-9h5c0 6-2 9-7 9m-6 6v5m-6 1h12"/><path d="m16 9 1 2 2 .4-1.5 1.6.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.6 2-.4Z" fill="currentColor" stroke-width="1"/></svg>';
   const routes=[
-    [4,['canada','china','usa','egypt','italy','france','spain','portugal','north-korea','south-korea','russia','indonesia','australia','poland','mexico','brazil','belgium','pacific','caribbean']],
+    [4,['canada','china','usa','egypt','italy','france','spain','portugal','north-korea','south-korea','russia','indonesia','australia','poland','mexico','brazil','belgium','pacific','caribbean',...countryPack25.ids]],
     [4,['ww1','ww2','korean-war','other-wars','ancient','explorers']],
     [4,['capitals','flags','bollards','poles','parks','unesco','currencies','mountains','water','oceans']],
     [4,['nature','dinosaurs','tectonics','wonders','biomes']],
@@ -2779,7 +2826,7 @@ const bigQuiz=(()=>{
   const modes={
     topics:{name:'Every topic',count:topicCount,desc:'One question from each of the '+topicCount+' General Studies topics.'},
     mix:{name:'Quick mix',count:100,desc:'Every subject, all 19 everyday trivia topics and extra practice in common school quiz topics.'},
-    subjects:{name:'Every subject',count:categoryCount,desc:'One question per category, including biographies, music and children’s books.'},
+    subjects:{name:'Every subject',count:categoryCount,desc:'One question from each category, including all six new country studies.'},
     marathon:{name:'Every question',count:gs.length,desc:'Every General Studies question, including all 30 per biography and 99 identification clues.'}
   };
   // Previous versions saved indexes into a different deck. Keep mastery, start
@@ -2809,13 +2856,16 @@ const bigQuiz=(()=>{
     }
     return a;
   }
-  function draw(key,seed,revision=24){
-    // Keep seeded V22 and V23 runs (and their retries) identical down to option order.
-    const keep=q=>revision===22?q.origin!=='people':revision===23?!q.id.startsWith('life24-'):true;
+  function draw(key,seed,revision=25){
+    // A resumed quiz has to use exactly the categories, topics and cards its seed originally sampled.
+    const keep=q=>!Object.hasOwn(countryPack25.ratings,q.id)&&
+      (revision===22?q.origin!=='people':revision===23?!q.id.startsWith('life24-'):true);
     const rng=random(seed);
-    if(key==='marathon')return mix(revision===24?gs:gs.filter(keep),rng);
-    const groups=revision===22?subjects.filter(c=>c.id!=='people'):
-      revision===23?subjects.map(c=>c.id==='people'?{...c,cards:c.cards.filter(keep)}:c):subjects;
+    if(key==='marathon')return mix(revision>=25?gs:gs.filter(keep),rng);
+    const groups=revision>=25?subjects:subjects
+      .filter(c=>!countryPack25.ids.has(c.id)&&(revision!==22||c.id!=='people'))
+      .map(c=>c.id==='parks'?{...c,topics:c.topics.filter(t=>!countryPack25.places.has(t)),cards:c.cards.filter(keep)}:
+        revision===23&&c.id==='people'?{...c,cards:c.cards.filter(keep)}:c);
     const result=[],used=new Set(),works=new Set();
     function take(pool){
       const eligible=pool.filter(q=>!used.has(q.id)&&(!q.entry||!works.has(q.entry.key)));
@@ -2831,7 +2881,12 @@ const bigQuiz=(()=>{
         for(const t of schoolQuestions.topics)take(schoolQuestions.cards.filter(q=>q.topic===t));
       }
       if(key==='subjects')take(everyday.cards);
-      for(const c of groups)take(c.cards.filter(q=>!q.everyday&&(key==='subjects'||!q.reach)));
+      // Some school and everyday questions already cover their home subject.
+      // Credit that overlap when needed to keep Quick mix at exactly 100 cards.
+      const excess=key==='mix'?Math.max(0,result.length+groups.length-modes.mix.count):0;
+      const covered=new Set(result.map(q=>q.origin));
+      const shared=excess?new Set(mix(groups.filter(c=>covered.has(c.id)),rng).slice(0,excess)):null;
+      for(const c of groups)if(!shared?.has(c))take(c.cards.filter(q=>!q.everyday&&(key==='subjects'||!q.reach)));
       if(key==='mix'){
         const priority=mix([1,2,3],rng).concat(mix([4,5],rng),mix([6,7,8,9],rng));
         for(const r of priority){
@@ -2879,7 +2934,7 @@ const bigQuiz=(()=>{
       return button('big:'+key,'<span class="picture">'+everyday.art(art[key])+'</span>'+
         '<span class="category-name">'+m.name+'</span>'+
         '<span class="bq-size">'+fmt(m.count)+' questions</span>'+
-        '<span class="bq-description">'+(saved&&saved.revision<24&&!saved.done?'Saved V'+saved.revision+' round. Restart to include the latest questions.':esc(m.desc))+'</span><span class="category-info">'+icon(saved?.done?'check':'play',16)+action+'</span>'+
+        '<span class="bq-description">'+(saved&&saved.revision<25&&!saved.done?'Saved V'+saved.revision+' round. Restart to include the latest questions.':esc(m.desc))+'</span><span class="category-info">'+icon(saved?.done?'check':'play',16)+action+'</span>'+
         studio.progressBar(saved?.picks.length||0,saved?.length||m.count,'Questions answered'),'category');
     }).join('');
     app.innerHTML='<div class="gallery bq-formats">'+
@@ -2893,7 +2948,7 @@ const bigQuiz=(()=>{
     active=k;confirming=false;
     const seed=old?.seed||(missed&&game.seed)||1+Math.floor(Math.random()*4294967294);
     const filter=old?.filter||missed;
-    const revision=old?.revision??(missed?game.revision:24);
+    const revision=old?.revision??(missed?game.revision:25);
     list=draw(k,seed,revision);
     if(filter){
       const allowed=new Set(filter);
@@ -2976,6 +3031,7 @@ const bigQuiz=(()=>{
 })();
 
 </script>
+<script src="./arcade.js"></script>
 <script>
 'use strict';
 const app=document.getElementById('app');
@@ -3068,7 +3124,10 @@ const modes={cards:'Flashcards',quiz:'Multiple choice',podcast:'Podcast',test:'P
 function routeSection(){
   const key=new URLSearchParams(location.search).get('app');
   if((key==='pack'||window.etudeEmbedded)&&window.parent&&window.parent!==window)return 'pack';
+  if(key==='games')return 'everything';
   if(['reach','reach-for-the-top','schoolreach'].includes(key))return 'everything-quiz';
+  if(['united-kingdom','britain','great-britain'].includes(key))return 'uk';
+  if(key==='southafrica')return 'south-africa';
   if(['biographies','bios','artists-creators'].includes(key))return 'people';
   if(['songs','songs-and-artists'].includes(key))return 'music';
   if(['kids-books','children-books','books'].includes(key))return 'childrens-books';
@@ -3168,6 +3227,7 @@ function updateTopicURL(push=false){
   if(section==='people'&&!inGallery&&bioPart)url.searchParams.set('chapter',bioPart);
   if(section==='people'&&inGallery&&biographies.selected)url.searchParams.set('person',biographies.selected);
   url.searchParams.delete('direction');
+  if(!inGallery&&mode==='game'&&studyCatalog.byID.has(section))url.searchParams.set('mode','game');else url.searchParams.delete('mode');
   if(!inGallery&&studyCatalog.byID.has(section)){
     url.searchParams.set('topic',validTopic(section,value)==='All topics'?'all':value);
     if(isGeography()&&direction!=='mixed')url.searchParams.set('direction',direction);
@@ -3182,7 +3242,8 @@ function updateTopicURL(push=false){
 }
 function readRoute(){
   const params=new URLSearchParams(location.search);
-  const requested=params.get('topic');
+  const requested=params.get('app')==='games'?'all':params.get('topic');
+  if(studyCatalog.byID.has(section)&&(params.get('app')==='games'||params.get('mode')==='game'))mode='game';
   topic=validTopic(section,requested);
   bioPart=section==='people'?biographies.validPart(topic,params.get('chapter')):'';
   if(section==='people')biographies.restore(params.get('person')||biographies.people.find(p=>p.name===topic)?.id);
@@ -3237,6 +3298,7 @@ function stop(){
   studyLevels.stop();clearInterval(timer);window.studyVoice.stop();playing=false;
 }
 function reset(){
+  arcade.exit();
   review.reset();
   updateTopicURL();stop();session=null;track=0;pausedLine=0;
   if(inGallery){deck=[];position=0;flipped=false;}
@@ -3284,7 +3346,7 @@ window.addEventListener('popstate',()=>{
   chooseSection(routeSection(),false);
 });
 function topbar(){
-  header.innerHTML=window.etudeNavigation(ib.has(section)?'ib':university.has(section)?'university':section==='learn'?'learn':'studies');
+  header.innerHTML=window.etudeNavigation(mode==='game'&&!inGallery&&deck.length?'games':ib.has(section)?'ib':university.has(section)?'university':section==='learn'?'learn':'studies');
   document.title=(!inGallery&&studyCatalog.byID.has(section)?topicName()+' · ':'')+pageTitle()+' · Étude';
 }
 function source(q){
@@ -3324,6 +3386,7 @@ function render(){
   if(inGallery){displayGallery();return;}
   if(section==='learn'&&topic==='All topics'){app.innerHTML=learnHome();return;}
   if(section==='learn'&&topic==='new'){app.innerHTML=learnHome();return;}
+  if(mode==='game'&&!session&&deck.length){studio.leave();arcade.enter();return;}
   studio.frame();
 }
 function activity(){
@@ -3702,7 +3765,15 @@ function decide(title,text,accept,action){
   openDialog(title,'<p>'+esc(text)+'</p><div class="end">'+button('dismiss','Cancel')+button(action,accept,'solid')+'</div>');
 }
 function navigate(action){
-  if(action.startsWith('section:'))chooseSection(action.slice(8));
+  if(action==='section:games'){
+    if(section==='challenge')knowledgeTest.exit();
+    const item=studyCatalog.byID.get(section);
+    if(!item||item.prep||section==='pack')section='everything';
+    const target=!inGallery&&item&&!item.prep&&deck.length?topic:'All topics';
+    if(arcade.active){arcade.act('home');return;}
+    studio.leave();openLesson(target,'game');
+  }
+  else if(action.startsWith('section:'))chooseSection(action.slice(8));
   else if(action==='gallery')showGallery();
   else if(action.startsWith('study:'))openLesson(action.slice(6));
   else if(action.startsWith('direction:')){direction=action.slice(10);reset();}
@@ -3739,6 +3810,11 @@ function pair(id){
   StudyPrefs.play(hit?(s.done.size===s.list.length?'win':'right'):'wrong',app.querySelector('.pairs button.right')||app.querySelector('#activity .panel'));
 }
 async function handle(action){
+  if(action==='arcade'){
+    if(section==='studies')section='everything';
+    openLesson('All topics','game');return;
+  }
+  if(action.startsWith('arc:'))return arcade.act(action.slice(4));
   const [a,value]=action.split(':');
   if(a.startsWith('ib-'))return ib.act(a,value);
   if(a==='bio')return biographies.act(value);
@@ -3849,6 +3925,7 @@ async function handle(action){
   }
   if(a==='play'){if(playing){stop();render();}else playLines(pausedLine);return;}
   if(a==='forward'||a==='rewind'){seek(track+(a==='forward'?1:-1));return;}
+  if(a==='buzz'||a==='match')arcade.exit();
   if(a==='buzz'){startSet('buzz',8);session.points=0;buzzRound();return;}
   if(a==='freeze'){clearInterval(timer);s.frozen=true;render();return;}
   if(a==='match'){
@@ -3890,6 +3967,7 @@ function changeMethod(el){
     message('');
 }
 document.addEventListener('keydown',event=>{
+  if(arcade.active){arcade.keys(event);return;}
   if(section==='big-quiz'){bigQuiz.keys(event);return;}
   if(inGallery&&!ib.has(section)&&!university.has(section)&&event.key==='/'&&!event.target.closest('input,textarea,select')&&!modal.open&&!StudyPrefs.isOpen){
     event.preventDefault();document.getElementById('topic-search')?.focus();return;
