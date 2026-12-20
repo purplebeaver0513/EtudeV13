@@ -43,12 +43,14 @@ window.StudyPrefs = (() => {
   const key='etude-user-preferences-v1';
   const system=matchMedia('(prefers-color-scheme: dark)');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  const defaults={theme:'light',helper:true,motion:true,confetti:true,sound:false,volume:35,streaks:true,round:10};
+  const defaults={theme:'light',helper:true,bounce:true,flick:true,pace:2,roll:2,tricks:true,motion:true,confetti:true,sound:false,volume:35,streaks:true,round:10};
   let prefs,dialog,audio,activeSounds=[],effects=[],previewTimer;
   const clean=raw=>{
     const p={...defaults};
     for(const name of Object.keys(defaults))if(typeof raw?.[name]===typeof defaults[name])p[name]=raw[name];
     if(!['light','dark','system'].includes(p.theme))p.theme='light';
+    if(![1,2,3].includes(p.pace))p.pace=2;
+    if(![0,1,2,3].includes(p.roll))p.roll=2;
     p.volume=Math.max(0,Math.min(100,p.volume));
     if(![5,10,15,20,30,40,50,75,100].includes(p.round))p.round=10;
     return p;
@@ -57,6 +59,11 @@ window.StudyPrefs = (() => {
     const dark=prefs.theme==='dark'||(prefs.theme==='system'&&system.matches);
     const root=document.documentElement;
     root.dataset.helper=prefs.helper?'on':'off';
+    root.dataset.bounce=prefs.bounce&&!reduce.matches?'on':'off';
+    root.dataset.pace=String(prefs.pace);
+    root.dataset.flick=prefs.flick?'on':'off';
+    root.dataset.roll=String(prefs.roll);
+    root.dataset.tricks=prefs.tricks?'on':'off';
     root.dataset.theme=dark?'dark':'light';
     root.dataset.motion=prefs.motion&&!reduce.matches?'on':'off';
     root.classList.toggle('no-streaks',!prefs.streaks);
@@ -136,7 +143,13 @@ window.StudyPrefs = (() => {
     const toggle=(name,label)=>'<label class="pref-row">'+label+'<input type="checkbox" role="switch" data-setting="'+name+'" '+(prefs[name]?'checked':'')+'></label>';
     dialog.innerHTML='<div class="pref-head"><h2 id="pref-title">Settings</h2><button type="button" data-pref="close" aria-label="Close settings">'+icon('x')+'</button></div>'+
       '<div class="pref-theme" role="group" aria-label="Appearance">'+['light','dark','system'].map(theme=>'<button type="button" data-theme-choice="'+theme+'" aria-pressed="'+(theme===prefs.theme)+'">'+icon(theme)+theme[0].toUpperCase()+theme.slice(1)+'</button>').join('')+'</div>'+
-      '<h3>Purple Beaver</h3>'+toggle('helper','Show floating study guide')+'<p>Drag to move. Tap to play, change companions or practise weak topics.</p>'+
+      '<h3>Purple Beaver</h3>'+toggle('helper','Show floating study guide')+toggle('bounce','Bounce around the screen')+
+      '<label class="pref-row">Bounce speed<select data-setting="pace">'+['Slow','Classic','Fast'].map((name,i)=>'<option value="'+(i+1)+'" '+(prefs.pace===i+1?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
+      '<label class="pref-row">Wall spin<select data-setting="roll">'+['Off','Gentle','Classic','Wild'].map((name,i)=>'<option value="'+i+'" '+(prefs.roll===i?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
+      toggle('tricks','Automatic tricks')+toggle('flick','Flick to throw')+
+      '<p>Grab the guide and release while moving. Flick faster for speed or grab near the edge for spin. Hold still to drop. With bouncing paused, one throw glides to a stop.</p>'+
+      '<p>Glancing hits add more spin. A perfect corner earns 25 coins. Dragging or parking doesn’t count.</p>'+
+      '<p>Spin, Read and Nap last 30 seconds. Try them in Play and tap again to stop. Your guide parks during rounds.</p>'+
       '<h3>Answer effects</h3>'+toggle('motion','Animate correct answers and misses')+
       toggle('confetti','Confetti for correct answers')+toggle('streaks','Show study and answer streaks')+
       (reduce.matches?'<p>Your device’s reduced motion setting pauses animations and confetti.</p>':'')+
@@ -151,6 +164,11 @@ window.StudyPrefs = (() => {
   }
   function sync(){
     dialog.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeChoice===prefs.theme));
+    dialog.querySelector('[data-setting="bounce"]').disabled=!prefs.helper||reduce.matches;
+    dialog.querySelector('[data-setting="pace"]').disabled=!prefs.helper||!prefs.bounce||reduce.matches;
+    dialog.querySelector('[data-setting="tricks"]').disabled=!prefs.helper||!prefs.bounce||!prefs.motion||reduce.matches;
+    dialog.querySelector('[data-setting="flick"]').disabled=!prefs.helper||!prefs.motion||reduce.matches;
+    dialog.querySelector('[data-setting="roll"]').disabled=!prefs.helper||(!prefs.flick&&!prefs.bounce)||!prefs.motion||reduce.matches;
     dialog.querySelector('[data-setting="confetti"]').disabled=!prefs.motion||reduce.matches;
     dialog.querySelector('[data-setting="volume"]').disabled=!prefs.sound;
     dialog.querySelector('output').textContent=prefs.volume+'%';
@@ -179,5 +197,5 @@ window.StudyPrefs = (() => {
     }
     draw();dialog.showModal();dialog.scrollTop=0;
   }
-  return {open,play,get round(){return prefs.round;},get isOpen(){return !!dialog?.open;}};
+  return {open,play,cornerChime(){chime('win')},get particles(){return prefs.confetti},setBounce(value){prefs.bounce=!!value;save();if(dialog?.open)draw()},get round(){return prefs.round;},get isOpen(){return !!dialog?.open;}};
 })();
