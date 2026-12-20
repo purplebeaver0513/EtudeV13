@@ -194,7 +194,7 @@ function createPlayerStore(options={}){
 }
 
 // Save IDs from earlier releases, including ID 13, never change when a journal is added.
-const ETERNAL=13, ETERNAL_GOALS=30, ETERNAL_RATE=.0005;
+const ETERNAL=13, LEGENDARY_GOALS=30, ETERNAL_RATE=.0001, HIT_COINS=10, DAILY_COINS=50, BOOKMARKS=4;
 const journalCatalog=[
  {title:'Willow Woods',shade:'#168064',paper:'#fff6df',cast:[
   ['Saffron','Ember fox'],['Fern','Pond keeper'],['Peach','Blossom bunny'],
@@ -249,17 +249,30 @@ function companion(id){
 }
 // A day counts only once, including when a player switches between game modes.
 function creditGoal(p){
- if(!p.date||!(p.clear?.length>=5)||p.owned.includes(ETERNAL)||p.mythicDays.includes(p.date))return false;
- p.mythicDays.push(p.date);
- if(p.mythicDays.length>=ETERNAL_GOALS){
-   p.owned.push(ETERNAL);p.mythicVia='goals';return true;
+ let fresh=!!p.date&&p.clear?.length>=5&&!p.mythicDays.includes(p.date);
+ if(fresh&&p.mythicDays.length<LEGENDARY_GOALS)p.mythicDays.push(p.date);
+ let message='';
+ // The one-time milestone carries forward pre-V33 goal dates, including completed saves.
+ if(!p.legendary33&&p.mythicDays.length>=LEGENDARY_GOALS){
+   const eligible=journalCatalog.map((_,n)=>groupIds(n)[4]).filter(i=>!p.owned.includes(i));
+   if(eligible.length){
+     const id=eligible[Math.floor(Math.random()*eligible.length)];
+     p.owned.push(id);p.legendary33=id;message='Legendary '+crew[id][0]+' unlocked!';
+   }else{
+     p.legendary33='coins';p.coins+=300;message='All Legendaries owned! +300 coins.';
+   }
  }
- return false;
+ // A complete collection should never permanently lock out the bonus roll.
+ if(fresh&&p.bonusDate33!==p.date&&!p.owned.includes(ETERNAL)&&crew.every((_,i)=>i===ETERNAL||p.owned.includes(i))){
+   p.bonusDate33=p.date;
+   if(Math.random()<ETERNAL_RATE){p.owned.push(ETERNAL);p.mythicVia='bonus';message+=' Eternal Purple Beaver unlocked!'}
+ }
+ return message;
 }
 const names29=['Crown of Dawn','Sky Arena','Rune Vault','Echo Library','Second chance'];
 function initPlayer(p={}){
  const raw=Number.isSafeInteger(p.xp)?p.xp:0;
- return {xp:raw,crowns:0,vaults:0,best:0,records:[],coins:100,owned:[0],wear:0,history:[],total:0,correct:0,matches:0,liveIds:[],mythicDays:[],bookmarks:0,...p}
+ return {xp:raw,crowns:0,vaults:0,best:0,records:[],coins:100,owned:[0],wear:0,history:[],total:0,correct:0,matches:0,liveIds:[],mythicDays:[],...p,bookmarks:Math.max(0,Math.min(BOOKMARKS,(Number(p.bookmarks)||0)*(p.odds33?1:2))),odds33:true}
 }
 function logGame(p,row){
  p.matches++;p.history=[{...row,at:Date.now()},...p.history].slice(0,20)
@@ -280,7 +293,13 @@ function liveRewards(storage,m){
    if(q.correct&&!p.clear.includes(id)){p.clear.push(id);newHits++}
  }
  const bonus=old<5&&p.clear.length>=5;
- const coins=newHits*5+(bonus?25:0);
+ const coins=newHits*HIT_COINS+(bonus?DAILY_COINS:0);
+ for(const q of m.review){
+   if(!q.category||!q.topic)continue;
+   const key=JSON.stringify([q.category,q.topic]);
+   const bag=p.liveTopics33??={};
+   const row=bag[key]??=[0,0];row[0]++;row[1]+=Number(q.correct);
+ }
  p.total+=count;p.correct+=right;p.best=Math.max(best,p.best);
  p.coins+=coins;p.xp+=newHits*10+(bonus?20:0);
  p.liveIds=[m.me,...p.liveIds].slice(0,100);
@@ -298,7 +317,136 @@ if(typeof document!=='undefined'&&document.head?.append&&document.createElement)
  document.head.append(artSheet);
 }
 const portable=createPlayerStore();
-const arcade=(()=>{
+// V33. Tally answers on the existing card record so Undo also reverses the tally.
+// The mixed deck has one canonical ID per question even for shared parks and trivia.
+const studyGuide=(()=>{
+  let catalog;
+  const key='arcade26:profile';
+  const general=()=>catalog??=new Map(studyCatalog.byID.get('everything').cards.map(q=>[q.id,q]));
+  const topicKey=(id,title)=>JSON.stringify([id,title]);
+  function score(q,right){
+    const before=record(q),mixed=section==='big-quiz';
+    const [n,r,m,h]=before.t33||[0,0,0,0];
+    const patch={t33:[n+1,r+Number(right),m+Number(mixed),h+Number(mixed&&right)]};
+    if(!general().has(q.id)&&studyCatalog.byID.get(section)?.prep)
+      patch.prep33=[section,q.topic||'All topics'];
+    return patch;
+  }
+  function combined(map,cat,label,n,h){
+    const code=topicKey(cat,label);
+    const row=map.get(code)||{cat,label,n:0,h:0,code};
+    row.n+=n;row.h+=h;map.set(code,row);
+  }
+  function rank(map){
+    const rows=[...map.values()].filter(x=>x.n>0);
+    for(const x of rows){
+      x.subject=studyCatalog.byID.get(x.cat)?.name||x.cat;
+      x.pc=Math.round(x.h*100/x.n);
+      // Two neutral observations temper early results. Display the raw score.
+      x.score=(x.h+1)/(x.n+2);
+    }
+    rows.sort((a,b)=>a.score-b.score||b.n-a.n||String(a.label).localeCompare(b.label));
+    const weak=rows.find(x=>x.n>x.h&&x.score<.5) || rows.find(x=>x.n>x.h);
+    const strong=[...rows].reverse().find(x=>x.h>0&&x!==weak&&x.score>=.5&&(!weak||x.score>weak.score));
+    return {rows,strong,weak,total:rows.reduce((a,r)=>a+r.n,0),right:rows.reduce((a,r)=>a+r.h,0)};
+  }
+  function totals(onlyMix=false){
+    const map=new Map();
+    for(const [id,v] of Object.entries(stats)){
+      const q=general().get(id);
+      if(!q&&!v?.prep33)continue;
+      const [cat,title]=q?[q.origin,q.sourceTopic]:v.prep33;
+      const [n,r,m,h]=v?.t33||[0,0,0,0];
+      if(onlyMix?m:n)combined(map,cat,title,onlyMix?m:n,onlyMix?h:r);
+    }
+    if(!onlyMix){
+      for(const [k,[n,h]] of Object.entries(load(key,{}).liveTopics33||{})){
+        const [cat,title]=JSON.parse(k);
+        if(studyCatalog.byID.has(cat))combined(map,cat,title,n,h);
+      }
+    }
+    return rank(map);
+  }
+  function round(list,picks){
+    const map=new Map();
+    for(let i=0;i<picks.length;i++){
+      const q=general().get(list[i].id)||list[i];
+      combined(map,q.origin,q.sourceTopic||q.topic,1,Number(picks[i]<'4'));
+    }
+    return rank(map);
+  }
+  const encoded=x=>encodeURIComponent(x.code);
+  function drillButton(row,label='Practise this topic'){
+    return button('drill33:'+encoded(row),icon('play',16)+label,'pb-drill33');
+  }
+  function tile(row,high){
+    const copy=!row?(high?'Keep answering to find a strength.':'No misses to review yet.'):null;
+    return `<div class="pb-skill33 ${high?'high33':'low33'}">
+      <div>${icon(high?'stars':'idea',18)}${high?'Strong topic':'Needs practice'}</div>
+      ${!row?`<p>${copy}</p>`:`<strong>${esc(row.label)}</strong><small>${esc(row.subject)}</small>
+      <div class="pb-score33"><meter min="0" max="100" value="${row.pc}" aria-label="Accuracy"></meter><b>${row.pc}%</b> · ${row.h}/${row.n}</div>`}
+      </div>`;
+  }
+  function highlights(info,title='Study profile',link=true){
+    const {total,strong,weak,right}=info;
+    return `<section class="pb-summary33">
+      <div class="pb-title33"><div>${companion(ETERNAL)}<div><h2>${esc(title)}</h2>
+      <small>${total?right+' of '+total+' correct · '+info.rows.length+' '+(info.rows.length===1?'topic':'topics'):'Your answers will reveal strengths and topics to revisit.'}</small></div></div>
+      ${link?button('profile33','View profile','pb-drill33'):''}</div>
+      ${total?`<div class="pb-pair33">${tile(strong,true)}${tile(weak,false)}</div>
+        ${weak?`<div class="pb-next33"><span>${info.rows.length<2?'Try another topic to compare results.':'Start with missed questions in '+esc(weak.label)+'.'}</span>${drillButton(weak,'Quick practice')}</div>`:''}`:''}
+      </section>`;
+  }
+  function profile(){
+    const results=totals(),p=initPlayer(load(key,{}));
+    return `<div class="pb-profile33">${highlights(results,(p.nickname||'My')+' study profile',false)}
+      <div class="d-box"><div class="d-row"><h2>Topic accuracy</h2>${button('section:everything-quiz','Everything Quiz','pb-drill33')}</div>
+      <p>Scored answers since V33, including solo games, live topics and quizzes. Topics with more answers carry more weight. Flashcard ratings stay in your review history.</p>
+      ${results.rows.length?`<label class="pb-filter33">Find a topic<input id="pb-filter33" type="search" placeholder="Subject or topic"></label>
+       <div class="pb-rows33">${results.rows.map(row=>`<div class="pb-line33"><div><strong>${esc(row.label)}</strong><small>${esc(row.subject)}</small></div>
+         <div><b>${row.pc}%</b> · ${row.h}/${row.n}<meter min="0" max="100" value="${row.pc}" aria-label="Accuracy"></meter></div>
+         ${drillButton(row,'Practise')}</div>`).join('')}</div><p id="pb-empty33" hidden>No matching topics.</p>`:
+        '<p>Play a quiz to get your first breakdown.</p>'}</div>
+      ${totals(true).total?highlights(totals(true),'Everything Quiz',false):''}
+      </div>`;
+  }
+  function practice(code){
+    const [cat,title]=JSON.parse(decodeURIComponent(code));
+    const group=studyCatalog.byID.get(cat);
+    if(!group)return notice('Choose another topic to practise.');
+    const available=group.cards.filter(q=>(q.topic===title||title==='All topics')&&q.options?.includes(q.answer));
+    if(!available.length)return notice('Open this subject to see its current topics.');
+    const selected=shuffle(available).sort((a,b)=>Number(!!record(b).review)-Number(!!record(a).review)||Number(!!record(a).known)-Number(!!record(b).known)).slice(0,5);
+    chooseSection(cat);openLesson(title,'quiz');
+    startSet('quiz',selected.length,selected);session.drill33=true;render();focusPage();
+  }
+  function reward(list){
+    const p=initPlayer(load(key,{}));
+    const now=new Date(Date.now()).toDateString();
+    if(p.date!==now){p.date=now;p.clear=[]}
+    let amount=0,msg='';
+    for(const q of list){
+      if(!q||p.clear.includes(q.id))continue;
+      p.clear.push(q.id);
+      amount+=HIT_COINS+(p.clear.length===5?DAILY_COINS:0);
+      if(p.clear.length===5)msg=creditGoal(p);
+    }
+    if(!amount)return;
+    p.coins+=amount;
+    if(save(key,p)&&typeof window.pbEarn33==='function')window.pbEarn33(amount,msg);
+  }
+  document.addEventListener('input',e=>{
+    if(e.target.id!=='pb-filter33')return;
+    const needle=studyCatalog.normalize(e.target.value);let count=0;
+    for(const el of app.querySelectorAll('.pb-line33')){
+      el.hidden=!studyCatalog.normalize(el.firstElementChild.textContent).includes(needle);if(!el.hidden)count++;
+    }
+    document.getElementById('pb-empty33').hidden=!!count;
+  });
+  return {score,totals,highlights,round,profile,practice,reward,encoded};
+})();
+
+const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   const heroes=[
     ['Knight','Five hearts. Start each fight with a shield against one hit.',5],
     ['Mage','Four hearts. Every second consecutive hit deals double damage.',4],
@@ -336,8 +484,8 @@ const arcade=(()=>{
     level=studyLevels.level(section);
     player=profileNow();
     // Carry forward the last completed V29 goal, even across a midnight upgrade.
-    const savedGoals=player.mythicDays.length;creditGoal(player);
-    if(savedGoals!==player.mythicDays.length)save(key+'profile',player);
+    const savedGoals=player.mythicDays.length,oldBonus33=player.bonusDate33;const prize33=creditGoal(player);
+    if(prize33||oldBonus33!==player.bonusDate33||savedGoals!==player.mythicDays.length)save(key+'profile',player);
     chosenPack=collectionTier=-1;
     view=returnPicker?'picker':'overview';returnPicker=false;custom=null;editor=null;revealed=null;newKey=alert29=accountView='';
     rollDay();
@@ -357,9 +505,9 @@ const arcade=(()=>{
     save(checkpoint(),r);
   }
   function top(){
-    const back=r||draft?btn('home',icon('grid',16)+'Games','ar-plain'):btn('panel-overview',icon('grid',16)+'Dashboard','ar-plain');
+    const back=r||draft?pbBack33('arc:home','Games'):pbBack33('arc:panel-overview','Dashboard');
     const here=r?names[r.kind]:draft?names[draft.kind]:'Games';
-    return `<div class="ar-top"><div>${back}<span class="ar-slash">/</span><h1>${here}</h1></div>
+    return `<div class="ar-top"><div>${back}<span class="ar-slash">/</span><h1>${here}</h1>${r&&r.phase!=='end'?pbPause33():''}</div>
       <div class="ar-scoreline">${pet(player.wear,'smallpet29')}${gem(num(player.coins))}<span class="ar-level" title="${player.xp} XP in total">${icon('stars',17,true)} Level ${rank()} ${bar(player.xp%100,100)}<small>${player.xp%100}/100 XP</small></span>
       ${studio.daily()}<span class="ar-goal" title="Answer five different questions correctly today">${icon('check',17)} ${Math.min(player.clear.length,5)}/5 today</span></div></div>`;
   }
@@ -558,7 +706,7 @@ const arcade=(()=>{
     if(ok&&!player.clear.includes(q.id)){
       player.clear.push(q.id);
       const before=rank();
-      const prize=5+(player.clear.length===5?25:0);
+      const prize=HIT_COINS+(player.clear.length===5?DAILY_COINS:0);
       player.coins+=prize;r.banked=(r.banked||0)+prize;
       r.effect+=(r.effect?' ':'')+'+'+prize+' coins.';
       const gain=10+(player.clear.length===5?20:0);
@@ -566,7 +714,7 @@ const arcade=(()=>{
       if(player.clear.length===5)r.effect+=(r.effect?' ':'')+'Daily goal reached! +20 bonus XP.';
       if(rank()>before)r.effect+=(r.effect?' ':'')+'Level '+rank()+' reached!'+(rank()===2?' You’ll start your next quest with a phoenix feather.':rank()===3?' You’ll start your next quest with 2 extra gold.':'');
     }
-    if(creditGoal(player))r.effect+=' Eternal Purple Beaver unlocked!';
+    const prize33=creditGoal(player);if(prize33)r.effect+=' '+prize33;
     player.best=Math.max(r.peak,player.best);save(key+'profile',player);
   }
   function grade(i){
@@ -964,7 +1112,7 @@ const arcade=(()=>{
       current.right++;p.correct++;p.best=Math.max(p.best,current.combo);
       if(!p.clear.includes(q.id)){
         p.clear.push(q.id);
-        const coins=p.clear.length===5?30:5;
+        const coins=HIT_COINS+(p.clear.length===5?DAILY_COINS:0);
         p.coins+=coins;current.coins+=coins;p.xp+=p.clear.length===5?30:10;
       }
     }
@@ -972,7 +1120,7 @@ const arcade=(()=>{
       current.done=true;
       logGame(p,{name:s.kind==='buzz'?'Buzzer round':'Match pairs',title:topicName(),total:current.count,right:current.right,coins:current.coins})
     }
-    if(creditGoal(p))notice('Eternal Purple Beaver unlocked!');
+    const note=creditGoal(p);if(note)notice(note);
     save(key+'profile',p);
   }
   // The home screen stays separate from the V28 game picker and its setup pages.
@@ -981,7 +1129,7 @@ const arcade=(()=>{
   const mySets=()=>load(setKey,[]);
   const pet=(id,cls='')=>'<span class="p29 '+cls+'">'+companion(id)+'</span>';
   const profileNow=()=>initPlayer(load(key+'profile',{}));
-  const dailyMsg=()=>player.clear.length>=5?'Daily goal complete':(5-player.clear.length)+' more to earn 25 coins';
+  const dailyMsg=()=>player.clear.length>=5?'Daily goal complete':(5-player.clear.length)+' more to earn 50 bonus coins';
   const price=100;
   const families=journalCatalog.map(x=>x.title);
   const shelves=[2,3,4,5,6,7,0,1];
@@ -989,7 +1137,7 @@ const arcade=(()=>{
   const MARK=-1;
   // Weights in basis points for each normal opening. Unused slots and the
   // weight of any owned companion go into the gold bookmark award.
-  const weights=[3600,2200,1100,400,150,50];
+  const weights=[2800,1500,600,200,60,15];
   const rarity=companionRarity;
   const tierBadge=id=>`<span class="tier31 t31-${companionTier(id)}">${rarity(id)}</span>`;
   const weight=id=>weights[companionTier(id)];
@@ -1020,7 +1168,7 @@ const arcade=(()=>{
   }
   const markIcon=()=>'<span class="p29 mark-portrait32">'+goldMark()+'</span>';
   function markNote(){
-    return player.bookmarks===2?'Your next opening guarantees a new companion.':'One more gold bookmark guarantees a new companion on the following opening.';
+    return player.bookmarks===BOOKMARKS?'Your next opening guarantees a new companion.':(BOOKMARKS-player.bookmarks)+' more to guarantee a companion on the next opening.';
   }
 
 
@@ -1094,7 +1242,7 @@ const arcade=(()=>{
     const [name,description]=stamp?['Gold bookmark',markNote()]:crew[hero];
     const label=bonus?'Bonus companion':'Companion unlocked';
     const extra=id===MARK?markIcon():pet(id);
-    const second=id===MARK?'Gold bookmark · '+player.bookmarks+'/2':crew[id][0]+' · '+rarity(id);
+    const second=id===MARK?'Gold bookmark · '+player.bookmarks+'/4':crew[id][0]+' · '+rarity(id);
     const other=bonus?`<div class="extra31">${extra}<div><span>Also found</span><b>${second}</b></div></div>`:'';
     const back=document.activeElement;
     const motion=()=>document.documentElement.dataset.motion!=='off'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -1124,7 +1272,7 @@ const arcade=(()=>{
     function finish(){
       if(ended||closed)return;
       ended=true;stop();
-      words.innerHTML=`<div class="tag31">${stamp?'Bookmark '+player.bookmarks+' / 2':rarity(hero)}</div><h2>${name}</h2>
+      words.innerHTML=`<div class="tag31">${stamp?'Bookmark '+player.bookmarks+' / 4':rarity(hero)}</div><h2>${name}</h2>
       <p>${preview?'Preview only. Your coins and collection are unchanged.':stamp?description:description+' · '+label}</p>${other}`;
       steps.innerHTML=`<button type="button" class="leave31">${preview?'Back to shop':'Done'}</button>
        ${preview?(motion()?'<button type="button" class="main31 replay31">Replay</button>':''):stamp?'':`<button type="button" class="main31 equip31">Equip ${name}</button>`}`;
@@ -1160,32 +1308,32 @@ const arcade=(()=>{
   const journal=n=>n>=2?`<span aria-hidden="true" class="journal30 cover32" style="background-position:${(n-2)%3*50}% ${n>=5?100:0}%"></span>`:`<img alt="" class="journal30" src="${covers[n]}" width="294" height="294">`;
   function feature30(){
     const got=player.owned.includes(ETERNAL),on=player.wear===ETERNAL;
-    const days=player.mythicDays.length,odds=chance(ETERNAL_RATE);
+    const days=Math.min(LEGENDARY_GOALS,player.mythicDays.length),odds=chance(ETERNAL_RATE);
     const justWon=got&&revealed?.bonus;
     const intro=justWon?'Eternal bonus unlocked':got?'Eternal · In your collection':'Eternal · Rarest companion';
-    const backstory=player.mythicVia==='goals'?'You completed '+ETERNAL_GOALS+' daily goals.':'You found a hidden page in a journal.';
+    const won=player.legendary33;
     return `<section class="star30${justWon?' won30':''}" ${justWon?'role="status"':''}>
       <div class="folio30">${pet(ETERNAL)}</div>
       <div class="star-copy30"><small>✦ &nbsp;${intro}</small><h3>Purple Beaver</h3>
-      ${got?`<p>${backstory} The Keeper of the Stars is yours.</p>${btn('equip-13',on?icon('check',16)+' Equipped':'Equip Purple Beaver','d-btn d-yellow',on)}`:
-        `<p>Get a <b>${odds} bonus chance</b> with every journal, or complete <b>${ETERNAL_GOALS} daily goals</b> to unlock Purple Beaver. Skipping a day is fine.</p>
-        <div class="tracker30"><progress aria-label="Daily goals completed" max="${ETERNAL_GOALS}" value="${days}"></progress><b>${days} / ${ETERNAL_GOALS} goals</b></div>
-        <p class="hint30">Answer five different game questions correctly in a day to earn one goal.</p>`}
-      </div>
-      </section>`;
+      ${got?`<p>The Keeper of the Stars is yours.</p>${btn('equip-13',on?icon('check',16)+' Equipped':'Equip Purple Beaver','d-btn d-yellow',on)}`:
+        `<p>Each opening has a separate <b>${odds} chance</b> to unlock the only Eternal. There is no guaranteed unlock. After you collect all 48 journal companions, each new daily goal gives you a free bonus draw.</p>`}
+      <div class="goal33"><strong>${won?won==='coins'?'Full Legendary collection · 300 coins earned':'Legendary earned · '+esc(crew[won][0]):'30 daily goals · Guaranteed Legendary'}</strong>
+      <div class="tracker30"><progress aria-label="Daily goals completed" max="30" value="${days}"></progress><b>${days} / 30 goals</b></div>
+      ${won?'':'<p class="hint30">Get five different questions right in a day. Skipped days are fine. If you have all eight Legendaries, earn 300 coins instead.</p>'}
+      </div></div></section>`;
   }
 
   const mini=(cmd,label,ic='',cls='')=>btn(cmd,(ic?icon(ic,18):'')+label,'d-btn '+cls);
   function badge29(){return `<span class="sync29" data-sync-label>${esc(portable.message())}</span>`}
   function tabs(){
-    const entries=[['overview','Dashboard','grid'],['sets','My sets','cards'],['shop','Shop','spark'],['collection','Collection','stars']];
+    const entries=[['overview','Dashboard','grid'],['profile','Profile','person'],['sets','My sets','cards'],['shop','Shop','spark'],['collection','Collection','stars']];
     return `<div class="d-tabs">${entries.map(([v,t,i])=>btn('panel-'+v,icon(i,18)+t,'d-tab',false,view===v||v==='sets'&&view==='editor'?'aria-current="page"':'')).join('')}</div>`
   }
   function dash(){
     const logged=portable.active;
-    return `<div class="d-hub"><div class="d-toolbar"><h1>Games</h1><div>${btn('panel-shop',gem(num(player.coins)),'wallet29',false,'aria-label="'+player.coins+' coins. Open shop"')}${btn('panel-account',icon('person',18)+(logged?esc(player.nickname||'Account'):'Sign in')+badge29(),'account29')}</div></div>${tabs()}
+    return `<div class="d-hub"><div class="d-toolbar"><div class="pb-heading33">${view==='overview'?pbBack33('section:studies','General Studies'):pbBack33(view==='editor'?'arc:panel-sets':view==='shop'&&chosenPack>=0?'arc:browse':'arc:panel-overview',view==='editor'?'My sets':view==='shop'&&chosenPack>=0?'Shop':'Dashboard')}<h1>Games</h1></div><div>${btn('panel-shop',gem(num(player.coins)),'wallet29',false,'aria-label="'+player.coins+' coins. Open shop"')}${btn('panel-account',icon('person',18)+(logged?esc(player.nickname||'Account'):'Sign in')+badge29(),'account29')}</div></div>${tabs()}
       <div id="ar-sync-alert" class="sync-alert29"></div>
-      ${view==='overview'?overview():view==='sets'?setsScreen():view==='editor'?editScreen():view==='shop'?shopScreen():view==='collection'?collectionScreen():accountScreen()}</div>`
+      ${view==='overview'?overview():view==='profile'?studyGuide.profile():view==='sets'?setsScreen():view==='editor'?editScreen():view==='shop'?shopScreen():view==='collection'?collectionScreen():accountScreen()}</div>`
   }
   function setRow(set,i){
     return `<div class="set-row29"><span class="file29">${icon('cards',21)}</span><div><b>${esc(set.title)}</b><small>${set.cards.length} question${set.cards.length===1?'':'s'}</small></div>${mini('editset-'+i,'Edit')}${mini('use-'+i,'Play','play','d-blue')}</div>`
@@ -1209,21 +1357,21 @@ const arcade=(()=>{
       <div class="d-buttons">${mini('picker','Play games','play','d-yellow')}${mini('newset','Create set','cards','d-glass')}</div>
       </div>${btn('panel-collection',pet(player.wear)+'<span>'+esc(crew[player.wear][0])+' · Change</span>','d-character')}</div>
       <div class="d-box daily29"><div class="d-row"><h2>Daily goal</h2>${studio.daily()}</div>
-      <div class="daily-num">${Math.min(5,player.clear.length)}<span> / 5</span> ${gem('+25')}</div>
-      <p>Get five different questions right.</p>
+      <div class="daily-num">${Math.min(5,player.clear.length)}<span> / 5</span> ${gem('+50')}</div>
+      <p>Earn 10 coins per new correct answer today.</p>
       <div class="ticks29">${Array.from({length:5},(_,i)=>'<i class="'+(i<player.clear.length?'met':'')+'"></i>').join('')}</div><small>${dailyMsg()}</small></div></div>
       <div class="d-metrics">${metrics.map(([ic,title,n,detail],i)=>`<div class="d-box m${i}"><div>${icon(ic,19)} ${title}</div><strong>${n}</strong><small>${detail}</small></div>`).join('')}</div>
-      <div class="d-main lower29">${setsList(false)}
+      ${studyGuide.highlights(studyGuide.totals())}<div class="d-main lower29">${setsList(false)}
       <div class="d-box d-offer"><div><h2>Character shop</h2><p>${player.owned.length} of ${crew.length} collected</p>${mini('panel-shop','Open shop','spark','d-violet')}</div>${journal(2)}</div></div>
       <div class="d-box recent29"><div class="d-row"><h2>Recent games</h2>${logged?mini('panel-account','Manage account','person'):mini('panel-account','Save across devices','person')}</div>
       ${recent.length?recent.map(h=>`<div class="history29"><div><strong>${esc(h.name)}</strong><small>${esc(h.title)}</small></div><span>${h.rank?'Rank '+h.rank+' · ':''}${h.right}/${h.total} correct</span>${gem('+'+h.coins)}<small>${new Date(h.at).toLocaleDateString('en-CA',{month:'short',day:'numeric'})}</small></div>`).join(''):'<p>Finish a game to see your results and coins here.</p>'}</div>`
   }
   function markTracker(){
-    const count=player.bookmarks,ready=count===2;
+    const count=player.bookmarks,ready=count===BOOKMARKS;
     return `<div class="marks32${ready?' ready32':''}">
-      <div class="tokens32" aria-hidden="true">${[0,1].map(i=>'<span class="'+(count>i?'filled32':'empty32')+'">'+goldMark()+'</span>').join('')}</div>
-      <div><strong>Gold bookmarks · ${count}/2</strong>
-      <p>${ready?'Your next 100-coin opening uses both bookmarks and guarantees a new companion. Choose any unfinished journal.':'Find two to guarantee a new companion on your next opening. Bookmarks work across all journals.'}</p></div>
+      <div class="tokens32" aria-hidden="true">${[0,1,2,3].map(i=>'<span class="'+(count>i?'filled32':'empty32')+'">'+goldMark()+'</span>').join('')}</div>
+      <div><strong>Gold bookmarks · ${count}/4</strong>
+      <p>${ready?'Your next 100-coin opening uses four bookmarks and guarantees a new companion. Choose any unfinished journal.':'Find four to guarantee a new companion on your next opening. Bookmarks work across all journals.'}</p></div>
       </div>`
   }
   function receipt32(){
@@ -1234,7 +1382,7 @@ const arcade=(()=>{
       ${mark?mini('inspect-'+family,'See next odds','cards'):mini('equip-'+id,'Equip '+crew[id][0],'check','d-blue')}</div></div>`;
   }
   function odds32(i){
-    const ids=pool(i),guaranteed=player.bookmarks===2;
+    const ids=pool(i),guaranteed=player.bookmarks===BOOKMARKS;
     const rows=drawTable(ids,guaranteed),sum=rows.reduce((s,[,w])=>s+w,0);
     const chanceFor=id=>chance((rows.find(row=>row[0]===id)?.[1]||0)/sum);
     return `<div class="odds32"><h3>${ids.length?'Next opening':'Journal complete'}</h3>
@@ -1242,7 +1390,7 @@ const arcade=(()=>{
       ${groupIds(i).map(x=>`<div class="odds29"><button class="peek31" data-do="arc:preview-${x}" aria-label="Preview ${crew[x][0]} reveal">${icon('play',13)}${crew[x][0]}</button>${tierBadge(x)}<b>${ids.includes(x)?chanceFor(x):'Owned'}</b></div>`).join('')}
       ${ids.length?`<div class="odds29 markrow32"><span>${goldMark()} Gold bookmark</span><b>${chanceFor(MARK)}</b></div>`:''}
       ${ids.length&&!player.owned.includes(ETERNAL)?`<div class="odds29 bonus30"><button class="peek31" data-do="arc:preview-13" aria-label="Preview Purple Beaver reveal">${icon('play',13)}Purple Beaver</button>${tierBadge(ETERNAL)}<b>${chance(ETERNAL_RATE)}</b></div>`:''}
-      <p class="note32">${ids.length?(guaranteed?'Two bookmarks are ready. The odds above include your guarantee.':'An owned companion’s chance goes to the bookmark. You keep your bookmarks until you use both.'):'You’ve collected all six companions.'}${ids.length&&!player.owned.includes(ETERNAL)?' The Eternal bonus is a separate draw.':''}</p>
+      <p class="note32">${ids.length?(guaranteed?'Four bookmarks are ready. The odds above include your guarantee.':'An owned companion’s chance goes to the bookmark. You keep your bookmarks until you use four.'):'You’ve collected all six companions.'}${ids.length&&!player.owned.includes(ETERNAL)?' The Eternal bonus is a separate draw.':''}</p>
     </div>`;
   }
   function packCard(i,expanded){
@@ -1271,7 +1419,7 @@ const arcade=(()=>{
       <div class="bar32" id="ar-shopbar"><h3>${focus?'Journal details':'All journals'}</h3><div>
       <label>${gem(num(player.coins))}<select id="ar-pack" aria-label="Choose a journal">${opts([['-1','All 8 journals'],...shelves.map(i=>[String(i),families[i]])],String(chosenPack))}</select></label></div></div>
       <div class="packs29 shelf32${focus?' focus32':''}">${(focus?[chosenPack]:shelves).map(i=>packCard(i,focus)).join('')}</div>
-      <p>Earn 5 coins per new correct answer each day and 25 more for your daily goal. You can’t get a duplicate. Purple Beaver has a separate ${chance(ETERNAL_RATE)} bonus chance until unlocked.</p>
+      <p>Earn 10 coins per new correct answer each day and 50 more for your daily goal. You can’t get a duplicate. Purple Beaver has a separate ${chance(ETERNAL_RATE)} bonus chance until unlocked.</p>
       <div class="d-buttons">${mini('picker','Play to earn coins','game','d-blue')}${mini('panel-collection','My collection','stars')}</div></div>`;
   }
 
@@ -1289,7 +1437,7 @@ const arcade=(()=>{
         <div class="collection29">${ids.map(k=>tiles[k]).join('')}</div></section>`
     }).join('');
     return `<div class="d-box"><div class="d-row"><h2>My collection · ${player.owned.length}/${crew.length}</h2>${mini('panel-shop','Open shop','spark')}</div>
-      <div class="bar32"><p>Equip a companion for battles and Sky Arena.</p>
+      <div class="bar32"><p>Equip a companion for battles and Sky Arena. Tap your floating guide to change its look separately.</p>
       <select id="ar-rarity" aria-label="Filter by rarity">${opts([['-1','All rarities'],...gameTiers.map((tier,i)=>[String(i),tier])],String(collectionTier))}</select></div>
       ${collectionTier===-1?`<div class="featured30">${feature30()}${tiles[0]}</div>`:matches(ETERNAL)?feature30():''}
       <div class="${collectionTier===-1?'':'filtered32'}">
@@ -1301,7 +1449,7 @@ const arcade=(()=>{
     player=profileNow();rollDay();
     const ids=pool(n);
     if(!ids.length||player.coins<price)return;
-    const guaranteed=player.bookmarks===2;
+    const guaranteed=player.bookmarks===BOOKMARKS;
     const id=drawId(ids,Math.random(),guaranteed);
     const bonus=!player.owned.includes(ETERNAL)&&Math.random()<ETERNAL_RATE;
     const purchased={...player,coins:player.coins-price,owned:player.owned.slice(),bookmarks:guaranteed?0:player.bookmarks};
@@ -1482,7 +1630,7 @@ const arcade=(()=>{
   function dashAct(a,v,n){
     if(a==='panel'){
       if(v==='shop')chosenPack=-1;
-      if(['overview','sets','shop','collection','account'].includes(v))switchPage(v);return;
+      if(['overview','profile','sets','shop','collection','account'].includes(v))switchPage(v);return;
     }
     if(a==='picker')return switchPage('picker');
     if(a==='inspect'&&Number.isInteger(n)&&journalCatalog[n]&&['shop','collection'].includes(view)){
@@ -1514,7 +1662,7 @@ const arcade=(()=>{
       if(e.key===portable.accountKey)return location.reload();
       if(e.key===portable.prefix+key+'profile'&&active&&!r){
         player=profileNow();rollDay();
-        if(['overview','collection','shop'].includes(view))paint();
+        if(['overview','profile','collection','shop'].includes(view))paint();
       }
     })
   });
@@ -1522,6 +1670,18 @@ const arcade=(()=>{
 
   document.addEventListener('change',change);
   for(const event of ['pointerover','pointerout','focusin','focusout'])document.addEventListener(event,showPattern);
-  return {enter,exit,act,keys,classic,get active(){return active;}};
+  function hold(){
+    const run=r;
+    if(!run||run.phase==='end')return;
+    if(run.phase!=='ask'||!run.clock)return ()=>{};
+    const remaining=Math.max(0,run.endAt-Date.now());
+    if(!remaining){grade(-1);return;}
+    clearInterval(alarm);
+    return ()=>{
+      if(r!==run||!active||r.phase!=='ask')return;
+      r.endAt=Date.now()+remaining;
+      storeRun();paint();
+    }
+  }
+  return {enter,exit,act,keys,classic,hold,syncGuide(id){if(player)player.guide33=id;},get running(){return !!r&&r.phase!=='end'},get active(){return active;}};
 })();
-

@@ -43,7 +43,7 @@ window.StudyPrefs = (() => {
   const key='etude-user-preferences-v1';
   const system=matchMedia('(prefers-color-scheme: dark)');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  const defaults={theme:'light',motion:true,confetti:true,sound:false,volume:35,streaks:true,round:10};
+  const defaults={theme:'light',helper:true,motion:true,confetti:true,sound:false,volume:35,streaks:true,round:10};
   let prefs,dialog,audio,activeSounds=[],effects=[],previewTimer;
   const clean=raw=>{
     const p={...defaults};
@@ -56,6 +56,7 @@ window.StudyPrefs = (() => {
   function apply(){
     const dark=prefs.theme==='dark'||(prefs.theme==='system'&&system.matches);
     const root=document.documentElement;
+    root.dataset.helper=prefs.helper?'on':'off';
     root.dataset.theme=dark?'dark':'light';
     root.dataset.motion=prefs.motion&&!reduce.matches?'on':'off';
     root.classList.toggle('no-streaks',!prefs.streaks);
@@ -135,6 +136,7 @@ window.StudyPrefs = (() => {
     const toggle=(name,label)=>'<label class="pref-row">'+label+'<input type="checkbox" role="switch" data-setting="'+name+'" '+(prefs[name]?'checked':'')+'></label>';
     dialog.innerHTML='<div class="pref-head"><h2 id="pref-title">Settings</h2><button type="button" data-pref="close" aria-label="Close settings">'+icon('x')+'</button></div>'+
       '<div class="pref-theme" role="group" aria-label="Appearance">'+['light','dark','system'].map(theme=>'<button type="button" data-theme-choice="'+theme+'" aria-pressed="'+(theme===prefs.theme)+'">'+icon(theme)+theme[0].toUpperCase()+theme.slice(1)+'</button>').join('')+'</div>'+
+      '<h3>Purple Beaver</h3>'+toggle('helper','Show floating study guide')+'<p>Drag to move. Tap to play, change companions or practise weak topics.</p>'+
       '<h3>Answer effects</h3>'+toggle('motion','Animate correct answers and misses')+
       toggle('confetti','Confetti for correct answers')+toggle('streaks','Show study and answer streaks')+
       (reduce.matches?'<p>Your device’s reduced motion setting pauses animations and confetti.</p>':'')+

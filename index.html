@@ -37,7 +37,7 @@
       location.replace('./room.html' + location.search + location.hash);
   </script>
   
-  <script src="./etude-controls.js"></script>
+  <script src="./etude-controls.js?v=33"></script>
   <link rel="stylesheet" href="./Upload-1/study/study.css">
   <link rel="stylesheet" href="./Upload-1/study/expanded.css">
   <link rel="stylesheet" href="./etude-controls.css">
@@ -55,6 +55,7 @@
   <link rel="stylesheet" href="./people.css">
   <link rel="stylesheet" href="./countries-v25.css">
   <link rel="stylesheet" href="./arcade.css?v=32">
+<link rel="stylesheet" href="./beaver.css?v=33">
 </head>
 <body>
   <header class="etude-bar"><div id="header"></div></header>
@@ -1845,7 +1846,7 @@ function displayGallery(){
   const tabs=groups.length>1?[['','All subtopics'],...groups.map(g=>[g.id,g.label])]:[];
   if(!tabs.some(([id])=>id===galleryGroup))galleryGroup='';
   app.innerHTML='<div class="gallery gallery-'+item.id+'">'+
-    button('section:studies',icon('grid',16)+'Browse categories','text link browse-back')+
+    pbBack33('section:studies','General Studies')+
     '<div class="directory-head"><div><h1>'+esc(item.name)+'</h1><p>'+subtitle+'</p></div>'+
     '<form role="search" id="category-search">'+icon('search',21)+
     '<input type="search" id="topic-search" aria-label="Search subtopics" placeholder="Search subtopics" autocomplete="off" maxlength="100" value="'+esc(galleryQuery)+'">'+
@@ -2058,7 +2059,13 @@ const studyLevels=(()=>{
     }
     interval=setInterval(tick,100);tick();
   }
-  return {labels,limits,description,change,ready,order,level,seconds,focus,clock,stop,remaining,band:q=>q.prep?q.band:bands.get(q.id)};
+  function hold(){
+    const left=remaining(),q=active;
+    if(!q||!left)return;
+    clearInterval(interval);
+    return ()=>{if(q===active){deadline=Date.now()+left;clock()}};
+  }
+  return {hold,labels,limits,description,change,ready,order,level,seconds,focus,clock,stop,remaining,band:q=>q.prep?q.band:bands.get(q.id)};
 })();
 
 </script>
@@ -2308,7 +2315,7 @@ const knowledgeTest=(()=>{
     game.history=history;
     game.entry=entry;
     review.log(game.list.length);
-    game.list.forEach((q,i)=>rememberGrade(q,q.answer===game.answers[i],false));save('progress',stats);
+    game.list.forEach((q,i)=>rememberGrade(q,q.answer===game.answers[i],false));save('progress',stats);studyGuide.reward(game.list.filter((q,i)=>q.answer===game.answers[i]));
     render();focusPage();
     if(game.score===size)StudyPrefs.play('win',app.querySelector('.score-ring'));
   }
@@ -2320,7 +2327,7 @@ const knowledgeTest=(()=>{
       return button('knowledge:'+i,'<b>'+letters[i]+'</b>'+picture,'choice '+(s.locked&&o===value?(value===q.answer?'right':'wrong'):''),
         s.locked?'disabled':'aria-keyshortcuts="'+(i+1)+'"');
     }).join('');
-    return '<div class="test-wrap"><div class="between"><strong>General knowledge test</strong>'+button('section:studies','Leave test','text')+'</div>'+
+    return '<div class="test-wrap"><div class="between"><strong>General knowledge test</strong>'+'<div class="pb-tools33">'+pbBack33('section:studies','General Studies')+(s.locked?'':pbPause33())+'</div>'+'</div>'+
       '<article class="panel exercise timed-question">'+
       countdown.markup('quiz-countdown','Question '+(s.i+1)+' of '+size,limit,s.locked?s.leftMs:limit,
         '<span class="tag">'+s.score+' correct</span>')+
@@ -2359,7 +2366,14 @@ const knowledgeTest=(()=>{
     if(!game&&e.target.id==='nickname'&&e.key==='Enter'){e.preventDefault();start();}
     else if(game&&!game.finished&&/^[1-4]$/.test(e.key)){e.preventDefault();grade(+e.key-1);}
   });
-  return {render,act,exit,shortcuts,draw,compare,standings,rankings,dailyScores,get running(){return !!game&&!game.finished;}};
+  function hold(){
+    if(!game||game.finished||game.locked)return;
+    const s=game,left=game.deadline-Date.now();
+    if(left<=0){tick();return;}
+    clearInterval(interval);
+    return ()=>{if(s===game&&!game.locked){game.deadline=Date.now()+left;render();interval=setInterval(tick,60);tick()}};
+  }
+  return {render,act,exit,hold,shortcuts,draw,compare,standings,rankings,dailyScores,get running(){return !!game&&!game.finished;}};
 })();
 
 </script>
@@ -2654,8 +2668,8 @@ const studio=(()=>{
   function breadcrumbs(){
     const custom=section==='learn';
     const levels=custom?button('section:learn','Learn anything','crumb text'):(ib.has(section)?button('section:ib',icon('grid',15)+'IB Prep','crumb home-crumb text'):university.has(section)?button('section:university',icon('grid',15)+'University Prep','crumb home-crumb text'):button('section:studies',icon('grid',15)+'General Studies','crumb home-crumb text'))+icon('next',14)+button('gallery',esc(pageTitle()),'crumb text');
-    return '<div class="study-path"><div class="breadcrumbs" aria-label="Study breadcrumb">'+levels+icon('next',14)+'<h1 title="'+esc(topicName())+'">'+esc(topicName())+'</h1></div>'+
-      '<div class="study-meta">'+daily()+button('focus',icon('focus',17)+'Focus','text focus-start','title="Focus mode (F)"')+'</div></div>';
+    return '<div class="study-path">'+(inPack()?'':pbBack33('return33',session?.drill33?'profile':'topics'))+'<div class="breadcrumbs" aria-label="Study breadcrumb">'+levels+icon('next',14)+'<h1 title="'+esc(topicName())+'">'+esc(topicName())+'</h1></div>'+
+      '<div class="study-meta">'+daily()+(inPack()||session?.result?'':pbPause33())+button('focus',icon('focus',17)+'Focus','text focus-start','title="Focus mode (F)"')+'</div></div>';
   }
   function shelf(){
     const item=studyCatalog.byID.get(section),all=allCards(),cards=directionCards(all);
@@ -2694,7 +2708,7 @@ const studio=(()=>{
     if(bandKey!==section){shelfGroup='';filter='';scroll=0;bandKey=section;}
     const body=activity();
     app.innerHTML='<div class="study-frame'+(collapsed?' is-collapsed':'')+(focus?' is-focused':'')+(drawer?' has-drawer':'')+'">'+
-      '<div class="focus-return">'+button('focus',icon('shrink',17)+'Exit focus','text','title="Exit focus (Esc)"')+'</div>'+
+      '<div class="focus-return">'+(focus&&!inPack()&&!session?.result?pbPause33():'')+button('focus',icon('shrink',17)+'Exit focus','text','title="Exit focus (Esc)"')+'</div>'+
       breadcrumbs()+'<div class="study-layout">'+shelf()+
       '<div class="drawer-shade" data-do="sidebar"></div><div class="study-center">'+bar()+
       (review.canUndo&&mode==='quiz'?button('undo',icon('undo',16)+'Undo answer','text quiz-undo'):'')+
@@ -2938,9 +2952,9 @@ const bigQuiz=(()=>{
         studio.progressBar(saved?.picks.length||0,saved?.length||m.count,'Questions answered'),'category');
     }).join('');
     app.innerHTML='<div class="gallery bq-formats">'+
-      button('section:studies',icon('grid',16)+'Browse categories','text link browse-back')+
+      pbBack33('section:studies','General Studies')+
       '<div class="directory-head"><div><h1>Everything Quiz</h1><p>All '+categoryCount+' General Studies categories · '+fmt(gs.length)+' questions · Untimed with autosave</p></div></div>'+
-      '<div class="study-grid">'+cards+'</div></div>';
+      (studyGuide.totals(true).total?studyGuide.highlights(studyGuide.totals(true),'Everything Quiz profile'):'')+'<div class="study-grid">'+cards+'</div></div>';
   }
   function open(k,fresh=false,missed=null){
     if(!Object.hasOwn(modes,k))k='topics';
@@ -2972,8 +2986,9 @@ const bigQuiz=(()=>{
       weak.set(label,(weak.get(label)||0)+1);
     });
     const top=[...weak].sort((a,b)=>b[1]-a[1]).slice(0,5);
-    return '<article class="panel bq-results">'+everyday.art(0)+'<p class="eyebrow">Everything Quiz · '+(game.filter?'Review':modes[active].name)+'</p>'+
+    return pbBack33('section:everything-quiz','quiz formats')+'<article class="panel bq-results">'+everyday.art(0)+'<p class="eyebrow">Everything Quiz · '+(game.filter?'Review':modes[active].name)+'</p>'+
       '<h1>'+Math.round(game.score*100/list.length)+'% correct</h1><p>'+fmt(game.score)+' of '+fmt(list.length)+' correct'+(missed.length?' · '+fmt(missed.length)+' to review':' · Perfect round!')+'</p>'+
+      studyGuide.highlights(studyGuide.round(list,game.picks),'This round')+
       (top.length?'<h2>Review next</h2><ul>'+top.map(([label,n])=>'<li>'+esc(label)+' <b>'+n+' missed</b></li>').join('')+'</ul>':'')+
       '<div class="bq-actions">'+(missed.length?button('big:retry','Retry missed questions','solid'):'')+
       button('big:fresh','New full round',missed.length?'':'solid')+button('section:studies','All topics','text link')+'</div></article>';
@@ -2987,7 +3002,7 @@ const bigQuiz=(()=>{
     const content=q.bio?biographies.quiz(q,opts):q.entry?shelves.quiz(q,opts):q.reach?schoolQuestions.quiz(q,opts):q.everyday?everyday.quiz(q,opts):q.road?roadQuiz(q,opts,false,answered):
       q.gameInfo?videoGames.quiz(q,opts,false):questionHeading(q)+opts;
     app.innerHTML='<div class="bq-wrap"><div class="bq-head"><h1>Everything Quiz</h1>'+
-      button('section:studies','Save &amp; exit','')+'</div>'+
+      '<div class="pb-tools33">'+pbBack33('section:everything-quiz','quiz formats')+pbPause33()+'</div>'+'</div>'+
       '<article class="panel exercise bq-game"><div class="bq-meta"><span>'+esc(game.filter?'Review':modes[active].name)+' · '+fmt(game.i+1)+' of '+fmt(list.length)+'</span><span>'+fmt(game.score)+' correct</span></div>'+
       progress(game.picks.length,list.length)+'<div class="eyebrow">'+esc(topicLabel(q))+'</div>'+content+
       (answered?'<div role="status" class="feedback '+(correct?'positive':'negative')+'"><strong>'+(correct?'✓ Correct!':'Correct answer · '+esc(q.answer))+'</strong><p>'+esc(q.explanation)+'</p>'+source(q)+'</div>'+advanceControl(game.i===list.length-1):'<p class="bq-key">Choose an answer or press 1–4</p>')+
@@ -3031,14 +3046,44 @@ const bigQuiz=(()=>{
 })();
 
 </script>
-<script src="./arcade.js?v=32"></script>
+<script src="./arcade.js?v=33"></script>
 <script>
 'use strict';
 const app=document.getElementById('app');
 const header=document.getElementById('header');
 const modal=document.getElementById('dialog');
 const statusBox=document.getElementById('notice');
+function pbBack33(action,title='Back'){
+  return button(action,icon('back33',17)+'<span>Back</span>','pb-nav33','title="Back to '+esc(title)+'" aria-label="Back to '+esc(title)+'"');
+}
+function pbPause33(){
+  return button('hold33',icon('pause33',16)+'Pause','pb-hold33','aria-keyshortcuts="p" title="Pause (P)"');
+}
+function pauseStudy33(){
+  if(modal.open||StudyPrefs.isOpen||document.getElementById('pb-pause33'))return;
+  let resume=()=>{};
+  if(arcade.active){resume=arcade.hold();if(!resume)return;}
+  else if(knowledgeTest.running){resume=knowledgeTest.hold();if(!resume)return;}
+  else if(session?.kind==='quiz'&&studyLevels.seconds(section)&&!session.result&&session.answers[session.i]===undefined){
+    resume=studyLevels.hold();if(!resume)return;
+  }else if(session?.kind==='buzz'&&!session.frozen&&!session.result){
+    const s=session;clearInterval(timer);resume=()=>{if(session===s)s.resume33()};
+  }else if(playing){const line=pausedLine;stop();resume=()=>playLines(line)}
+  window.studyVoice.stop();
+  const overlay=document.createElement('dialog');overlay.id='pb-pause33';
+  overlay.setAttribute('aria-labelledby','pb-pause-title33');
+  overlay.innerHTML=companion(ETERNAL)+'<h2 id="pb-pause-title33">Paused</h2><p>Take a breather. Your place is safe.</p><button type="button" autofocus>'+icon('play',18)+'Resume</button><small>Press P or Esc to return</small>';
+  const last=document.activeElement;
+  const end=(back=false)=>{if(!overlay.isConnected)return;overlay.close();overlay.remove();window.removeEventListener('popstate',leave);if(!back){resume();if(last?.isConnected)last.focus({preventScroll:true});}};
+  const leave=()=>end(true);
+  window.addEventListener('popstate',leave);
+  overlay.addEventListener('cancel',e=>{e.preventDefault();end()});
+  overlay.querySelector('button').onclick=()=>end();
+  overlay.addEventListener('keydown',e=>{e.stopPropagation();if(e.key.toLowerCase()==='p'&&!e.repeat)end()});
+  document.body.append(overlay);overlay.showModal();
+}
 const paths={
+  back33:'M14.5 5 7.5 12l7 7',pause33:'M8 5v14M16 5v14',
   flame:'M12 22C3 22 2 13 7 8c0 4 2 4 2 4 0-3 5-6 3-10 6 3 10 11 7 16-1 2-4 4-7 4Zm0 0c-4-1-3-5 0-8 0 2 5 6 0 8',
   focus:'M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5',
   shrink:'M8 3v5H3m13-5v5h5m0 8h-5v5M8 21v-5H3',
@@ -3177,7 +3222,9 @@ function mark(q,values){
 function rememberGrade(q,right,saveNow=true){
   if(saveNow)review.log();
   if(!right&&record(q).dueAt)stats[q.id]={...stats[q.id],dueAt:Math.min(record(q).dueAt,Date.now()+60000)};
-  stats[q.id]={...stats[q.id],known:right,review:!right,seenAt:Date.now()};
+  stats[q.id]={...stats[q.id],...studyGuide.score(q,right),known:right,review:!right,seenAt:Date.now()};
+  if(saveNow&&!right&&typeof window.pbNudge33==='function'&&record(q).t33[0]-record(q).t33[1]===2&&(section==='big-quiz'||(mode==='quiz'&&!studyLevels.seconds(section))))window.pbNudge33(q.sourceTopic||q.topic);
+  if(saveNow&&right&&(section==='big-quiz'||(mode==='quiz'&&session?.kind==='quiz'&&!arcade.active)))studyGuide.reward([q]);
   if(saveNow)save('progress',stats);
 }
 function record(q){return stats[q.id]||{};}
@@ -3433,7 +3480,7 @@ const countdown=(()=>{
     const number=el.querySelector('.time-value b'),fill=el.querySelector('.time-fill');
     let prior=-1;
     function draw(){
-      if(!el.isConnected)return;
+      if(!el.isConnected||document.getElementById('pb-pause33')?.open)return;
       const ms=end-Date.now();
       const {seconds,width,phase}=state(ms,total);
       if(fill.style.width!==width)fill.style.width=width;
@@ -3522,7 +3569,7 @@ function finish(){
     if(s.kind==='test')rememberGrade(q,correct,false);
     return n+Number(correct);
   },0);
-  if(s.kind==='test'){save('progress',stats);review.log(s.list.length);}
+  if(s.kind==='test'){save('progress',stats);review.log(s.list.length);studyGuide.reward(s.list.filter((q,i)=>q.answer===s.answers[i]));}
   render();
   if(s.score===s.list.length)StudyPrefs.play('win',app.querySelector('#activity h2'));
 }
@@ -3602,6 +3649,11 @@ function buzzRound(){
     s.words++;
     document.getElementById('words').textContent=words.slice(0,s.words).join(' ');
     if(s.words>=words.length){clearInterval(timer);s.frozen=true;render();}
+  };
+  s.resume33=()=>{
+    const remaining=(words.length-s.words)*pace;
+    countdown.follow('clue-clock',s.revealMs,Date.now()+remaining);
+    timer=setInterval(update,pace);
   };
   timer=setInterval(update,pace);update();
 }
@@ -3812,6 +3864,17 @@ function pair(id){
   StudyPrefs.play(hit?(s.done.size===s.list.length?'win':'right'):'wrong',app.querySelector('.pairs button.right')||app.querySelector('#activity .panel'));
 }
 async function handle(action){
+  if(action==='hold33'){pauseStudy33();return;}
+  if(action==='profile33'){navigate('section:games');arcade.act('panel-profile');return;}
+  if(action.startsWith('drill33:')){studyGuide.practice(action.slice(8));return;}
+  if(action==='return33'){
+    const route=session?.drill33?'profile33':section==='learn'?'section:learn':'gallery';
+    if(session&&!session.result&&['quiz','test','match','buzz'].includes(session.kind)){
+      decide('Leave this round?','Your graded answers are saved. The unfinished round will end.','Leave round','exit33:'+route);return;
+    }
+    return handle(route);
+  }
+  if(action.startsWith('exit33:')){modal.close();session=null;return handle(action.slice(7));}
   if(action==='arcade'){
     if(section==='studies')section='everything';
     openLesson('All topics','game');return;
@@ -3969,6 +4032,7 @@ function changeMethod(el){
     message('');
 }
 document.addEventListener('keydown',event=>{
+  if(event.target.closest?.('#beaver33,#pb-pause33,.pb-drill33,.pb-nav33,.pb-hold33'))return;
   if(arcade.active){arcade.keys(event);return;}
   if(section==='big-quiz'){bigQuiz.keys(event);return;}
   if(inGallery&&!ib.has(section)&&!university.has(section)&&event.key==='/'&&!event.target.closest('input,textarea,select')&&!modal.open&&!StudyPrefs.isOpen){
@@ -4001,7 +4065,11 @@ document.addEventListener('keydown',event=>{
 readRoute();
 if(!inGallery)fillDeck();
 render();
+if(arcade.active&&location.hash==='#profile'){
+  arcade.act('panel-profile');history.replaceState(history.state,'',location.href.split('#')[0]);
+}
 
 </script>
+<script src="./beaver.js?v=33"></script>
 </body>
 </html>

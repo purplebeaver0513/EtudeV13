@@ -839,9 +839,10 @@
     @media(max-width:1100px){.top-card{grid-template-columns:1fr}.stats-strip{max-width:580px}}
     @media(max-width:600px){body{padding:22px 16px}.top-card{padding-bottom:12px}h1{font-size:1.8rem}.intro-text{font-size:1rem}.stat{padding:12px 10px}.planner-transfer small{width:100%}}
   </style>
-<script src="./etude-controls.js"></script>
+<script src="./etude-controls.js?v=33"></script>
 <link rel="stylesheet" href="./Upload-1/study/room-night.css">
 <link rel="stylesheet" href="./etude-controls.css">
+<link rel="stylesheet" href="./beaver.css?v=33">
 </head>
 <body>
   <div class="page">
@@ -911,6 +912,12 @@
           <div class="tasks-layout">
             <section class="task-list-panel" aria-labelledby="currentTasksHeading">
               <h3 id="currentTasksHeading">Current tasks</h3>
+              <div class="pb-alerts33">
+                <strong>Device reminders</strong>
+                <p id="pb-alert-note" role="status"></p>
+                <div><button id="pb-enable" type="button">Enable alerts</button><button id="pb-check" hidden type="button">Send test alert</button></div>
+                <small>Keep a tab open for alerts. For reminders when Étude is closed, add the task to your device calendar. Task names may appear on your lock screen.</small>
+              </div>
               <ul class="task-list" id="taskList" aria-live="polite"></ul>
               <div class="empty-state" id="emptyTasks">
                 <strong>No tasks yet.</strong>
@@ -930,6 +937,10 @@
                 <input id="taskDueDate" type="date" />
               </div>
 
+              <div class="field">
+                <label for="pb-remind">Remind me <span class="tiny-note">(optional)</span></label>
+                <input id="pb-remind" type="datetime-local" />
+              </div>
               <div class="field">
                 <label for="taskPriority">Priority</label>
                 <select id="taskPriority">
@@ -1071,7 +1082,7 @@
         for (const task of tasks) {
           if (!task || typeof task !== "object") throw new Error("The backup contains an invalid task.");
           if (task.priority && !["low", "medium", "high"].includes(task.priority)) throw new Error("The backup contains an invalid priority.");
-          result.tasks.push({id: String(task.id ?? ""), text: text(task.text, "task"), dueDate: date(task.dueDate, true), priority: task.priority || "medium"});
+          result.tasks.push({id: String(task.id ?? ""), text: text(task.text, "task"), dueDate: date(task.dueDate, true), remindAt: typeof task.remindAt==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(task.remindAt)&&Number.isFinite(Date.parse(task.remindAt))?task.remindAt:"", priority: task.priority || "medium"});
         }
         for (const event of events) {
           if (!event || typeof event !== "object") throw new Error("The backup contains an invalid event.");
@@ -1188,7 +1199,7 @@
         id: String(task.id || createId()),
         text: task.text || "Untitled task",
         dueDate: task.dueDate || "",
-        priority: task.priority || "medium"
+        remindAt: typeof task.remindAt==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(task.remindAt)&&Number.isFinite(Date.parse(task.remindAt))?task.remindAt:"", priority: task.priority || "medium"
       };
     }
 
@@ -1402,6 +1413,7 @@
         }
 
         main.appendChild(title);
+        window.pbTask33?.(task,meta);
         main.appendChild(meta);
 
         const deleteButton = document.createElement("button");
@@ -1612,12 +1624,14 @@
         id: createId(),
         text: text,
         dueDate: taskDueDate.value,
+        remindAt: document.getElementById("pb-remind").value,
         priority: taskPriority.value
       });
 
       saveAll();
       taskInput.value = "";
       taskDueDate.value = "";
+      document.getElementById("pb-remind").value="";
       taskPriority.value = "medium";
       taskInput.focus();
       renderAll("tasks");
@@ -1793,5 +1807,14 @@
     saveAll();
     renderAll();
   </script>
+<dialog id="pb-edit" aria-label="Edit reminder">
+  <form id="pb-reminder-form">
+    <h2>Edit reminder</h2><p id="pb-task-title"></p>
+    <label for="pb-time">Local date and time</label><input type="datetime-local" id="pb-time" required>
+    <div><button type="submit" class="primary-btn">Save reminder</button>
+    <button type="button" id="pb-clear">Remove</button><button type="button" id="pb-cancel">Cancel</button></div>
+  </form>
+</dialog>
+<script src="./beaver.js?v=33"></script>
 </body>
 </html>
