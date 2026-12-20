@@ -54,7 +54,7 @@
 
   <link rel="stylesheet" href="./people.css">
   <link rel="stylesheet" href="./countries-v25.css">
-  <link rel="stylesheet" href="./arcade.css">
+  <link rel="stylesheet" href="./arcade.css?v=32">
 </head>
 <body>
   <header class="etude-bar"><div id="header"></div></header>
@@ -3031,7 +3031,7 @@ const bigQuiz=(()=>{
 })();
 
 </script>
-<script src="./arcade.js"></script>
+<script src="./arcade.js?v=32"></script>
 <script>
 'use strict';
 const app=document.getElementById('app');
@@ -3105,13 +3105,13 @@ function notice(s){
   noticeTimer=setTimeout(()=>statusBox.hidden=true,5200);
 }
 const rootPath=new URL('./',document.baseURI).pathname;
-const prefix='etude-study-v1:'+rootPath;
+const prefix=portable.prefix;
 const serverKey='etude-ai-server:'+rootPath;
 function load(k,fallback){
   try{return JSON.parse(localStorage.getItem(prefix+k))??fallback;}catch{return fallback;}
 }
 function save(k,v){
-  try{localStorage.setItem(prefix+k,JSON.stringify(v));return true;}
+  try{portable.write(k,v);return true;}
   catch{notice('Browser storage is full or blocked. This change lasts until you reload.');return false;}
 }
 const stats=load('progress',{});
@@ -3770,7 +3770,7 @@ function navigate(action){
     const item=studyCatalog.byID.get(section);
     if(!item||item.prep||section==='pack')section='everything';
     const target=!inGallery&&item&&!item.prep&&deck.length?topic:'All topics';
-    if(arcade.active){arcade.act('home');return;}
+    if(arcade.active){arcade.act('dashboard');return;}
     studio.leave();openLesson(target,'game');
   }
   else if(action.startsWith('section:'))chooseSection(action.slice(8));
@@ -3795,6 +3795,7 @@ function answer(index){
   s.answers[s.i]=value;
   if(s.kind!=='test')rememberGrade(q,value===q.answer);
   if(s.kind!=='test')s.streak=value===q.answer?s.streak+1:0;
+  if(s.kind==='buzz')arcade.classic(s,q,value===q.answer,s.i+1===s.list.length);
   if(s.kind==='buzz'&&value===q.answer)s.points+=Math.max(1,Math.ceil(3*(1-s.words/q.prompt.split(' ').length)));
   render();
   if(s.kind!=='test')StudyPrefs.play(value===q.answer?'right':'wrong');
@@ -3806,6 +3807,7 @@ function pair(id){
   if(s.left===id){s.done.add(id);rememberGrade(s.list.find(q=>q.id===id),true);}
   else{notice('Try another pairing.');}
   const hit=s.left===id;
+  arcade.classic(s,s.list.find(q=>q.id===s.left),hit,s.done.size===s.list.length);
   s.left=null;render();
   StudyPrefs.play(hit?(s.done.size===s.list.length?'win':'right'):'wrong',app.querySelector('.pairs button.right')||app.querySelector('#activity .panel'));
 }
