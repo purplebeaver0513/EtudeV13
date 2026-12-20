@@ -284,13 +284,18 @@
   const gyro36=document.getElementById('pb-gyro36'),rider36=document.getElementById('pb-rider36');
   const spin36={angle:0,rate:-.11};
   let lastHit36=null,ambient36=null,halfW36=0,halfH36=0,strength36=1;
-  const acts35=['read','spin','nap'];
+  const acts35=['read','spin','nap','dance','juggle','magic'];
   function resetRoll36(){
     spin36.angle=spin36.rate=0;
     gyro36.style.transform='';
   }
   function paintRoll36(angle){
-    const extra=ambient36?.kind==='nap'?17:ambient36?6:0;
+    // Keep the brim attached and the sleeping face upright throughout a nap.
+    if(ambient36?.kind==='nap'){
+      const fade=Math.min(1,ambient36.elapsed/550,(TRICK_MS36-ambient36.elapsed)/550);
+      angle=(angle-Math.round(angle))*(1-fade);
+    }
+    const extra=ambient36?.kind==='nap'?17:ambient36?13:0;
     const [x,y]=edgeOffset36(flight35,angle,halfW36,halfH36,extra);
     gyro36.style.transform=`translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${angle.toFixed(6)}turn)`;
   }
@@ -482,7 +487,10 @@
     <svg class="paws35" viewBox="0 0 70 42" shape-rendering="crispEdges"><path fill="#127082" d="M42 31h6v10l-3-3-3 3z"/><path fill="#391b56" d="M0 20h4v-4h9v3h4v8h-4v4H3v-4H0zm70 0h-4v-4h-9v3h-4v8h4v4h10v-4h3z"/><path fill="#aa62c4" d="M3 22h3v-3h5v3h3v4h-3v2H5v-2H3zm64 0h-3v-3h-5v3h-3v4h3v2h6v-2h2z"/></svg></span>`;
   const sleep35=`<svg class="night35" viewBox="0 0 52 31" shape-rendering="crispEdges"><path fill="#2d194a" d="M0 30v-9h3v-8h5V8h5V4h6V1h13v3h7v4h4v5h4v5h5v10h-9v-4h-5v-6h-4v12z"/><path fill="#5682ee" d="M5 24V14h5V9h5V6h5V3h10v3h7v4h4v5h4v6h-5v-5h-6v-4h-3v12z"/><path fill="#d1f9ff" d="M2 22h30v6H2zm41-3h7v7h-7z"/><path fill="#ffea76" d="M18 8h3v4h3v2h-3v4h-3v-4h-3v-2h3z"/></svg><i class="zz35">z</i><i class="zz35">z</i><i class="zz35">Z</i>`;
   const orbit35='<span class="orbit35"><i>✦</i><i>✦</i><i>✦</i></span>';
-  const props36={spin:orbit35,read:book35,nap:sleep35,win:crown35};
+    const dance38=`<svg class="phones38" viewBox="0 0 50 31" shape-rendering="crispEdges"><path fill="#26174b" d="M0 31V12h4V7h5V3h6V0h20v3h6v4h5v5h4v19H37V13h3V9h-5V6H15v3h-5v4h3v18z"/><path fill="#ffd75d" d="M5 13V8h5V5h6V2h18v3h6v3h5v5h-3V9h-4V6h-5V5H17v2h-6v3H8v3z"/><path fill="#eb4e92" d="M2 15h9v13H2zm37 0h9v13h-9z"/><path fill="#ffabd9" d="M3 16h3v8H3zm37 0h3v8h-3z"/></svg><i class="note38">♪</i><i class="note38">♫</i><i class="note38">♪</i>`;
+  const juggle38=['#65eeff','#ffca3e','#ff6da4'].map((c,i)=>`<span class="arc38" style="--phase:${-i*.66}s"><svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#271641" d="M3 0h6v2h2v2h1v5h-2v2H8v1H3v-2H1V8H0V4h1V2h2z"/><path fill="${c}" d="M4 1h4v2h2v5H8v2H4V9H2V4h2z"/><path fill="white" d="M4 2h3v2H4v2H3V3h1z"/></svg></span>`).join('')+`<b class="paw38"></b><b class="paw38"></b>`;
+  const magic38=`<svg class="wand38" viewBox="0 0 30 46" shape-rendering="crispEdges"><path stroke="#25113e" stroke-width="7" d="M4 43 20 11"/><path stroke="#ef9747" stroke-width="3" d="M4 43 20 11"/><path fill="#ffdf64" stroke="#5a2361" stroke-width="2" d="m19 1 3 6 7 1-5 6 1 7-6-4-7 4 2-8-6-5 8-1z"/><path fill="white" d="M18 6h2v4h4v2h-4v3h-2v-3h-3v-2h3z"/></svg><i class="star38">✦</i><i class="star38">✧</i><i class="star38">✦</i>`;
+  const props36={dance:dance38,juggle:juggle38,magic:magic38,spin:orbit35,read:book35,nap:sleep35,win:crown35};
   let show35=null;
   function mount36(target,kind){
     const prop=document.createElement('span');
@@ -541,7 +549,7 @@
     const show=stage35(target,kind,TRICK_MS36);
     show.control=panel.querySelector('[data-guide="'+kind+'"]');
     show.control.setAttribute('aria-pressed','true');
-    const lines={spin:'Watch me spin!',read:'Just one more chapter…',nap:'A quick power nap…'};
+    const lines={spin:'Watch me spin!',read:'Just one more chapter…',nap:'A quick power nap…',dance:'I’ve got the beat!',juggle:'One, two, three… catch!',magic:'A little stardust!'};
     el('quote').textContent=lines[kind];
   }
   function lastSpin36(){
@@ -561,7 +569,7 @@
     banner.innerHTML=`<div class="ticket35"><span aria-hidden="true">${coin35}</span><div><strong>Perfect corner!</strong>
       <span>${paid?'+'+CORNER_COINS+' coins':'Couldn’t save coins'}</span></div></div>`;
     document.body.append(banner);
-    if(paid&&!room)arcade.syncCorner(paid);
+    if(paid&&!room){arcade.syncCorner(paid);if(typeof home38!=='undefined')home38.refresh()}
     if(paid)StudyPrefs.cornerChime?.();
     face.style.setProperty('--jump-x',dx*14+'px');
     face.style.setProperty('--jump-y',dy*31+'px');
@@ -697,11 +705,12 @@
       ${live?'<small>Finish or leave this round to start another.</small>':room?profileLink:
         `<div>${weak?`<button class="pb-action33" data-guide="practice">Quick practice</button>`:`<button class="pb-action33" data-guide="mix">Everything Quiz</button>`}${profileLink}</div>`}
       </div>`;
-    const costume=`<p>Choose a study guide. Unlock more looks in Games.</p><div class="pb-faces33">${[ETERNAL,...p.owned.filter(i=>i!==ETERNAL&&crew[i])].map(i=>`<button data-guide="skin" data-id="${i}" aria-pressed="${i===id}">${companion(i)}<span>${i===ETERNAL?'Beaver':crew[i][0]}</span></button>`).join('')}</div><small>Your guide is separate from your game character.</small>`;
+    const costume=`<p>Choose a study guide. Unlock more looks in the Shop.</p><div class="pb-faces33">${[ETERNAL,...p.owned.filter(i=>i!==ETERNAL&&crew[i])].map(i=>`<button data-guide="skin" data-id="${i}" aria-pressed="${i===id}">${companion(i)}<span>${i===ETERNAL?'Beaver':crew[i][0]}</span></button>`).join('')}</div><small>Your guide is separate from your game character.</small>`;
     const play=`<div class="pb-play33"><button id="pb-avatar33" data-guide="boop" aria-label="Boop companion">${companion(id)}</button>
       <p id="pb-quote33" role="status">Pick a trick or tap me!</p>
       <div class="tricks35">
         <button data-guide="spin" aria-pressed="false" title="30 seconds · Tap again to stop">Spin</button><button data-guide="read" aria-pressed="false" title="30 seconds · Tap again to stop">Read</button><button data-guide="nap" aria-pressed="false" title="30 seconds · Tap again to stop">Nap</button>
+        <button data-guide="dance" aria-pressed="false" title="30 seconds · Tap again to stop">Dance</button><button data-guide="juggle" aria-pressed="false" title="30 seconds · Tap again to stop">Juggle</button><button data-guide="magic" aria-pressed="false" title="30 seconds · Tap again to stop">Magic</button>
         <button data-guide="boop">Boop</button><button data-guide="snack">Feed</button><button data-guide="catch">Catch me</button></div>
       <small class="record35">${coin35}<b>${Number(p.cornerHits35)||0} perfect corner${p.cornerHits35===1?'':'s'}</b> · ${CORNER_COINS} coins each</small>${lastSpin36()}${throwInfo37()}</div>`;
     const toggle34=reducedQuery.matches?'<small>Reduced motion is on</small>':
@@ -735,7 +744,7 @@
       if(e.detail===0)chip.focus();
       return;
     }
-    if(['spin','read','nap'].includes(cmd))return perform35(el('avatar'),cmd);
+    if(acts35.includes(cmd))return perform35(el('avatar'),cmd);
     if(['boop','snack'].includes(cmd))return reaction(cmd);
     if(cmd==='catch'){close();playingPos=pos;playing=true;round=0;catchMe();return;}
     if(cmd==='skin'){

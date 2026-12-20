@@ -12,7 +12,7 @@ window.etudeNavigation = (()=>{
 };
   const icon=(name,size=18)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>';
   const links=[
-    ['studies','General Studies','globe','./index.html'],
+    ['studies','General Studies','globe','./index.html?app=studies'],
     ['university','University Prep','cap','./index.html?app=university'],
     ['ib','IB Prep','ib','./index.html?app=ib'],
     ['learn','Learn anything','spark','./index.html?app=learn'],

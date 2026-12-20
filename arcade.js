@@ -93,7 +93,80 @@ function createPlayerStore(options={}){
     if(meta().dirty)return 'Saving…';
     return 'Cloud saved';
   }
-  async function connect(secret,name,existing){
+    // Passwords wrap the same random key used by pre-V38 saves. The two derived
+  // halves are used separately for server access and local key wrapping.
+  let loginName=account?.handle||'';
+  function username(input){
+    const handle=String(input).trim().toLowerCase();
+    if(!/^[a-z0-9][a-z0-9_]{2,23}$/.test(handle))throw Error('Use 3–24 letters, numbers or underscores. Start with a letter or number.');
+    return handle;
+  }
+  const rememberHandle=handle=>{
+    if(!account||!same()||!handle||loginName===handle)return;
+    username(handle);loginName=handle;put(auth,{...account,handle});callback();
+  };
+  async function passKey(handle,password,salt){
+    if(!globalThis.crypto?.subtle)throw Error('Use the HTTPS site to sign in.');
+    if(!password||password.length>256)throw Error('Enter your password.');
+    if(!/^[a-f0-9]{32}$/.test(salt))throw Error('Login service unavailable.');
+    const base=await crypto.subtle.importKey('raw',encoder().encode(password),'PBKDF2',false,['deriveBits']);
+    const bytes=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:encoder().encode('etude:password:1:'+handle+':'+salt),iterations:600000},base,512));
+    const aes=await crypto.subtle.importKey('raw',bytes.slice(32),'AES-GCM',false,['encrypt','decrypt']);
+    return {loginProof:hex(bytes.slice(0,32)),aes};
+  }
+  const wrapParams=(iv,handle)=>({name:'AES-GCM',iv,additionalData:encoder().encode('etude:key:1:'+handle)});
+  async function envelope(handle,password,key){
+    if([...password].length<15||password.length>256||!password.trim())throw Error('Use a password of at least 15 characters. A few unrelated words work well.');
+    const salt=hex(crypto.getRandomValues(new Uint8Array(16))),iv=crypto.getRandomValues(new Uint8Array(12));
+    const {loginProof,aes}=await passKey(handle,password,salt);
+    const wrapped=encode(iv)+encode(new Uint8Array(await crypto.subtle.encrypt(wrapParams(iv,handle),aes,encoder().encode(key))));
+    return {handle,salt,loginProof,wrapped}
+  }
+  async function unlock(handle,password){
+    const {salt}=await request('salt',undefined,{handle});
+    const {loginProof,aes}=await passKey(handle,password,salt);
+    const {wrapped}=await request('unlock',undefined,{handle,loginProof});
+    try{
+      const b=Uint8Array.from(atob(wrapped),c=>c.charCodeAt(0));
+      const key=new TextDecoder().decode(await crypto.subtle.decrypt(wrapParams(b.slice(0,12),handle),aes,b.slice(12)));
+      if(!valid(key))throw Error();
+      return {key,loginProof};
+    }catch{throw Error('Could not unlock your save. Try your recovery key.')}
+  }
+  async function register(name,password,nickname){
+    const handle=username(name),key=normal(generate());
+    return connect(key,nickname,false,await envelope(handle,password,key));
+  }
+  async function signin(name,password){
+    const {key}=await unlock(username(name),password);
+    await connect(key,'',true);
+  }
+  async function verify(value){
+    if(!account||!same())throw Error('Please log in again.');
+    if(!loginName){
+      if(normal(value)!==account.key)throw Error('Check your private save key.');
+      return;
+    }
+    const unlocked=await unlock(loginName,value);
+    if(unlocked.key!==account.key)throw Error('This password belongs to another account.');
+    return unlocked.loginProof;
+  }
+  async function setPassword(name,old,password){
+    const handle=loginName||username(name);
+    const current=await verify(old);
+    const {proof}=await keys(account.key);
+    const payload=await envelope(handle,password,account.key);
+    if(!same())throw Error('Account changed. Please reload.');
+    const row=await request(loginName?'rotate':'bind',proof,{...payload,current});
+    rememberHandle(row.handle);
+  }
+  async function remove(value){
+    await verify(value);
+    if(!same()||busy||conflict||pending||meta().dirty)throw Error('Sync your latest progress before deleting your account.');
+    await sync('erase');
+    if(error)throw Error(error);
+  }
+  async function connect(secret,name,existing,details=null){
     const key=normal(secret),slot=random(),creds=await keys(key);
     let row,data;
     if(existing){
@@ -105,14 +178,14 @@ function createPlayerStore(options={}){
       data=collect(base);
       data['arcade26:profile']=JSON.stringify({...get(base+'arcade26:profile',{}),nickname});
       const sealed=await seal(data,creds.aes,1);
-      row=await request('save',creds.proof,{sealed,rev:0});
+      row=await request(details?'register':'save',creds.proof,{sealed,rev:0,...details});
     }
     if(get(auth))throw Error('A player is already signed in. Refresh the page.');
     const id='user29:'+slot+':';
     try{
       replace(base+id,data);
       put(auth+':rev:'+id,{revision:row.revision,modified:row.modified});
-      put(auth,{slot,key});
+      put(auth,{slot,key,handle:row.handle||details?.handle||""});
     }catch(e){
       replace(base+id,{});
       throw Error('The account exists but this browser cannot save it. Keep the key and free up browser storage.');
@@ -141,7 +214,7 @@ function createPlayerStore(options={}){
       conflict=pending=0;
       if(meta().dirty)schedule();
     }else{
-      const row=await request('check',creds.proof);
+      const row=await request('check',creds.proof);rememberHandle(row.handle);
       if(row.revision>meta().revision){
         if(meta().dirty)conflict=row.revision;
         else pending=row.revision;
@@ -186,7 +259,7 @@ function createPlayerStore(options={}){
     setInterval(wake,35000);
     sync()
   }
-  return {namespace,generate,connect,sync,touched,watch,message,logout,
+  return {namespace,generate,connect,sync,touched,watch,message,logout,register,signin,verify,remove,setPassword,get handle(){return loginName},
     read:(k,f)=>get(prefix+k,f),write(k,v){if(!same())throw Error('Account changed. Reload the page.');put(prefix+k,v);touched(k)},
     get active(){return !!account}, get key(){return account?display(account.key):''},
     info:()=>({busy:!!busy,pending,conflict,error,...meta()}),
@@ -476,6 +549,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   function rollDay(){
     if(player.date!==day()){player.date=day();player.clear=[];}
   }
+  let opening38='';
   function enter(){
     if(active)return paint();
     active=true;
@@ -487,7 +561,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     const savedGoals=player.mythicDays.length,oldBonus33=player.bonusDate33;const prize33=creditGoal(player);
     if(prize33||oldBonus33!==player.bonusDate33||savedGoals!==player.mythicDays.length)save(key+'profile',player);
     chosenPack=collectionTier=-1;
-    view=returnPicker?'picker':'overview';returnPicker=false;custom=null;editor=null;revealed=null;newKey=alert29=accountView='';
+    view=opening38||'picker';opening38='';returnPicker=false;custom=null;editor=null;revealed=null;newKey=alert29=accountView='';
     rollDay();
     draft=null;r=null;
     document.title='Games · '+(section==='everything'?'General Studies':pageTitle())+' · Étude';
@@ -505,11 +579,10 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     save(checkpoint(),r);
   }
   function top(){
-    const back=r||draft?pbBack33('arc:home','Games'):pbBack33('arc:panel-overview','Dashboard');
+    const back=r||draft?pbBack33('arc:home','Games'):pbBack33('section:home','Dashboard');
     const here=r?names[r.kind]:draft?names[draft.kind]:'Games';
     return `<div class="ar-top"><div>${back}<span class="ar-slash">/</span><h1>${here}</h1>${r&&r.phase!=='end'?pbPause33():''}</div>
-      <div class="ar-scoreline">${pet(player.wear,'smallpet29')}${gem(num(player.coins))}<span class="ar-level" title="${player.xp} XP in total">${icon('stars',17,true)} Level ${rank()} ${bar(player.xp%100,100)}<small>${player.xp%100}/100 XP</small></span>
-      ${studio.daily()}<span class="ar-goal" title="Answer five different questions correctly today">${icon('check',17)} ${Math.min(player.clear.length,5)}/5 today</span></div></div>`;
+      ${r||draft?'':`<div class="g-menu38">${mini('panel-sets','My sets','cards')}${mini('newset','Create set','cards','d-blue')}</div>`}</div>`;
   }
   function boon(){
     return rank()<2?'At level 2, a phoenix feather can save you once per quest.':
@@ -534,7 +607,14 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   function lobby(){
     const old=saved(),available=lobbyDeck.length;
     const intro=custom?`<div class="setnote29"><div><strong>${esc(custom.title)}</strong> · ${available} question${available===1?'':'s'}</div>${btn('setup-arena','Host in Sky Arena','ar-main')}</div>`:'';
-    return settingRow()+intro+`<div class="ar-feature">${scene(0)}<div class="ar-intro"><div class="ar-label">Solo RPG &nbsp; · &nbsp; 3 battles</div>
+    return (custom?'':`<section class="feature38">
+      <div class="feature-team38" aria-hidden="true"><i class="v38-actor hero2"></i><i class="v38-actor hero0"></i><i class="v38-actor hero7"></i></div>
+      <div><small>Real-time RPG</small><h2>Starfall Vale</h2>
+      <p>Pick a party of three. Break enemy attacks and rebuild the valley.</p>
+      <button type="button" class="go38" data-h38="vale">${icon('play',18)} Play adventure</button></div>
+      </section>
+      <section class="runCard38"><div aria-hidden="true">${companion(ETERNAL)}</div><div><h2>Comet Dash</h2><p>Double jump over spikes and catch falling stars.</p></div>
+      <button type="button" data-h38="dash" class="go38">${icon('play',16)} Play run</button></section>`)+`<h2 class="quizhead38">Quiz games</h2>`+settingRow()+intro+`<div class="ar-feature">${scene(0)}<div class="ar-intro"><div class="ar-label">Solo RPG &nbsp; · &nbsp; 3 battles</div>
       <h2>Crown of Dawn</h2><p>Choose a hero, outwit three guardians and take back the crown. Spend your gold wisely.</p>
       <div class="ar-row">${old?btn('resume','Resume battle '+(old.stage+1),'ar-gold'):''}${btn('setup-quest',old?'New quest':'Play campaign',old?'ar-ghost':'ar-gold',!available)}</div></div>
       <div class="ar-cast">${person(1)}${person(0)}${person(2)}</div></div>
@@ -544,7 +624,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       ${highlight('echo','Written recall','Answer without choices, explain why and check your reasoning.')}</div>
       ${custom?'':`<div class="ar-classics"><b>Classic games</b>${button('buzz',icon('timer',19)+'Buzzer round','ar-classic',available?'':'disabled')}
       ${button('match',icon('grid',18)+'Match pairs','ar-classic',new Set(deck.map(q=>q.answer)).size>1?'':'disabled')}
-      <span>${num(available)} questions · ${player.crowns} crowns · ${player.vaults} vaults</span></div>`}`;
+      <span>${num(available)} questions</span></div>`}`;
   }
   function opt(k,value,label,description='',illustration=''){
     return btn(k+'-'+value,illustration+`<span><b>${label}</b>${description?'<small>'+description+'</small>':''}</span>`,'ar-option',false,'aria-pressed="'+(draft[k]===value)+'"');
@@ -968,7 +1048,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       ['board','unlock'].includes(r.phase)?puzzle():question();
     const status=r&&r.phase!=='end'?`<div class="ar-context"><b>${esc(scopeName())}</b><span>${r.kind==='quest'?'Battle '+(r.stage+1)+' of 3 · Autosave':r.party?'One device':r.clock?r.clock+' sec per question':'Untimed'}</span></div>`:'';
     app.innerHTML=`<div class="ar-shell${r?' ar-run':''}">${dashMode?'':top()}${status}${page}</div>`;
-    if(dashMode)statusUpdate();
+    if(dashMode)statusUpdate();else if(!draft&&!r)document.title='Games · Étude';
     if(focus==='feedback'){
       el('feedback')?.focus({preventScroll:true});
       app.querySelector('.ar-advance')?.scrollIntoView({block:'nearest'});
@@ -1000,10 +1080,15 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     const [a,v]=command.split('-'),n=Number(v);
     if(['draw','inspect','equip','preview'].includes(a)&&(!Number.isInteger(n)||command!==a+'-'+n))return;
     let focus='page';
+    if(a==='games'){
+      if(r||draft)return act('home');
+      if(custom){exit();return enter()}
+      return switchPage('picker');
+    }
     if(a==='dashboard'||a==='quitdash'){
       if(a==='dashboard'&&r&&r.phase!=='end'&&r.kind!=='quest')return decide('Leave this game?','The current round will end.','Leave game','arc:quitdash');
       if(a==='quitdash')modal.close();
-      r=draft=null;player=profileNow();rollDay();return switchPage('overview');
+      r=draft=null;return chooseSection('home');
     }
     if(!r&&!draft&&['panel','picker','inspect','browse','preview','draw','equip','use','editset','newset','resumeedit','selectq','addq','delq','importq','saveset','saveplay','removeset','discard','signup','signin','copykey','createaccount','login','syncnow','restore','override','logout','erase'].includes(a))return dashAct(a,v,n);
     if(a==='quick'&&custom){begin('quick');return paint('page')}
@@ -1087,7 +1172,6 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     if(t.id==='ar-topic'){returnPicker=true;openLesson(t.value,'game')}
   }
   function keys(e){
-    if(view==='account'&&e.key==='Enter'&&e.target.id==='ar-signkey'){e.preventDefault();accountAct('login');return}
     if(!r||e.repeat||e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||modal.open||StudyPrefs.isOpen||e.target.closest('input,textarea,select,summary,a'))return;
     if(r.phase==='ask'&&r.kind!=='echo'&&/^[1-4]$/.test(e.key)){
       e.preventDefault();grade(+e.key-1);
@@ -1124,7 +1208,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     save(key+'profile',p);
   }
   // The home screen stays separate from the V28 game picker and its setup pages.
-  let view='overview',returnPicker=false,custom=null,editor=null,questionIndex=0,revealed=null,accountView='',newKey='',alert29='',saving=false;
+  let view='picker',returnPicker=false,custom=null,editor=null,questionIndex=0,revealed=null,accountView='',newKey='',alert29='',saving=false;
   const setKey='arcade29:sets',draftKey='arcade29:draft';
   const mySets=()=>load(setKey,[]);
   const pet=(id,cls='')=>'<span class="p29 '+cls+'">'+companion(id)+'</span>';
@@ -1325,15 +1409,16 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
 
   const mini=(cmd,label,ic='',cls='')=>btn(cmd,(ic?icon(ic,18):'')+label,'d-btn '+cls);
   function badge29(){return `<span class="sync29" data-sync-label>${esc(portable.message())}</span>`}
-  function tabs(){
-    const entries=[['overview','Dashboard','grid'],['profile','Profile','person'],['sets','My sets','cards'],['shop','Shop','spark'],['collection','Collection','stars']];
-    return `<div class="d-tabs">${entries.map(([v,t,i])=>btn('panel-'+v,icon(i,18)+t,'d-tab',false,view===v||v==='sets'&&view==='editor'?'aria-current="page"':'')).join('')}</div>`
-  }
   function dash(){
-    const logged=portable.active;
-    return `<div class="d-hub"><div class="d-toolbar"><div class="pb-heading33">${view==='overview'?pbBack33('section:studies','General Studies'):pbBack33(view==='editor'?'arc:panel-sets':view==='shop'&&chosenPack>=0?'arc:browse':'arc:panel-overview',view==='editor'?'My sets':view==='shop'&&chosenPack>=0?'Shop':'Dashboard')}<h1>Games</h1></div><div>${btn('panel-shop',gem(num(player.coins)),'wallet29',false,'aria-label="'+player.coins+' coins. Open shop"')}${btn('panel-account',icon('person',18)+(logged?esc(player.nickname||'Account'):'Sign in')+badge29(),'account29')}</div></div>${tabs()}
+    const shopping=view==='shop'||view==='collection';
+    const title={shop:'Shop',collection:'Collection',sets:'My sets',editor:'Set editor',account:'Account',profile:'Study profile'}[view];
+    const [dest,label]=view==='editor'?['arc:panel-sets','My sets']:view==='sets'?['arc:picker','Games']:view==='shop'&&chosenPack>=0?['arc:browse','Shop']:['section:home','Dashboard'];
+    const switcher=view==='shop'?mini('panel-collection','My collection','stars'):mini('panel-shop','Shop','spark');
+    document.title=title+' · Étude';
+    return `<div class="d-hub"><div class="d-toolbar"><div class="pb-heading33">${pbBack33(dest,label)}<h1>${title}</h1></div>
+      <div>${shopping?switcher+btn('panel-shop',gem(num(player.coins)),'wallet29',false,'aria-label="'+player.coins+' coins. Open shop"'):''}</div></div>
       <div id="ar-sync-alert" class="sync-alert29"></div>
-      ${view==='overview'?overview():view==='profile'?studyGuide.profile():view==='sets'?setsScreen():view==='editor'?editScreen():view==='shop'?shopScreen():view==='collection'?collectionScreen():accountScreen()}</div>`
+      ${view==='profile'?studyGuide.profile():view==='sets'?setsScreen():view==='editor'?editScreen():view==='shop'?shopScreen():view==='collection'?collectionScreen():setsScreen()}</div>`
   }
   function setRow(set,i){
     return `<div class="set-row29"><span class="file29">${icon('cards',21)}</span><div><b>${esc(set.title)}</b><small>${set.cards.length} question${set.cards.length===1?'':'s'}</small></div>${mini('editset-'+i,'Edit')}${mini('use-'+i,'Play','play','d-blue')}</div>`
@@ -1346,26 +1431,6 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       ${!all&&list.length>3?mini('panel-sets','See all '+list.length+' sets'):''}</div>`;
   }
   function setsScreen(){return setsList(true)}
-  function overview(){
-    const logged=portable.active;
-    const sc=player.total?Math.round(100*player.correct/player.total)+'%':'—';
-    const metrics=[['quiz','Accuracy',sc,player.total?num(player.correct)+' of '+num(player.total)+' right':'No answers yet'],['game','Games finished',num(player.matches),'Solo and online'],['flame','Best streak',num(player.best),'Correct in a row'],['stars','Quest crowns',num(player.crowns),num(player.vaults)+' vaults cleared']];
-    const recent=player.history.slice(0,5);
-    return `<div class="d-main"><div class="d-sky">${scene(1)}<div class="d-lead"><div class="d-eyebrow">${icon('stars',17)} Level ${rank()} <span>·</span> ${num(player.xp)} XP</div>
-      <h2>${logged?'Hello, '+esc(player.nickname||'player'):'Ready to play?'}</h2>
-      <div class="d-xp">${bar(player.xp%100,100)}<span>${100-player.xp%100} XP to level ${rank()+1}</span></div>
-      <div class="d-buttons">${mini('picker','Play games','play','d-yellow')}${mini('newset','Create set','cards','d-glass')}</div>
-      </div>${btn('panel-collection',pet(player.wear)+'<span>'+esc(crew[player.wear][0])+' · Change</span>','d-character')}</div>
-      <div class="d-box daily29"><div class="d-row"><h2>Daily goal</h2>${studio.daily()}</div>
-      <div class="daily-num">${Math.min(5,player.clear.length)}<span> / 5</span> ${gem('+50')}</div>
-      <p>Earn 10 coins per new correct answer today.</p>
-      <div class="ticks29">${Array.from({length:5},(_,i)=>'<i class="'+(i<player.clear.length?'met':'')+'"></i>').join('')}</div><small>${dailyMsg()}</small></div></div>
-      <div class="d-metrics">${metrics.map(([ic,title,n,detail],i)=>`<div class="d-box m${i}"><div>${icon(ic,19)} ${title}</div><strong>${n}</strong><small>${detail}</small></div>`).join('')}</div>
-      ${studyGuide.highlights(studyGuide.totals())}<div class="d-main lower29">${setsList(false)}
-      <div class="d-box d-offer"><div><h2>Character shop</h2><p>${player.owned.length} of ${crew.length} collected</p>${mini('panel-shop','Open shop','spark','d-violet')}</div>${journal(2)}</div></div>
-      <div class="d-box recent29"><div class="d-row"><h2>Recent games</h2>${logged?mini('panel-account','Manage account','person'):mini('panel-account','Save across devices','person')}</div>
-      ${recent.length?recent.map(h=>`<div class="history29"><div><strong>${esc(h.name)}</strong><small>${esc(h.title)}</small></div><span>${h.rank?'Rank '+h.rank+' · ':''}${h.right}/${h.total} correct</span>${gem('+'+h.coins)}<small>${new Date(h.at).toLocaleDateString('en-CA',{month:'short',day:'numeric'})}</small></div>`).join(''):'<p>Finish a game to see your results and coins here.</p>'}</div>`
-  }
   function markTracker(){
     const count=player.bookmarks,ready=count===BOOKMARKS;
     return `<div class="marks32${ready?' ready32':''}">
@@ -1505,7 +1570,13 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   function switchPage(next){
     if(view==='editor'&&next!=='editor')captureEdit();
     newKey=alert29=accountView='';revealed=null;
-    view=next;paint('page');
+    view=next;
+    if(section==='everything'&&topic==='All topics'&&typeof history!=='undefined'){
+      const url=new URL(location.href);
+      url.searchParams.set('app',['profile','shop','sets','collection'].includes(next)?next:'games');
+      try{history.replaceState(history.state,'',url)}catch{}
+    }
+    paint('page');
   }
   function editActions(a,n){
     if(a==='use'){const s=mySets()[n];if(s){setupCustom(s);paint('page')}return}
@@ -1561,76 +1632,19 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     }
     save(draftKey,editor);paint();el('prompt')?.focus();
   }
-  function accountScreen(){
-    const s=portable.info(),name=player.nickname||'Player';
-    const authError=alert29||s.error;
-    const warning=authError?'<p class="d-issue" role="alert">'+esc(authError)+'</p>':'';
-    const syncButtons=s.conflict?`<div class="conflict29"><h3>Two devices have changes</h3><p>Your newest changes are still here. Choose which version you want to keep.</p>${mini('restore','Use cloud save')} ${mini('override','Keep this device')}</div>`:
-      s.pending?`<p>Your other device has a newer save.</p>${mini('restore','Load cloud save','check','d-blue')}`:'';
-    const secret=k=>`<div class="savekey29"><code>${esc(k)}</code>${mini('copykey','Copy key')}</div>`;
-    return `<div class="d-box accountpanel29">${pet(player.wear)}
-    ${portable.active?`<h2>${esc(name)}</h2><p>${badge29()}</p>
-      <p>Last cloud save · ${s.modified?esc(new Date(s.modified).toLocaleString()):'Waiting for sync'}</p>${warning}
-      ${syncButtons}
-      <div class="d-buttons">${mini('syncnow','Sync now','history','d-blue')}${mini('logout','Sign out')}</div>
-      <details><summary>Sign in on another device</summary><p>Open Games, choose Sign in and paste this private key. Anyone who has it can use your account. Store it in your password manager.</p>${secret(portable.key)}</details>
-      <details><summary>Manage account</summary><p>Sign out before leaving a shared computer. We cannot recover lost keys. Permanent deletion removes the cloud copy and signs this device out.</p>
-      ${mini('erase','Delete cloud account','','d-red')}</details>`:
-    `<h2>Take your progress with you</h2><p>Keep your games, levels, characters, coins, sets and study progress in sync. Planner, notes, files and recordings stay on this device.</p>
-      <div class="d-buttons">${mini('signin','Sign in','person',accountView!=='create'?'d-blue':'')}${mini('signup','Create account','stars',accountView==='create'?'d-blue':'')}</div>
-      ${accountView==='create'?`<div class="d-auth"><label>Player nickname<input id="ar-nick" maxlength="18" placeholder="Choose a nickname" value="${esc(player.nickname||'')}"></label>
-      <h3>Your private save key</h3>${secret(newKey)}
-      <p>Use this key to sign in on any device. Keep it secret. It cannot be recovered if you lose it and sign out everywhere.</p>
-      <label class="confirm29"><input type="checkbox" id="ar-confirmkey">I saved my key and want to copy my guest progress and question sets to this account.</label>
-      ${mini('createaccount','Create and sync','check','d-blue')}</div>`:
-      `<div class="d-auth"><label>Private save key<input id="ar-signkey" type="password" maxlength="70" autocomplete="off" spellcheck="false" placeholder="ET-…"></label>
-      ${mini('login','Sign in with key','person','d-blue')}<p>Your guest save stays separate. You’ll stay signed in here until you sign out.</p></div>`}
-      ${warning}`}
-    <p class="small29">${saving?'Connecting…':'Cloud saves need an internet connection. A six-digit room code only joins a game.'}</p></div>`
-  }
   function statusUpdate(){
+    if(typeof home38!=='undefined')home38.refresh();
     if(!active||view==='picker'||draft||r)return;
     for(const e of app.querySelectorAll('[data-sync-label]'))e.textContent=portable.message();
     const s=portable.info(),banner=el('sync-alert');
     if(banner)banner.innerHTML=portable.active&&view!=='account'&&(s.pending||s.conflict||s.error)?mini('panel-account',portable.message()+' · Review','history'):'';
-    if(view==='account'&&portable.active&&!saving&&!s.busy&&!app.querySelector('details[open]')){
-      const box=app.querySelector('.accountpanel29');if(box?.outerHTML)box.outerHTML=accountScreen()
-    }
-  }
-  async function accountAct(a){
-    if(saving)return;
-    if(a==='signup'||a==='signin'){
-      if(a==='signup'&&!newKey)newKey=portable.generate();
-      accountView=a==='signup'?'create':'login';alert29='';paint();
-      (a==='signup'?el('nick'):el('signkey'))?.focus();return;
-    }
-    if(a==='copykey'){
-      try{await navigator.clipboard.writeText(portable.active?portable.key:newKey);notice('Private save key copied. Keep it somewhere safe.')}
-      catch{notice('Select the save key and copy it manually.')}return
-    }
-    if(a==='createaccount'&&!el('confirmkey')?.checked)return notice('Save your private key, then check the box to continue.');
-    const nick=el('nick')?.value||'';
-    if(a==='login'&&!el('signkey')?.value.trim())return notice('Paste your private save key first.');
-    alert29='';saving=true;
-    const msg=app.querySelector('.small29');if(msg)msg.textContent='Connecting…';
-    try{
-      if(a==='login')await portable.connect(el('signkey').value,'',true);
-      if(a==='createaccount')await portable.connect(newKey,nick,false);
-      if(a==='syncnow'){await portable.sync();if(portable.message()==='Cloud saved')notice('Your cloud save is up to date.')}
-      if(a==='restore'&&confirm('Replace this device’s account progress with the cloud copy? Your guest save is separate.'))await portable.sync('cloud');
-      if(a==='override'&&confirm('Replace the other device’s cloud save with this copy?'))await portable.sync('device');
-      if(a==='logout'){
-        await portable.sync();
-        if(!portable.logout()&&confirm('There are unsynced changes. Discard these local changes and sign out?'))portable.logout(true)
-      }
-      if(a==='erase'&&confirm('Permanently delete your cloud progress, sets, coins and collection? This cannot be undone.'))await portable.sync('erase');
-    }catch(e){alert29=e.message||'Could not connect.'}
-    finally{saving=false;if(active&&view==='account'){paint();if(el('nick'))el('nick').value=nick}}
   }
   function dashAct(a,v,n){
     if(a==='panel'){
+      if(v==='account')return home38.open('profile');
       if(v==='shop')chosenPack=-1;
-      if(['overview','profile','sets','shop','collection','account'].includes(v))switchPage(v);return;
+      if(v==='overview')return chooseSection('home');
+      if(['profile','sets','shop','collection','account'].includes(v))switchPage(v);return;
     }
     if(a==='picker')return switchPage('picker');
     if(a==='inspect'&&Number.isInteger(n)&&journalCatalog[n]&&['shop','collection'].includes(view)){
@@ -1647,7 +1661,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       p.wear=n;if(!save(key+'profile',p))return;player=p;rollDay();
       revealed=null;collectionTier=-1;switchPage('collection');return notice(crew[n][0]+' equipped.');
     }
-    if(['signup','signin','copykey','createaccount','login','syncnow','restore','override','logout','erase'].includes(a))return accountAct(a);
+
     return editActions(a,n);
   }
   document.addEventListener('input',e=>{
@@ -1683,7 +1697,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       storeRun();paint();
     }
   }
-  return {enter,exit,act,keys,classic,hold,syncGuide(id){if(player)player.guide33=id;},
+  return {enter,exit,act,keys,classic,hold,launch(v){opening38=v},opening(){return opening38},syncGuide(id){if(player)player.guide33=id;},
     syncCorner(p){
       if(!active)return;
       const old=player?.coins;

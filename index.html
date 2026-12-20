@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>General Studies · Étude</title>
   <meta name="description" content="Explore IB Prep, University Prep, countries, islands and general knowledge with flashcards, quizzes, audio, practice tests and games. Make your own topic with AI.">
-  <link rel="icon" href="./favicon.svg?v=37">
+  <link rel="icon" href="./favicon.svg?v=38">
   <script>
     // This check must also work when none of the external files can load.
     (() => {
@@ -37,7 +37,7 @@
       location.replace('./room.html' + location.search + location.hash);
   </script>
   
-  <script src="./etude-controls.js?v=37"></script>
+  <script src="./etude-controls.js?v=38"></script>
   <link rel="stylesheet" href="./Upload-1/study/study.css">
   <link rel="stylesheet" href="./Upload-1/study/expanded.css">
   <link rel="stylesheet" href="./etude-controls.css">
@@ -55,7 +55,8 @@
   <link rel="stylesheet" href="./people.css">
   <link rel="stylesheet" href="./countries-v25.css">
   <link rel="stylesheet" href="./arcade.css?v=32">
-<link rel="stylesheet" href="./beaver.css?v=37">
+<link rel="stylesheet" href="./beaver.css?v=38">
+<link rel="stylesheet" href="./home38.css?v=38">
 </head>
 <body>
   <header class="etude-bar"><div id="header"></div></header>
@@ -3046,7 +3047,9 @@ const bigQuiz=(()=>{
 })();
 
 </script>
-<script src="./arcade.js?v=37"></script>
+<script src="./arcade.js?v=38"></script>
+<script src="./home38.js?v=38"></script>
+<script src="./vale38.js?v=38"></script>
 <script>
 'use strict';
 const app=document.getElementById('app');
@@ -3169,7 +3172,8 @@ const modes={cards:'Flashcards',quiz:'Multiple choice',podcast:'Podcast',test:'P
 function routeSection(){
   const key=new URLSearchParams(location.search).get('app');
   if((key==='pack'||window.etudeEmbedded)&&window.parent&&window.parent!==window)return 'pack';
-  if(key==='games')return 'everything';
+  if(!key||key==='home')return 'home';
+  if(['games','shop','collection','sets','profile'].includes(key))return 'everything';
   if(['reach','reach-for-the-top','schoolreach'].includes(key))return 'everything-quiz';
   if(['united-kingdom','britain','great-britain'].includes(key))return 'uk';
   if(key==='southafrica')return 'south-africa';
@@ -3266,7 +3270,7 @@ let inGallery=false;
 function updateTopicURL(push=false){
   const url=new URL(location.href),value=topic.replace(/^@/,'');
   if(inPack())return;
-  if(section==='studies')url.searchParams.delete('app');
+  if(section==='home')url.searchParams.delete('app');
   else url.searchParams.set('app',section);
   url.searchParams.delete('topic');
   url.searchParams.delete('person');
@@ -3279,6 +3283,10 @@ function updateTopicURL(push=false){
     url.searchParams.set('topic',validTopic(section,value)==='All topics'?'all':value);
     if(isGeography()&&direction!=='mixed')url.searchParams.set('direction',direction);
   }
+  if(mode==='game'&&section==='everything'&&topic==='All topics'){
+    url.searchParams.set('app',arcade.opening()||'games');
+    url.searchParams.delete('mode');url.searchParams.delete('topic');
+  }
   if(push||url.href!==location.href){
     try{history[push?'pushState':'replaceState']({gallery:inGallery},'',url);}
     catch(err){
@@ -3289,8 +3297,10 @@ function updateTopicURL(push=false){
 }
 function readRoute(){
   const params=new URLSearchParams(location.search);
-  const requested=params.get('app')==='games'?'all':params.get('topic');
-  if(studyCatalog.byID.has(section)&&(params.get('app')==='games'||params.get('mode')==='game'))mode='game';
+  const route=params.get('app'),panel=['shop','collection','sets','profile'].includes(route);
+  if(panel)arcade.launch(route);
+  const requested=route==='games'||panel?'all':params.get('topic');
+  if(studyCatalog.byID.has(section)&&(panel||route==='games'||params.get('mode')==='game'))mode='game';
   topic=validTopic(section,requested);
   bioPart=section==='people'?biographies.validPart(topic,params.get('chapter')):'';
   if(section==='people')biographies.restore(params.get('person')||biographies.people.find(p=>p.name===topic)?.id);
@@ -3327,6 +3337,8 @@ function showGallery(){
 }
 function fillDeck(){
   const all=allCards(), pool=directionCards(all);
+  // The arcade samples by difficulty itself. Avoid mixing and re-sorting the entire catalog.
+  if(mode==='game'&&topic==='All topics'){deck=all;position=0;flipped=false;return;}
   if(topic==='All topics')deck=mixTopics(section==='everything'?shuffle(pool):pool);
   else if(topic.startsWith('@')){
     const group=studyCatalog.byID.get(section);
@@ -3423,6 +3435,8 @@ function questionHeading(q){
 }
 function render(){
   if(inPack()){packFrame();return;}
+  document.documentElement?.classList?.toggle?.('home-mode38',section==='home');
+  if(section==='home')return home38.render();
   topbar();
   if(ib.nodes.has(section))return ib.browse(ib.nodes.get(section));
   if(university.nodes.has(section)){campus.browse(university.nodes.get(section));return;}
@@ -3822,7 +3836,7 @@ function navigate(action){
     const item=studyCatalog.byID.get(section);
     if(!item||item.prep||section==='pack')section='everything';
     const target=!inGallery&&item&&!item.prep&&deck.length?topic:'All topics';
-    if(arcade.active){arcade.act('dashboard');return;}
+    if(arcade.active){arcade.act('games');return;}
     studio.leave();openLesson(target,'game');
   }
   else if(action.startsWith('section:'))chooseSection(action.slice(8));
@@ -3865,7 +3879,7 @@ function pair(id){
 }
 async function handle(action){
   if(action==='hold33'){pauseStudy33();return;}
-  if(action==='profile33'){navigate('section:games');arcade.act('panel-profile');return;}
+  if(action==='profile33'){if(!arcade.active)navigate('section:games');arcade.act('panel-profile');return;}
   if(action.startsWith('drill33:')){studyGuide.practice(action.slice(8));return;}
   if(action==='return33'){
     const route=session?.drill33?'profile33':section==='learn'?'section:learn':'gallery';
@@ -3898,7 +3912,7 @@ async function handle(action){
   if(a==='pack-classic'){packConnector.classic();return;}
   if(a==='pack-weak'){const pending=deck.filter(q=>!record(q).known||review.due(q));if(pending.length)review.start('smart',review.size,pending);else notice('All cards learned.');return;}
   if(a==='review-all'){chooseSection('everything');openLesson('Due now');return;}
-  if(studio.active()&&(studio.act(a,value)||review.change(a,value)))return;
+  if(section!=='home'&&studio.active()&&(studio.act(a,value)||review.change(a,value)))return;
   if(['section','gallery','study','filter','direction','mode','new'].includes(a)){
     if(knowledgeTest.running||(s?.kind==='test'&&!s.result)){
       decide('Leave this test?','Your unsubmitted answers will be lost.','Leave test','leave:'+action);
@@ -4033,6 +4047,7 @@ function changeMethod(el){
 }
 document.addEventListener('keydown',event=>{
   if(event.target.closest?.('#beaver33,#pb-pause33,.pb-drill33,.pb-nav33,.pb-hold33'))return;
+  if(document.getElementById('vale38')?.open||document.getElementById('profile38')?.open)return;
   if(arcade.active){arcade.keys(event);return;}
   if(section==='big-quiz'){bigQuiz.keys(event);return;}
   if(inGallery&&!ib.has(section)&&!university.has(section)&&event.key==='/'&&!event.target.closest('input,textarea,select')&&!modal.open&&!StudyPrefs.isOpen){
@@ -4065,11 +4080,11 @@ document.addEventListener('keydown',event=>{
 readRoute();
 if(!inGallery)fillDeck();
 render();
-if(arcade.active&&location.hash==='#profile'){
-  arcade.act('panel-profile');history.replaceState(history.state,'',location.href.split('#')[0]);
+if(arcade.active&&['#profile','#shop','#sets','#collection','#account'].includes(location.hash)){
+  arcade.act('panel-'+location.hash.slice(1));history.replaceState(history.state,'',location.href.split('#')[0]);
 }
 
 </script>
-<script src="./beaver.js?v=37"></script>
+<script src="./beaver.js?v=38"></script>
 </body>
 </html>
