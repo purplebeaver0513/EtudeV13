@@ -100,7 +100,10 @@ const arcade=(()=>{
     const isPublic=section==='everything'||section==='everyday'||studyCatalog.categories.some(c=>c.id===section);
     const id=isPublic?section:'everything';
     const publicTopic=studyCatalog.byID.get(id).topics.includes(topic)&&id!=='everything';
-    const link=new URL('https://etude-sky-arena.frontk.chatgpt.site/');
+    // Share the same GitHub Pages path as this installation. Private and local
+    // file copies still use the public landing page so guests can always join.
+    const onPages=['https://purplebeaver0513.github.io','http://127.0.0.1:4173'].includes(location.origin);
+    const link=onPages?new URL('./play.html',location.href):new URL('https://etude-sky-arena.frontk.chatgpt.site/');
     const host=new URL(link);
     host.searchParams.set('mode','host');
     host.searchParams.set('subject',id);
@@ -111,7 +114,7 @@ const arcade=(()=>{
       <h2>Play on separate devices</h2><p>Share a code and answer together. Your host setup starts with <b>${esc(title)}</b>.</p>
       <div class="ar-row"><a href="${esc(host.href)}" rel="noreferrer" class="sky-host">${icon('game',19)}Host a game</a>
       <a href="${esc(link.href)}" rel="noreferrer">${icon('person',18)}Join with code</a></div>
-      <small>Opens the public Sky Arena page. Only built-in General Studies questions are available online.</small></section>`;
+      <small>${onPages?'Play here and share a room link.':'Opens the public Sky Arena page.'} Online matches use the built-in General Studies questions.</small></section>`;
   }
   function setup(){
     const {kind,hero,count,clock}=draft;
