@@ -18,7 +18,7 @@ html.no-streaks .home-mode38 .streak38,html.no-streaks.home-mode38 #header .stre
 #app .dash38{display:block;padding:24px 0 70px;color:var(--h-ink)}
 :is(.dash38,#profile38) *,#profile38{box-sizing:border-box}
 #app .dash38 :is(h1,h2,h3,p,ul),#profile38 :is(h2,p){margin:0;padding:0;color:inherit}
-#app .panorama38{position:relative;isolation:isolate;display:flex;align-items:center;box-sizing:border-box;min-height:clamp(286px,26vw,330px);padding:32px clamp(30px,4.1vw,58px);color:white;background:linear-gradient(90deg,#171347eb,#171344aa 27%,#150d3c3d 47%,transparent 61%),#161039 url(./home-v38.webp) center 61%/cover no-repeat;border-radius:24px;overflow:hidden;box-shadow:0 4px 12px #0f195510}
+#app .panorama38{position:relative;isolation:isolate;display:flex;align-items:center;box-sizing:border-box;min-height:clamp(286px,26vw,330px);padding:32px clamp(30px,4.1vw,58px);color:white;background-color:#161039;border-radius:24px;overflow:hidden;box-shadow:0 4px 12px #0f195510}
 #app .hello38{max-width:56%}
 #app .hello38 .eyebrow38{color:#edd8ff;font-weight:800;font-size:.82rem;line-height:1;display:flex;align-items:center;gap:7px;letter-spacing:.15em;text-transform:uppercase}
 #app .hello38 .eyebrow38 svg{color:#ffd979}
@@ -133,7 +133,7 @@ html.no-streaks .home-mode38 .streak38,html.no-streaks.home-mode38 #header .stre
  html.home-mode38 #header .tools38 .me38 :is(span,i){width:24px;height:24px}
  html.home-mode38 #header .tools38 svg{width:18px}
  #app .dash38{padding-top:14px}
- #app .panorama38{align-items:flex-end;background:linear-gradient(0deg,#191345 3%,#191345 38%,#1b1255cf 50%,transparent 73%),#191345 url(./home-v38.webp) 96% top/auto 58% no-repeat;min-height:300px;padding:124px 19px 20px;border-radius:18px}
+ #app .panorama38{align-items:flex-end;background-color:#191345;min-height:300px;padding:124px 19px 20px;border-radius:18px}
  #app .hello38{max-width:100%}
  #app .hello38 h1{margin:5px 0 8px;font-size:1.85rem}
  #app .hello38 p{font-size:.94rem}
@@ -402,3 +402,30 @@ html #profile38 button.text38{color:var(--h-accent);border:none;background:none}
  #app .feature38 #play38{margin-top:5px}
 }
 
+
+/* Each panorama and its outgoing frame use the same crop and contrast layer. */
+#app [data-sky42=morning]{--sky42:url(./sky-morning-v42.webp);--shade42:linear-gradient(90deg,#2a1743f5 0%,#3c1e53ce 27%,#3d214d68 46%,transparent 64%)}
+#app [data-sky42=day]{--sky42:url(./sky-day-v42.webp);--shade42:linear-gradient(90deg,#081f49f5 0%,#10305adb 26%,#0a255e85 46%,transparent 64%)}
+#app [data-sky42=sunset]{--sky42:url(./home-v38.webp);--shade42:linear-gradient(90deg,#171347eb,#171344aa 27%,#150d3c3d 47%,transparent 61%)}
+#app [data-sky42=night]{--horizon42:12%;--sky42:url(./sky-night-v42.webp);--shade42:linear-gradient(90deg,#090e39f5,#181446ae 26%,#150d3c22 46%,transparent 61%)}
+#app .panorama38[data-sky42],#app .panorama38 .fade42{background-image:var(--shade42),var(--sky42);background-position:center,center var(--horizon42,48%);background-repeat:no-repeat;background-size:cover}
+#app .panorama38 .fade42{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:1;transition:opacity 1.2s ease}
+#app .panorama38 .fade42.clear42{opacity:0}
+#app .panorama38[data-sky42=day] .eyebrow38{color:#fff6d8}
+#app .panorama38[data-sky42=morning] .eyebrow38{color:#ffebcf}
+html.has39 #app .dash38 .hello38 h1.named42{font-size:clamp(1.85rem,3vw,2.75rem);max-width:22ch;text-shadow:0 2px 10px #120c3d88}
+html.has39 #app .dash38 .hello38 h1.long38.named42{font-size:clamp(1.7rem,2.7vw,2.45rem)}
+#app .hello38 h1.named42 span{white-space:nowrap}
+#app .hello38 p{text-shadow:0 1px 6px #140f36a6}
+@media(max-width:1080px){
+ #app .panorama38[data-sky42],#app .panorama38 .fade42{background-position:center,57% var(--horizon42,48%)}
+}
+@media(max-width:780px) and (min-width:611px){
+ #app .panorama38[data-sky42],#app .panorama38 .fade42{background-image:linear-gradient(90deg,#141441f5,#141441a8 44%,transparent 79%),var(--sky42)}
+}
+@media(max-width:610px){
+ #app .panorama38[data-sky42],#app .panorama38 .fade42{background-image:linear-gradient(180deg,transparent 50px,#181345c7 107px,#191345 153px),var(--sky42);background-size:cover,max(100%,455px) auto;background-position:center,89% top}
+ html.home-mode38.has39 #app .dash38 .panorama38[data-sky42]{padding-top:104px}
+ html.has39 #app .dash38 .hello38 h1.named42{font-size:1.78rem}
+}
+@media(prefers-reduced-motion:reduce){#app .panorama38 .fade42{transition:none}}

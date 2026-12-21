@@ -733,7 +733,7 @@ main#app .ar-shell .peek31 svg{color:var(--indigo);flex-shrink:0}
 .sleeve32 .journal30{width:142px;height:142px;filter:drop-shadow(0 6px 5px #2317353a)}
 .d-hub .pack32 h3{font:700 clamp(1.14rem,1.68vw,1.32rem)/1.18 Lora,Georgia,serif;letter-spacing:-.04em;margin:11px 0 4px}
 .d-hub .pack32 p{font-size:.84rem}
-.d-hub .pack32 .mini-crew29{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:270px;margin:16px auto}
+.d-hub .pack32 .mini-crew29{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:246px;margin:16px auto}
 main#app .ar-shell .face32{padding:0;margin:0;width:100%;height:auto;aspect-ratio:1;min-height:0;min-width:0;display:block;line-height:0;border:0;box-shadow:none;border-radius:50%;background:none;overflow:visible}
 main#app .ar-shell .face32:hover{transform:translateY(-3px)}
 .mini-crew29 .face32 .p29{width:100%}
@@ -812,3 +812,10 @@ dialog.reveal31.forever31{--night:#432665;--sky:#14112e}
 .d-hub .store32 .pack32.pack6{--earth:#8c5b19}
 main#app .ar-shell .pack32.pack6 .d-btn:not(:disabled){background:var(--earth)}
 @media(max-width:600px){.d-hub .bar32 select{flex:1}.d-hub .bar32>select{width:100%}}
+
+.d-hub .odds32 .odds29.markrow32{display:flex;align-items:center;justify-content:space-between}
+.d-hub .odds32 .markrow32 span{display:flex;align-items:center;gap:6px}
+.d-hub .odds32 .odds29.markrow32 .mark32{width:14px}
+.d-hub .odds32 .odds29 .peek31{min-width:0;overflow-wrap:anywhere}
+.d-hub .odds32 .odds29 .peek31 svg{flex:none}
+.game41 .rewards41 .mark-portrait32 svg{max-height:88px}

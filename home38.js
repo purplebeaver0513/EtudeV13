@@ -3,23 +3,92 @@ const home38=(()=>{
   const key='arcade26:profile', player=()=>initPlayer(portable.read(key,{}));
   const n=x=>Number(x||0).toLocaleString('en-CA');
   const art=i=>`<span class="tile-art38 tile38-${i}" aria-hidden="true"></span>`;
-  const avatar=p=>p.avatar38===-1?companion(ETERNAL):p.avatar38>=100&&p.avatar38<=103?`<i class="v38-actor hero${p.avatar38-100}"></i>`:companion(p.owned.includes(p.avatar38)?p.avatar38:p.wear);
+  // The four V38 hero choices use codes 100–103. Keep those saves readable
+  // while giving every new companion, including IDs 100–103, a distinct code.
+  const hero42=i=>i>=100&&i<=103;
+  const picture42=i=>i===ETERNAL?-1:hero42(i)?i+100:i;
+  const fromPicture42=i=>i>=200&&i<=203?i-100:i;
+  const pictureName42=i=>i<0?'Purple Beaver':hero42(i)?['Knight','Ranger','Mage','Healer'][i-100]:crew[fromPicture42(i)][0];
+  function avatar(p){
+    const i=p.avatar38;
+    if(i===-1)return companion(ETERNAL);
+    if(hero42(i))return `<i class="v38-actor hero${i-100}"></i>`;
+    const id=fromPicture42(i);
+    return companion(p.owned.includes(id)?id:p.wear);
+  }
+
+  // Local wall time follows the device, even after travel, sleep or a DST change.
+  function light42(now){
+    const h=now.getHours();
+    return {
+      sky:h<5||h>=20?'night':h<10?'morning':h<17?'day':'sunset',
+      hello:h<5?'Hello':h<12?'Good morning':h<17?'Good afternoon':'Good evening'
+    };
+  }
+  const goalCount42=(p,date)=>p.date===date?Math.min(5,p.clear?.length||0):0;
+  const goalLine42=done=>done===5?'Daily goal complete! Ready for another challenge?':(5-done)+(done===4?' more correct answer':' more correct answers')+' to reach your daily goal.';
+  function followClock42(){
+    if(document.hidden)return;
+    const scene=document.querySelector('#app .panorama38[data-sky42]');
+    if(!scene?.dataset?.sky42)return;
+    const now=new Date(),{sky,hello}=light42(now);
+    const greeting=scene.querySelector('[data-hello42]');
+    if(greeting&&greeting.textContent!==hello)greeting.textContent=hello;
+    if(scene.dataset.sky42!==sky){
+      const old=scene.dataset.sky42;
+      scene.dataset.sky42=sky;
+      // Leave the previous picture in place until the new one can be painted.
+      if(document.documentElement.dataset.motion!=='off'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+        const film=document.createElement('div');
+        film.className='fade42';film.dataset.sky42=old;
+        film.setAttribute('aria-hidden','true');
+        scene.prepend(film);
+        const next=new Image();
+        const fade=()=>{
+          if(film.isConnected)film.classList.add('clear42');
+          setTimeout(()=>film.remove(),1500);
+        };
+        next.onload=next.onerror=fade;
+        next.src=sky==='sunset'?'./home-v38.webp':'./sky-'+sky+'-v42.webp';
+        setTimeout(()=>film.remove(),5000);
+      }
+    }
+    // Refresh goal text at local midnight without resetting forms, dialogs or focus.
+    const date=now.toDateString();
+    if(scene.dataset.date42!==date){
+      scene.dataset.date42=date;
+      const count=goalCount42(player(),date);
+      const line=scene.querySelector('[data-goal42]');
+      if(line)line.textContent=goalLine42(count);
+      const stat=document.querySelector('#app .dash38 .stat38.s38-5');
+      if(stat){
+        stat.querySelector('b').textContent=count+' / 5';
+        stat.querySelector('small').textContent=count===5?'50 coins earned':'Bonus of 50 coins';
+        stat.querySelector('i').style.width=count*20+'%';
+      }
+    }
+  }
+  // A single listener set serves every visit to the dashboard.
+  setInterval(followClock42,15000);
+  document.addEventListener('visibilitychange',followClock42);
+  window.addEventListener('pageshow',followClock42);
+  window.addEventListener('focus',followClock42);
   const action=(code,text,cls='')=>`<button type="button" class="btn38 ${cls}" data-h38="${code}">${text}</button>`;
   const coin=`<svg viewBox="0 0 24 24" height="22" width="22" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffba32" stroke="#bb6a06" stroke-width="1.5"/><circle cx="12" cy="12" r="7.9" fill="#ffdb59" stroke="#fff09a" stroke-width="1.6"/><path d="m12 5 1.9 4.6L19 11l-5.1 2-1.9 5-2-5-5-2 5-1.4Z" fill="#bd6906"/></svg>`;
   function render(){
     document.title='Étude · Dashboard';
     const p=player(),logged=portable.active,me=p.nickname||'',lv=1+Math.floor(p.xp/100);
-    const done=p.date===new Date().toDateString()?Math.min(5,p.clear?.length||0):0;
+    const now=new Date(),date=now.toDateString(),{sky,hello}=light42(now),done=goalCount42(p,date);
     const topic=studyGuide.totals();
     header.innerHTML=`${window.sidebar39?.lead('home')||''}
       <div class="tools38"><span class="streak38" title="Daily study streak">${icon('flame',21,true)} ${review.streak()}<span> ${review.streak()===1?'day':'days'}</span></span>
       <button class="purse38" type="button" data-h38="shop" title="Open shop">${coin}<span id="cash38">${n(p.coins)}</span></button>
       <button class="me38" type="button" data-h38="profile" aria-haspopup="dialog" aria-label="Profile"><span aria-hidden="true">${avatar(p)}</span>Profile</button>
       <button type="button" data-do="settings" class="pref38" aria-label="Settings" title="Settings">${icon('settings',21)}</button></div>`;
-    const landing=`<section class="panorama38"><div class="hello38">
+    const landing=`<section class="panorama38" data-sky42="${sky}" data-date42="${date}"><div class="hello38">
        <span class="eyebrow38">${icon('stars',16,true)} ${logged?'Level '+lv+' &nbsp; · &nbsp; '+n(p.xp)+' XP':'Study & play'}</span>
-       <h1 class="${me.length>10?'long38':''}">${me?'Hi, '+esc(me)+'!':'Welcome to Étude'}</h1>
-       <p>${logged?(done===5?'Daily goal complete! Ready for another challenge?':(5-done)+(done===4?' more correct answer':' more correct answers')+' to reach your daily goal.'):'Keep your progress, coins and characters across devices.'}</p>
+       <h1 class="${me?'named42':''}${me.length>10?' long38':''}">${me?'<span data-hello42>'+hello+'</span>, '+esc(me)+'!':'Welcome to Étude'}</h1>
+       <p${logged?' data-goal42':''}>${logged?goalLine42(done):'Keep your progress, coins and characters across devices.'}</p>
        <div class="calls38">${logged?button('section:studies',icon('globe',19)+'General Studies','btn38 primary38')+action('profile','My profile','glass38'):action('create','Create account','primary38')+action('login','Log in','glass38')}</div>
        ${logged?'<button class="sync38" type="button" data-h38="profile" data-cloud38>'+esc(portable.message())+'</button>':''}
        </div></section>`;
@@ -37,6 +106,11 @@ const home38=(()=>{
     app.innerHTML=`<div class="dash38">${landing}
       <div class="row38"><h2>Your progress</h2>${action('collection',icon('spark',16)+'Collection · '+p.owned.length+'/'+crew.length,'text38')}</div>
       <section class="stats38" aria-label="Game statistics">${ms.map(([ic,label,v,note,bar],i)=>`<div class="stat38 s38-${i}"><span>${icon(ic,17)}${label}</span><b>${v}</b><small>${note}</small>${bar==null?'':`<div class="track38"><i style="width:${bar}%"></i></div>`}</div>`).join('')}</section>
+      <button class="record41" type="button" data-h38="board">
+        <span class="crest41" aria-hidden="true">${icon('stars',24,true)}</span><span><small>Crown of Dawn · Personal best</small>
+        <strong>${n(p.bestBattle40)} ${p.bestBattle40===1?'battle':'battles'} cleared</strong></span>
+        <span class="link41">Leaderboard ${icon('next',18)}</span>
+      </button>
       ${window.plan39?.html()||''}
       <div class="lower38"><section class="progress38"><div class="row38"><h3>Study insights</h3>${button('profile33','All topics','text38')}</div>
        <p>${topic.total?n(topic.right)+' of '+n(topic.total)+' right across '+n(topic.rows.length)+' topics':'Answer a few questions to find your strongest and weakest topics.'}</p>
@@ -97,9 +171,9 @@ const home38=(()=>{
         ${line(action('create','Create account','solid38'),action('login','Log in'))}
         ${line(action('progress','Study profile'),action('collection','Collection'))}`);
     }else if(next==='edit'){
-      const icons=[-1,100,101,102,103,...p.owned.filter(x=>x!==ETERNAL&&crew[x])];
-      const selected=icons.includes(p.avatar38)?p.avatar38:p.wear===ETERNAL?-1:p.wear;
-      body=nick+`<fieldset><legend>Profile picture</legend><div class="icons38">${icons.map(i=>`<label title="${esc(i<0?'Purple Beaver':i>=100?['Knight','Ranger','Mage','Healer'][i-100]:crew[i][0])}"><input aria-label="${esc(i<0?'Purple Beaver':i>=100?['Knight','Ranger','Mage','Healer'][i-100]:crew[i][0])}" type="radio" name="avatar" value="${i}" ${i===selected?'checked':''}><span>${avatar({...p,avatar38:i})}</span></label>`).join('')}</div></fieldset>
+      const icons=[-1,100,101,102,103,...p.owned.filter(x=>x!==ETERNAL&&crew[x]).map(picture42)];
+      const selected=icons.includes(p.avatar38)?p.avatar38:picture42(p.wear);
+      body=nick+`<fieldset><legend>Profile picture</legend><div class="icons38">${icons.map(i=>`<label title="${esc(pictureName42(i))}"><input aria-label="${esc(pictureName42(i))}" type="radio" name="avatar" value="${i}" ${i===selected?'checked':''}><span>${avatar({...p,avatar38:i})}</span></label>`).join('')}</div></fieldset>
         <small>This picture is separate from your equipped game companion.</small>`+line(submit('Save changes'),cancel);
     }else if(next==='create'){
       body='<p>Your games, coins, sets and study progress will carry over. Notes, files and tasks stay on this device.</p>'+user+nick+fresh+line(submit('Create account'),action('login','Log in'));
@@ -171,7 +245,7 @@ const home38=(()=>{
     if(!cmd||busy)return;
     if(cmd==='close')return close();
     if(cmd==='vale')return vale38.open();
-    if(cmd==='dash')return comet38.open();
+    if(cmd==='board')return companions41.board();
     if(['sets','shop','collection'].includes(cmd)){
       close();return handle('section:'+cmd);
     }
