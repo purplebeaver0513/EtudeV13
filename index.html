@@ -57,6 +57,7 @@
   <link rel="stylesheet" href="./arcade.css?v=32">
 <link rel="stylesheet" href="./beaver.css?v=38">
 <link rel="stylesheet" href="./home38.css?v=38">
+<link rel="stylesheet" href="./compass39.css?v=39">
 </head>
 <body>
   <header class="etude-bar"><div id="header"></div></header>
@@ -2684,7 +2685,7 @@ const studio=(()=>{
         'side-topic text'+(topic===id?' selected-topic':''),'data-needle="'+esc(studyCatalog.normalize(title))+'"'+(topic===id?' aria-current="true"':''));
     };
     const pinned=(key,name,ic,rows)=>button('filter:'+key,icon(ic,16)+name+'<small>'+rows.length+'</small>','pin-topic text'+(topic===key?' selected-topic':''),rows.length?'':'disabled');
-    const custom=sets.filter(s=>s.section===section);
+    const custom=(section==='learn'&&window.sets39?sets39.all():sets).filter(s=>s.section===section);
     const list=groups.filter(g=>g.id!=='personal'&&(!shelfGroup||g.id===shelfGroup)).map(g=>{
       const body=g.items.filter(r=>r.id!=='All topics').map(r=>entry(r.id,r.label,
         r.id.startsWith('~')?r.cards:directionCards(r.cards),r.id.startsWith('@')?'grid':'')).join('');
@@ -3047,9 +3048,10 @@ const bigQuiz=(()=>{
 })();
 
 </script>
-<script src="./arcade.js?v=38"></script>
-<script src="./home38.js?v=38"></script>
+<script src="./arcade.js?v=39"></script>
+<script src="./home38.js?v=39"></script>
 <script src="./vale38.js?v=38"></script>
+<script src="./workspace39.js?v=39"></script>
 <script>
 'use strict';
 const app=document.getElementById('app');
@@ -3173,7 +3175,7 @@ function routeSection(){
   const key=new URLSearchParams(location.search).get('app');
   if((key==='pack'||window.etudeEmbedded)&&window.parent&&window.parent!==window)return 'pack';
   if(!key||key==='home')return 'home';
-  if(['games','shop','collection','sets','profile'].includes(key))return 'everything';
+  if(['games','shop','collection','sets','discover','profile'].includes(key))return 'everything';
   if(['reach','reach-for-the-top','schoolreach'].includes(key))return 'everything-quiz';
   if(['united-kingdom','britain','great-britain'].includes(key))return 'uk';
   if(key==='southafrica')return 'south-africa';
@@ -3205,7 +3207,7 @@ let localAvailable = false;
 const modelOptions = {expectedOutputs:[{type:'text',languages:['en']}]};
 if(window.LanguageModel?.availability) {
   window.LanguageModel.availability(modelOptions).then(state=>{
-    localAvailable = state!=='unavailable';
+    localAvailable = state!=='unavailable';window.learn39?.available(state);
     const control=document.getElementById('engine');
     if(control&&localAvailable&&!server&&!control.dataset.edited&&!document.getElementById('import')?.value){
       control.value='local';
@@ -3215,7 +3217,7 @@ if(window.LanguageModel?.availability) {
 }
 function pageTitle(){if(ib.nodes.has(section))return ib.nodes.get(section).name;if(section==='big-quiz'||section==='everything-quiz')return 'Everything Quiz';if(university.nodes.has(section))return university.nodes.get(section).name;if(section==='challenge')return 'General knowledge test';return studyCatalog.byID.get(section)?.name||(section==='learn'?'Learn anything':'General Studies');}
 function allCards(){
-  const custom=sets.filter(s=>s.section===section);
+  const custom=(section==='learn'&&window.sets39?sets39.all():sets).filter(s=>s.section===section);
   const base=studyCatalog.byID.get(section)?.cards||[];
   return [...base,...custom.flatMap(s=>s.cards)];
 }
@@ -3241,7 +3243,7 @@ function topicName(){
     if(c)return topic+' · '+biographies.chapterTitle(c,biographies.selected);
   }
   if(topic.startsWith('@'))return studyCatalog.byID.get(section)?.collections[topic.slice(1)]?.name||topic;
-  return topic==='Search results'&&searchSubset?searchSubset.label:sets.find(s=>s.id===topic)?.title || topic;
+  return topic==='Search results'&&searchSubset?searchSubset.label:sets.find(s=>s.id===topic)?.title || (section==='learn'&&window.sets39?.manual().find(s=>s.id===topic)?.title) || topic;
 }
 function mixTopics(cards){
   const piles=new Map();
@@ -3297,7 +3299,7 @@ function updateTopicURL(push=false){
 }
 function readRoute(){
   const params=new URLSearchParams(location.search);
-  const route=params.get('app'),panel=['shop','collection','sets','profile'].includes(route);
+  const route=params.get('app'),panel=['shop','collection','sets','discover','profile'].includes(route);
   if(panel)arcade.launch(route);
   const requested=route==='games'||panel?'all':params.get('topic');
   if(studyCatalog.byID.has(section)&&(panel||route==='games'||params.get('mode')==='game'))mode='game';
@@ -3365,6 +3367,7 @@ function reset(){
   render();
 }
 function chooseSection(value,push=true){
+  if(section==='learn'&&window.learn39)learn39.leave();
   bioPart='';
   if(section==='challenge')knowledgeTest.exit();
   studio.leave();
@@ -3438,6 +3441,8 @@ function render(){
   document.documentElement?.classList?.toggle?.('home-mode38',section==='home');
   if(section==='home')return home38.render();
   topbar();
+  if(section==='everything-quiz'||section==='big-quiz')window.sidebar39?.select('everything-quiz');
+  if(section==='learn'&&topic!=='All topics'&&topic!=='new'&&mode!=='game')window.sidebar39?.select('sets');
   if(ib.nodes.has(section))return ib.browse(ib.nodes.get(section));
   if(university.nodes.has(section)){campus.browse(university.nodes.get(section));return;}
   if(section==='studies'){displayDirectory();return;}
@@ -3709,11 +3714,7 @@ function aiSettings(){
     '<label>App access code<input id="access" autocomplete="off" type="password" placeholder="APP_ACCESS_CODE" value="'+esc(code)+'"></label>'+
     '<p class="message" role="status"></p><div class="row">'+button('connect','Test connection')+button('remember','Save settings','solid')+'</div>');
 }
-function learnHome(){
-  const saved=sets.filter(s=>s.section==='learn');
-  return '<div class="title"><div><h1>Learn anything</h1><p>Turn a topic or your notes into a set for all five study modes.</p></div></div><div class="learn"><div class="panel exercise">'+generatorForm()+
-    '</div><div><div class="art books"></div><h3>Your topics</h3>'+(saved.map(s=>button('filter:'+s.id,esc(s.title)+' <small>'+s.cards.length+' questions</small>','savedset')).join('')||'<p>Generated sets will appear here.</p>')+'</div></div>';
-}
+function learnHome(){return learn39.page()}
 function generatorForm(){
   const exp=section!=='learn'||!!sets.find(s=>s.id===topic);
   const regional=studyCatalog.byID.has(section)&&!['canada','general'].includes(section);
@@ -3779,7 +3780,7 @@ function message(t){
 }
 function addSet(draft,items){
   const id='set-'+crypto.randomUUID();
-  const pack={id,title:draft.topic,section:inPack()?'learn':section,cards:items.map((question,i)=>({...question,id:id+'-'+i,topic:draft.topic,set:id}))};
+  const pack={id,changed:Date.now(),title:draft.topic,section:inPack()?'learn':section,cards:items.map((question,i)=>({...question,id:id+'-'+i,topic:draft.topic,set:id}))};
   sets.unshift(pack);
   const stored=save('decks',sets);
   if(inPack()){
@@ -3830,7 +3831,17 @@ function expand(){
 function decide(title,text,accept,action){
   openDialog(title,'<p>'+esc(text)+'</p><div class="end">'+button('dismiss','Cancel')+button(action,accept,'solid')+'</div>');
 }
+let destination39='';
+window.confirmDeparture39=href=>{
+  if(!generating&&!knowledgeTest.running&&!(session?.kind==='test'&&!session.result))return false;
+  destination39=href;decide('Leave this page?',generating?'Your unfinished generation will be cancelled.':'Your unsubmitted answers will be lost.','Leave page','away39');return true;
+};
 function navigate(action){
+  if(['section:shop','section:sets','section:discover','section:collection'].includes(action)){
+    if(section==='challenge')knowledgeTest.exit();
+    studio.leave();arcade.exit();arcade.launch(action.slice(8));
+    section='everything';searchSubset=null;bioPart='';openLesson('All topics','game');return;
+  }
   if(action==='section:games'){
     if(section==='challenge')knowledgeTest.exit();
     const item=studyCatalog.byID.get(section);
@@ -3878,11 +3889,12 @@ function pair(id){
   StudyPrefs.play(hit?(s.done.size===s.list.length?'win':'right'):'wrong',app.querySelector('.pairs button.right')||app.querySelector('#activity .panel'));
 }
 async function handle(action){
+  if(action==='away39'&&destination39){generating?.abort();location.assign(destination39);return;}
   if(action==='hold33'){pauseStudy33();return;}
   if(action==='profile33'){if(!arcade.active)navigate('section:games');arcade.act('panel-profile');return;}
   if(action.startsWith('drill33:')){studyGuide.practice(action.slice(8));return;}
   if(action==='return33'){
-    const route=session?.drill33?'profile33':section==='learn'?'section:learn':'gallery';
+    const route=session?.drill33?'profile33':section==='learn'&&window.sets39?.manual().some(s=>s.id===topic)?'section:sets':section==='learn'?'section:learn':'gallery';
     if(session&&!session.result&&['quiz','test','match','buzz'].includes(session.kind)){
       decide('Leave this round?','Your graded answers are saved. The unfinished round will end.','Leave round','exit33:'+route);return;
     }
@@ -3926,7 +3938,7 @@ async function handle(action){
   if(a==='end-expand'){session=null;render();expand();return;}
   if(a==='expand'){if(s?.kind==='quiz'&&studyLevels.seconds(section)&&!s.result){notice('Finish this timed round before adding questions.');return;}expand();return;}
   if(a==='edit-link'){
-    aiDraft={topic:document.getElementById('idea').value,level:document.getElementById('level').value,count:+document.getElementById('amount').value,notes:document.getElementById('notes').value};
+    aiDraft={method:document.getElementById('make39')?'worker':null,topic:document.getElementById('idea').value,level:document.getElementById('level').value,count:+document.getElementById('amount').value,notes:document.getElementById('notes').value};
     modal.dataset.returnForm=modal.open?'expand':'learn';aiSettings();return;
   }
   if(a==='connect'||a==='remember'){
@@ -4022,7 +4034,8 @@ modal.addEventListener('close',()=>{
     const back=modal.dataset.returnForm;
     delete modal.dataset.returnForm;
     if(back==='expand')openDialog('Expand with AI',generatorForm());
-    else app.querySelector('#generation').outerHTML=generatorForm();
+    else if(app.querySelector('#maker39'))app.querySelector('#maker39').innerHTML=learn39.form();
+    else if(app.querySelector('#generation'))app.querySelector('#generation').outerHTML=generatorForm();
   }
 });
 document.addEventListener('click',event=>{
@@ -4053,7 +4066,7 @@ document.addEventListener('keydown',event=>{
   if(inGallery&&!ib.has(section)&&!university.has(section)&&event.key==='/'&&!event.target.closest('input,textarea,select')&&!modal.open&&!StudyPrefs.isOpen){
     event.preventDefault();document.getElementById('topic-search')?.focus();return;
   }
-  if(StudyPrefs.isOpen||app.querySelector('#generation')||modal.open||event.ctrlKey||event.metaKey||event.altKey||event.repeat||!deck.length||event.target.closest('input,textarea,select,a,summary'))return;
+  if(StudyPrefs.isOpen||section==='learn'&&app.querySelector('#make39')||app.querySelector('#generation')||modal.open||event.ctrlKey||event.metaKey||event.altKey||event.repeat||!deck.length||event.target.closest('input,textarea,select,a,summary'))return;
   let action;
   if(studio.drawer||app.querySelector('.study-menu[open]'))return;
   // Only a revealed multiple-choice answer can be advanced. Keep native

@@ -259,7 +259,12 @@ function createPlayerStore(options={}){
     setInterval(wake,35000);
     sync()
   }
-  return {namespace,generate,connect,sync,touched,watch,message,logout,register,signin,verify,remove,setPassword,get handle(){return loginName},
+  async function library(action,params={}){
+    if(!same())throw Error('Account changed. Reload to continue.');
+    const proof=account?(await keys(account.key)).proof:undefined;
+    return request('library'+action,proof,params);
+  }
+  return {namespace,library,generate,connect,sync,touched,watch,message,logout,register,signin,verify,remove,setPassword,get handle(){return loginName},
     read:(k,f)=>get(prefix+k,f),write(k,v){if(!same())throw Error('Account changed. Reload the page.');put(prefix+k,v);touched(k)},
     get active(){return !!account}, get key(){return account?display(account.key):''},
     info:()=>({busy:!!busy,pending,conflict,error,...meta()}),
@@ -564,10 +569,13 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     view=opening38||'picker';opening38='';returnPicker=false;custom=null;editor=null;revealed=null;newKey=alert29=accountView='';
     rollDay();
     draft=null;r=null;
+    if(view==='picker'&&section==='learn'&&window.sets39){
+      const selected=sets39.games().find(s=>s.id===topic);if(selected)setupCustom(selected);
+    }
     document.title='Games · '+(section==='everything'?'General Studies':pageTitle())+' · Étude';
     paint();
   }
-  function exit(){journalDialog?.stop();newKey='';clearInterval(alarm);active=false;r=null;draft=null;index=lobbyDeck=null;}
+  function exit(){if(active&&view==='editor')captureEdit();journalDialog?.stop();newKey='';clearInterval(alarm);active=false;r=null;draft=null;index=lobbyDeck=null;}
   const scope=()=>custom?'custom|'+custom.id+'|'+custom.changed:[section,topic,direction,bioPart].join('|');
   const checkpoint=()=>key+'quest:'+scope();
   function saved(){
@@ -592,7 +600,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   function settingRow(){
     const cat=studyCatalog.byID.get(section);
     const list=decks().map(x=>[x.id,x.id==='everything'?'Everything':x.name]);
-    for(const set of mySets())list.unshift(['my:'+set.id,'My set · '+set.title]);
+    for(const set of (window.sets39?sets39.games():mySets()))list.unshift(['my:'+set.id,'My set · '+set.title]);
     if(!list.some(([k])=>k===section))list.unshift([section,pageTitle()]);
     const topics=[['All topics','All topics'],...(cat?.topics||[]).map(t=>[t,t])];
     if(!topics.some(([k])=>k===topic))topics.push([topic,topicName()]);
@@ -1044,6 +1052,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     if(!active)return;
     rollDay();
     const dashMode=!r&&!draft&&view!=='picker';
+    window.sidebar39?.select(dashMode?view:'games');
     const page=dashMode?dash():!r?draft?setup():lobby():r.phase==='pass'?pass():r.phase==='end'?resultsPage():r.phase==='camp'?camp():
       ['board','unlock'].includes(r.phase)?puzzle():question();
     const status=r&&r.phase!=='end'?`<div class="ar-context"><b>${esc(scopeName())}</b><span>${r.kind==='quest'?'Battle '+(r.stage+1)+' of 3 · Autosave':r.party?'One device':r.clock?r.clock+' sec per question':'Untimed'}</span></div>`:'';
@@ -1160,7 +1169,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     if(t.id==='ar-level')level=+t.value;
     if(t.id==='ar-subject'){
       if(t.value.startsWith('my:')){
-        const item=mySets().find(x=>x.id===t.value.slice(3));
+        const item=(window.sets39?sets39.games():mySets()).find(x=>x.id===t.value.slice(3));
         if(item){setupCustom(item);paint('page')}return;
       }
       if(!studyCatalog.byID.has(t.value))return;
@@ -1411,14 +1420,14 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   function badge29(){return `<span class="sync29" data-sync-label>${esc(portable.message())}</span>`}
   function dash(){
     const shopping=view==='shop'||view==='collection';
-    const title={shop:'Shop',collection:'Collection',sets:'My sets',editor:'Set editor',account:'Account',profile:'Study profile'}[view];
-    const [dest,label]=view==='editor'?['arc:panel-sets','My sets']:view==='sets'?['arc:picker','Games']:view==='shop'&&chosenPack>=0?['arc:browse','Shop']:['section:home','Dashboard'];
+    const title={discover:'Discover sets',shop:'Shop',collection:'Collection',sets:'My sets',editor:'Set editor',account:'Account',profile:'Study profile'}[view];
+    const [dest,label]=view==='editor'?['arc:panel-sets','My sets']:view==='shop'&&chosenPack>=0?['arc:browse','Shop']:['section:home','Dashboard'];
     const switcher=view==='shop'?mini('panel-collection','My collection','stars'):mini('panel-shop','Shop','spark');
     document.title=title+' · Étude';
     return `<div class="d-hub"><div class="d-toolbar"><div class="pb-heading33">${pbBack33(dest,label)}<h1>${title}</h1></div>
       <div>${shopping?switcher+btn('panel-shop',gem(num(player.coins)),'wallet29',false,'aria-label="'+player.coins+' coins. Open shop"'):''}</div></div>
       <div id="ar-sync-alert" class="sync-alert29"></div>
-      ${view==='profile'?studyGuide.profile():view==='sets'?setsScreen():view==='editor'?editScreen():view==='shop'?shopScreen():view==='collection'?collectionScreen():setsScreen()}</div>`
+      ${view==='profile'?studyGuide.profile():view==='discover'?sets39.browsePage():view==='sets'?setsScreen():view==='editor'?editScreen():view==='shop'?shopScreen():view==='collection'?collectionScreen():setsScreen()}</div>`
   }
   function setRow(set,i){
     return `<div class="set-row29"><span class="file29">${icon('cards',21)}</span><div><b>${esc(set.title)}</b><small>${set.cards.length} question${set.cards.length===1?'':'s'}</small></div>${mini('editset-'+i,'Edit')}${mini('use-'+i,'Play','play','d-blue')}</div>`
@@ -1430,7 +1439,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       ${list.length?list.slice(0,all?list.length:3).map(setRow).join(''):`<div class="empty29">${icon('cards',34)}<div><strong>Make your first set</strong><p>Write questions, then play solo or host them in Sky Arena.</p></div></div>`}
       ${!all&&list.length>3?mini('panel-sets','See all '+list.length+' sets'):''}</div>`;
   }
-  function setsScreen(){return setsList(true)}
+  function setsScreen(){return window.sets39?.myPage()||setsList(true)}
   function markTracker(){
     const count=player.bookmarks,ready=count===BOOKMARKS;
     return `<div class="marks32${ready?' ready32':''}">
@@ -1535,16 +1544,16 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     const q=editor.cards[questionIndex],exists=mySets().some(x=>x.id===editor.id);
     const input=(i,name,v,max,extra='')=>`<label>${name}<input id="ar-q${i}" maxlength="${max}" value="${esc(v||'')}" ${extra}></label>`;
     return `<div class="d-box d-edit"><div class="d-row"><h2>${exists?'Edit set':'Create a set'}</h2><span class="d-buttons">${mini('panel-sets','Close')}${mini('saveset','Save set','check','d-blue')}</span></div>
-      <label>Set title<input id="ar-setname" maxlength="60" value="${esc(editor.title)}" placeholder="e.g. Canadian capitals" required></label>
+      <label>Set title<input id="ar-setname" maxlength="150" value="${esc(editor.title)}" placeholder="e.g. Canadian capitals" required></label>
       <div class="editgrid29"><div><div class="d-row"><h3>Questions · ${editor.cards.length}</h3>${mini('addq','+ Add')}</div>
       <div class="q-list29">${editor.cards.map((q,i)=>btn('selectq-'+i,'<b>'+(i+1)+'</b><span>'+esc(q.prompt||'New question')+'</span>','d-q'+(i===questionIndex?' current':''))).join('')}</div>
       <details><summary>Paste several questions</summary><p>Use one line per question. Separate fields with | or tabs.</p>
       <textarea id="ar-paste" aria-label="Questions to import" rows="4" placeholder="Capital of Canada? | Ottawa | Toronto | Calgary | Halifax"></textarea>${mini('importq','Add pasted rows')}</details></div>
       <div><div class="d-row"><h3>Question ${questionIndex+1}</h3>${mini('delq','Remove')}</div>
       <label>Question<textarea id="ar-prompt" maxlength="400" rows="2" placeholder="What is the capital of Canada?">${esc(q.prompt)}</textarea></label>
-      ${input('a','Correct answer',q.answer,160,'placeholder="Ottawa"')}
-      <div class="d-answers">${[0,1,2].map(i=>input(i,'Wrong answer '+(i+1)+(i?' (optional)':''),q.wrong[i],160)).join('')}</div>
-      ${input('e','Explanation (optional)',q.explanation,360)}
+      ${input('a','Correct answer',q.answer,180,'placeholder="Ottawa"')}
+      <div class="d-answers">${[0,1,2].map(i=>input(i,'Wrong answer '+(i+1)+(i?' (optional)':''),q.wrong[i],180)).join('')}</div>
+      ${input('e','Explanation (optional)',q.explanation,800)}
       <div class="d-row"><small>Up to 50 questions · 2–4 choices each</small>${mini('addq','Add question','cards')}</div>
       </div></div>
       <div class="d-row d-editbottom"><span class="d-buttons">${exists?mini('removeset','Delete set','','d-red'):''}${mini('discard','Discard edits')}</span><span id="ar-draftnotice" role="status">Draft saved here</span>${mini('saveplay','Save and play','play','d-blue')}</div>
@@ -1559,7 +1568,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   }
   function validCard(q){
     const all=[q.answer,...q.wrong].map(x=>x.trim()).filter(Boolean);
-    return !!(q.prompt.trim()&&q.prompt.length<=400&&q.answer.trim()&&all.every(x=>x.length<=160)&&q.explanation.length<=360&&all.length>=2&&all.length<=4&&new Set(all.map(x=>x.toLowerCase())).size===all.length);
+    return !!(q.prompt.trim()&&q.prompt.length<=400&&q.answer.trim()&&all.every(x=>x.length<=180)&&q.explanation.length<=800&&all.length>=2&&all.length<=4&&new Set(all.map(x=>x.toLowerCase())).size===all.length);
   }
   function setupCustom(set){
     custom=set;
@@ -1573,13 +1582,13 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     view=next;
     if(section==='everything'&&topic==='All topics'&&typeof history!=='undefined'){
       const url=new URL(location.href);
-      url.searchParams.set('app',['profile','shop','sets','collection'].includes(next)?next:'games');
+      url.searchParams.set('app',['profile','shop','sets','discover','collection'].includes(next)?next:'games');
       try{history.replaceState(history.state,'',url)}catch{}
     }
     paint('page');
   }
   function editActions(a,n){
-    if(a==='use'){const s=mySets()[n];if(s){setupCustom(s);paint('page')}return}
+    if(a==='use'){const s=mySets()[n];if(s){setupCustom(s);switchPage('picker')}return}
     if(['newset','resumeedit','editset'].includes(a)){
       const pending=load(draftKey,null);
       const target=a==='newset'?{id:'set'+newId(),title:'',cards:[blank()]}:a==='editset'?mySets()[n]:pending;
@@ -1616,11 +1625,11 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
         questionIndex=broken;paint();el('prompt').focus();
         return notice('Question '+(broken+1)+' needs a prompt, a correct answer and 1–3 distinct wrong answers.');
       }
-      const set={id:editor.id,title:editor.title.trim(),changed:Date.now(),cards:editor.cards.map(q=>({...q,prompt:q.prompt.trim(),answer:q.answer.trim(),wrong:q.wrong.map(x=>x.trim()).filter(Boolean),explanation:q.explanation.trim()}))};
+      const set={id:editor.id,...(editor.public39?{public39:editor.public39,byline39:editor.byline39}:{}),title:editor.title.trim(),changed:Date.now(),cards:editor.cards.map(q=>({...q,prompt:q.prompt.trim(),answer:q.answer.trim(),wrong:q.wrong.map(x=>x.trim()).filter(Boolean),explanation:q.explanation.trim()}))};
       if(!save(setKey,[set,...mySets().filter(s=>s.id!==set.id)]))return;
       save(draftKey,null);editor=null;view='sets';
       if(a==='saveplay'||set.id===custom?.id){setupCustom(set);if(a!=='saveplay')view='sets'}
-      paint('page');return notice('Set saved.');
+      switchPage(view);return notice('Set saved.');
     }
     if(a==='removeset'||a==='discard'){
       if(!confirm(a==='discard'?'Discard the unfinished changes?':'Delete this set and its draft?'))return;
@@ -1644,7 +1653,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       if(v==='account')return home38.open('profile');
       if(v==='shop')chosenPack=-1;
       if(v==='overview')return chooseSection('home');
-      if(['profile','sets','shop','collection','account'].includes(v))switchPage(v);return;
+      if(['profile','sets','discover','shop','collection','account'].includes(v))switchPage(v);return;
     }
     if(a==='picker')return switchPage('picker');
     if(a==='inspect'&&Number.isInteger(n)&&journalCatalog[n]&&['shop','collection'].includes(view)){
@@ -1697,7 +1706,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       storeRun();paint();
     }
   }
-  return {enter,exit,act,keys,classic,hold,launch(v){opening38=v},opening(){return opening38},syncGuide(id){if(player)player.guide33=id;},
+  return {enter,exit,act,keys,classic,hold,play39(s){if(!active)return;setupCustom(s);switchPage('picker')},launch(v){opening38=v},opening(){return opening38},syncGuide(id){if(player)player.guide33=id;},
     syncCorner(p){
       if(!active)return;
       const old=player?.coins;

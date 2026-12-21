@@ -6,27 +6,12 @@ const home38=(()=>{
   const avatar=p=>p.avatar38===-1?companion(ETERNAL):p.avatar38>=100&&p.avatar38<=103?`<i class="v38-actor hero${p.avatar38-100}"></i>`:companion(p.owned.includes(p.avatar38)?p.avatar38:p.wear);
   const action=(code,text,cls='')=>`<button type="button" class="btn38 ${cls}" data-h38="${code}">${text}</button>`;
   const coin=`<svg viewBox="0 0 24 24" height="22" width="22" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffba32" stroke="#bb6a06" stroke-width="1.5"/><circle cx="12" cy="12" r="7.9" fill="#ffdb59" stroke="#fff09a" stroke-width="1.6"/><path d="m12 5 1.9 4.6L19 11l-5.1 2-1.9 5-2-5-5-2 5-1.4Z" fill="#bd6906"/></svg>`;
-  const destinations=[
-    ['studies','General Studies','Browse topics'],
-    ['university','University Prep','Explore majors'],
-    ['ib','IB Prep','Study by course'],
-    ['learn','Learn anything','Create a lesson'],
-    ['games','Games','Adventures & quizzes'],
-    ['shop','Shop','Open journals'],
-    ['study','Study room','Work on your cards'],
-    ['planner','To-do list','Plan your day']
-  ];
-  function destination([id,title,desc],i){
-    const content=art(i)+`<span><strong>${title}</strong><small>${desc}</small></span>`;
-    return i>5?`<a class="tile38" href="./room.html?app=${id}">${content}</a>`:
-      `<button class="tile38" type="button" ${id==='shop'?'data-h38="shop"':'data-do="section:'+id+'"'}>${content}</button>`;
-  }
   function render(){
     document.title='Étude · Dashboard';
     const p=player(),logged=portable.active,me=p.nickname||'',lv=1+Math.floor(p.xp/100);
     const done=p.date===new Date().toDateString()?Math.min(5,p.clear?.length||0):0;
     const topic=studyGuide.totals();
-    header.innerHTML=`<a href="./index.html" class="etude-home" aria-label="Étude home"><span></span>étude<b>.</b></a>
+    header.innerHTML=`${window.sidebar39?.lead('home')||''}
       <div class="tools38"><span class="streak38" title="Daily study streak">${icon('flame',21,true)} ${review.streak()}<span> ${review.streak()===1?'day':'days'}</span></span>
       <button class="purse38" type="button" data-h38="shop" title="Open shop">${coin}<span id="cash38">${n(p.coins)}</span></button>
       <button class="me38" type="button" data-h38="profile" aria-haspopup="dialog" aria-label="Profile"><span aria-hidden="true">${avatar(p)}</span>Profile</button>
@@ -50,16 +35,16 @@ const home38=(()=>{
       <span>${h.vale38?esc(h.vale38):(h.rank?'Rank '+n(h.rank)+' · ':'')+n(h.right)+'/'+n(h.total)+' correct'}</span>
       <strong>${coin}+${n(h.coins)}</strong><small>${new Date(h.at).toLocaleDateString('en-CA',{month:'short',day:'numeric'})}</small></li>`).join('');
     app.innerHTML=`<div class="dash38">${landing}
-      <div class="row38"><h2>Explore</h2>${button('section:everything-quiz',icon('shuffle',18)+'Everything Quiz','all38')}</div>
-      <nav class="grid38" aria-label="Explore Étude">${destinations.map(destination).join('')}</nav>
       <div class="row38"><h2>Your progress</h2>${action('collection',icon('spark',16)+'Collection · '+p.owned.length+'/'+crew.length,'text38')}</div>
       <section class="stats38" aria-label="Game statistics">${ms.map(([ic,label,v,note,bar],i)=>`<div class="stat38 s38-${i}"><span>${icon(ic,17)}${label}</span><b>${v}</b><small>${note}</small>${bar==null?'':`<div class="track38"><i style="width:${bar}%"></i></div>`}</div>`).join('')}</section>
+      ${window.plan39?.html()||''}
       <div class="lower38"><section class="progress38"><div class="row38"><h3>Study insights</h3>${button('profile33','All topics','text38')}</div>
        <p>${topic.total?n(topic.right)+' of '+n(topic.total)+' right across '+n(topic.rows.length)+' topics':'Answer a few questions to find your strongest and weakest topics.'}</p>
        ${topic.total?[[topic.strong,'Strong topic'],[topic.weak,'Needs practice']].map(([row,l])=>`<div class="insight38"><small>${l}</small><b>${row?esc(row.label)+' · '+row.pc+'%':'—'}</b></div>`).join(''):''}
        ${topic.weak?button('drill33:'+studyGuide.encoded(topic.weak),'Quick practice','btn38 solid38'):button('section:studies','Browse topics','btn38')}</section>
        <section class="recent38"><div class="row38"><h3>Recent games</h3>${action('sets','My sets','text38')}</div>
        ${entries?'<ul>'+entries+'</ul>':'<p>Your last five games and coin rewards will appear here.</p>'+button('section:games','Play games','btn38')}</section></div></div>`;
+    window.plan39?.paint();
   }
   function refresh(){
     const cash=document.getElementById('cash38');
@@ -129,7 +114,7 @@ const home38=(()=>{
     }else if(next==='logout'){
       body='<p>Your guest profile will return. To log back in, use '+(handle?'your username and password.':'your private save key.')+'</p>'+line(cancel,submit('Log out'))+action('recovery','View recovery key','text38');
     }else if(next==='erase'){
-      body='<p>Delete <b>'+esc(name)+'</b> permanently? This removes your cloud progress, characters, coins and sets and signs you out here. You cannot undo it. Your separate guest save stays on this device.</p>'+(handle?pass:secret)+line(cancel,submit('Yes, delete my account','danger38'));
+      body='<p>Delete <b>'+esc(name)+'</b> permanently? This removes your cloud progress, characters, coins, sets and public listings and signs you out here. Copies saved by other players stay with them. You cannot undo it. Your separate guest save stays on this device.</p>'+(handle?pass:secret)+line(cancel,submit('Yes, delete my account','danger38'));
     }
     dialog.innerHTML=`<form><div class="cap38"><h2 id="title38">${heading[next]}</h2><button class="x38" type="button" data-h38="close" aria-label="Close">×</button></div>${body}<p id="response38" role="status" aria-live="polite">${esc(status)}</p></form>`;
     if(!dialog.open)dialog.showModal();
@@ -187,7 +172,10 @@ const home38=(()=>{
     if(cmd==='close')return close();
     if(cmd==='vale')return vale38.open();
     if(cmd==='dash')return comet38.open();
-    if(['shop','collection','sets','progress'].includes(cmd)){
+    if(['sets','shop','collection'].includes(cmd)){
+      close();return handle('section:'+cmd);
+    }
+    if(['progress'].includes(cmd)){
       close();
       if(!arcade.active){arcade.launch(cmd==='progress'?'profile':cmd);return navigate('section:games')}
       return arcade.act('panel-'+(cmd==='progress'?'profile':cmd));

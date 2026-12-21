@@ -1803,6 +1803,21 @@
       }
     });
 
+    // Keep this open planner current with dashboard changes in another tab.
+    window.addEventListener('storage', e=>{
+      if(![TASKS_KEY,EVENTS_KEY,DONE_KEY].includes(e.key))return;
+      state.tasks=readTasks();state.events=readEvents();state.doneCounts=readObject(DONE_KEY);
+      renderAll();
+    });
+    try{
+      const url=new URL(window.parent.location.href),view=url.searchParams.get('view');
+      if(view==='calendar')state.activeTab='calendar';
+      const day=url.searchParams.get('day');
+      if(day&&/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isFinite(Date.parse(day+'T12:00:00'))){
+        const selected=new Date(day+'T12:00:00');
+        state.selectedDate=day;state.calendarYear=selected.getFullYear();state.calendarMonth=selected.getMonth();eventDate.value=day;
+      }
+    }catch{}
     // Save once at startup so upgraded old tasks/events use the fixed string IDs.
     saveAll();
     renderAll();
