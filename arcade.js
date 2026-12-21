@@ -530,11 +530,90 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     ['Mage','Four hearts. Every second consecutive hit deals double damage.',4],
     ['Ranger','Four hearts. Earn double gold and start with a charged arrow.',4]
   ];
-  const foes=[
-    ['Mossling','Willow Falls',3,0,'A trail of stolen stars leads to a slime guarding the river crossing.'],
-    ['Gatekeeper','Crystal Pass',4,2,'The stone guardian holds the key to the last tower.'],
-    ['Cinderwing','The Observatory',5,3,'The dragon has the crown. Break its spell and bring back the sunrise.']
+  // A crown marks each group of three. Battle numbers never reset.
+  const trails=[
+    [['Mossling','Willow Falls','A trail of stolen stars leads to a slime guarding the river crossing.'],
+     ['Gatekeeper','Crystal Pass','The stone guardian holds the key to the tower.'],
+     ['Cinderwing','The Observatory','A dragon guards the first crown. Defeat it to reveal the path beyond the stars.']],
+    [['Frostbud','Glacier Lake','Blue lights dance beneath the ice. A frost spirit rises through a crack.'],
+     ['Icewarden','North Spire','The warden has sealed the only stairway up the glacier.'],
+     ['Snowdrake','Aurora Peak','A crown glints in the aurora above the dragon’s nest.']],
+    [['Emberdrop','Ash River','A river of sparks winds through the valley. Something is following your boat.'],
+     ['Ironclad','The Foundry','The ancient forge is still burning. Its keeper bars the bridge.'],
+     ['Flarewing','Sunken Sun','A dragon circles the last pool of molten gold. Another crown lies below.']],
+    [['Starseed','Duskwood','A fallen star wakes the vines under the forest path.'],
+     ['Moonwatch','Twilight Gate','The gate opens only when the sentinel lowers its staff.'],
+     ['Eclipse','Night Citadel','A dragon spreads its wings across the moon, guarding a silver crown.']]
   ];
+  const crownIcon='<svg viewBox="0 0 24 24" width="19" height="19" fill="#ffd15c" stroke="#9a540a" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true"><path d="m2 6 5.5 4L12 3l4.5 7L22 6l-2.5 11h-15zM5 20h14"/></svg>';
+  const wins=()=>r.stage+Number(r.enemy===0);
+  const crownCount=()=>Math.floor(wins()/3);
+  const crownLabel=n=>num(n)+(n===1?' crown':' crowns');
+  const floorFor=stage=>Math.min(studyLevels.labels.length-1,Math.floor(stage/3));
+  const battleTarget=stage=>Math.max(r.level,floorFor(stage));
+  // Keep 3, 4 and 5 HP at the start. After that the unrounded health doubles
+  // every five battles. Only very large health values need a decimal-string save.
+  function guardianHP(stage){
+    if(stage<=2)return stage+3;
+    const exponent=(stage-2)/5,shift=Math.max(0,Math.floor(exponent)-49);
+    const value=Math.ceil(5*2**(exponent-shift));
+    return shift?(BigInt(value)<<BigInt(shift)).toString():value;
+  }
+  function afterHit(hp,damage){
+    if(typeof hp==='number')return Math.max(0,hp-damage);
+    const left=BigInt(hp)-BigInt(damage);
+    return left>BigInt(Number.MAX_SAFE_INTEGER)?String(left):Math.max(0,Number(left));
+  }
+  function hpText(hp){
+    const digits=String(hp);
+    return digits.length<=6?num(Number(hp)):digits[0]+'.'+digits.slice(1,3)+'e'+(digits.length-1);
+  }
+  function encounter(stage){
+    const slot=stage%3,realm=Math.floor(stage/3)%trails.length;
+    let [name,place,story]=trails[realm][slot];
+    if(stage>=12&&realm===0&&slot===2)story='Cinderwing is back at the tower. Win the crown to open the frozen passage.';
+    return {slot,realm,name,place,story,max:guardianHP(stage),bg:[0,2,3][slot]};
+  }
+  // Record wins at the killing blow. Leaving the camp or losing a later
+  // fight never takes back a crown, and resuming feedback cannot award it twice.
+  function clearGuardian(){
+    if(r.enemy||wins()<=(r.cleared40||0))return false;
+    r.cleared40=wins();
+    player.bestBattle40=Math.max(player.bestBattle40||0,r.cleared40);
+    if(r.cleared40%3===0){
+      player.crowns++;
+      r.effect+=' · Crown '+num(crownCount())+' won!';
+    }
+    return true;
+  }
+  function resumeQuest(run){
+    r=run;level=r.start;draft=null;
+    // V39 could leave the third guardian defeated on the feedback screen
+    // before crediting its crown. Migrate this checkpoint in place.
+    if(r.cleared40==null){
+      r.cleared40=r.stage;
+      player=profileNow();
+      player.bestBattle40=Math.max(player.bestBattle40||0,r.stage);
+      clearGuardian();
+      save(key+'profile',player);storeRun();
+    }
+  }
+  // Retain exact all-run totals while keeping long quests small enough to sync.
+  function addAnswer(row){
+    r.history.push(row);
+    if(r.kind!=='quest'||r.history.length<=96)return;
+    const old=r.history.shift();
+    r.earlier40=(r.earlier40||0)+1;
+    r.right40=(r.right40||0)+Number(old.ok);
+    if(!old.ok){
+      const errors=r.errors40??=[];
+      if(errors.length===64)errors.shift();
+      errors.push(old);
+    }
+  }
+  const answeredCount=()=>r.history.length+(r.earlier40||0);
+  const rightCount=()=>r.history.filter(x=>x.ok).length+(r.right40||0);
+  const mistakes=()=>[...(r.errors40||[]),...r.history.filter(x=>!x.ok)];
   const names={quick:'Set quiz',quest:'Crown of Dawn',arena:'Sky Arena',vault:'Rune Vault',echo:'Echo Library',retry:'Second chance'};
   const art={quick:1,quest:0,arena:1,vault:2,echo:3,retry:0};
   const decks=()=>[studyCatalog.byID.get('everything'),...[...studyCatalog.categories,everyday.view].sort((a,b)=>a.name.localeCompare(b.name))];
@@ -580,11 +659,16 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   const checkpoint=()=>key+'quest:'+scope();
   function saved(){
     const run=load(checkpoint(),null);
-    return run?.kind==='quest'&&run.history.every(row=>index.has(row.id))&&(!run.q||index.has(run.q.id))?run:null;
+    if(run?.kind!=='quest'||!Number.isSafeInteger(run.stage)||run.stage<0||!heroes[run.hero]||
+       !['ask','feedback','camp'].includes(run.phase)||!Array.isArray(run.history)||!Array.isArray(run.used)||
+       !index.has(run.q?.id)||!run.history.every(row=>index.has(row.id))||
+       (run.errors40&&!run.errors40.every(row=>index.has(row.id))))return null;
+    return run;
   }
+  let checkpointOK=true;
   function storeRun(){
     if(r.kind!=='quest'||r.phase==='end')return;
-    save(checkpoint(),r);
+    checkpointOK=save(checkpoint(),r);
   }
   function top(){
     const back=r||draft?pbBack33('arc:home','Games'):pbBack33('section:home','Dashboard');
@@ -622,9 +706,10 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       <button type="button" class="go38" data-h38="vale">${icon('play',18)} Play adventure</button></div>
       </section>
       <section class="runCard38"><div aria-hidden="true">${companion(ETERNAL)}</div><div><h2>Comet Dash</h2><p>Double jump over spikes and catch falling stars.</p></div>
-      <button type="button" data-h38="dash" class="go38">${icon('play',16)} Play run</button></section>`)+`<h2 class="quizhead38">Quiz games</h2>`+settingRow()+intro+`<div class="ar-feature">${scene(0)}<div class="ar-intro"><div class="ar-label">Solo RPG &nbsp; · &nbsp; 3 battles</div>
-      <h2>Crown of Dawn</h2><p>Choose a hero, outwit three guardians and take back the crown. Spend your gold wisely.</p>
-      <div class="ar-row">${old?btn('resume','Resume battle '+(old.stage+1),'ar-gold'):''}${btn('setup-quest',old?'New quest':'Play campaign',old?'ar-ghost':'ar-gold',!available)}</div></div>
+      <button type="button" data-h38="dash" class="go38">${icon('play',16)} Play run</button></section>`)+`<h2 class="quizhead38">Quiz games</h2>`+settingRow()+intro+`<div class="ar-feature">${scene(0)}<div class="ar-intro"><div class="ar-label">Solo RPG &nbsp; · &nbsp; Endless campaign</div>
+      <h2>Crown of Dawn</h2><p>Win a crown every three battles. Each guardian is stronger than the last. How far can you go?</p>
+      <div class="ar-row">${old?btn('resume',old.phase==='camp'?'Resume at camp · '+num(old.stage+1):'Resume battle '+num(old.stage+1),'ar-gold'):''}${btn('setup-quest',old?'New quest':'Play campaign',old?'ar-ghost':'ar-gold',!available)}</div>
+      ${player.bestBattle40?'<p class="record40">Best run · '+num(player.bestBattle40)+(player.bestBattle40===1?' battle cleared':' battles cleared')+'</p>':''}</div>
       <div class="ar-cast">${person(1)}${person(0)}${person(2)}</div></div>
       ${!available?'<p>This deck has no multiple-choice questions. Pick another question bank to play.</p>':''}
       <div class="ar-cards">${highlight('arena','Live · 2–24 players','Host or join with a code. You can also race computer rivals or share a device.')}
@@ -667,9 +752,9 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     let title,copy,ui='',go='Begin',extra='';
     if(kind==='quest'){
       title='Choose your hero';
-      copy='Each correct answer lands a hit and earns gold. Miss and the guardian strikes. Make three hits in a row for bonus damage.';
+      copy='Hit a guardian with each right answer. Miss and it strikes back. Every third hit in a streak deals bonus damage.';
       ui=`<div class="ar-heroes">${heroes.map(([h,s],i)=>opt('hero',i,h,s,person(i))).join('')}</div>`;
-      extra='The challenge rises every two consecutive hits and eases after a miss. Quests save after each turn. '+boon();
+      extra='After battle 3, guardian health doubles every 5 battles. Each crown raises the minimum question level up to Purplebeaver. Your run saves after each turn. '+boon();
       go=saved()?'Replace saved quest':'Start quest';
     }
     if(kind==='arena'){
@@ -711,7 +796,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
        hero:config.hero||0,banked:0,coins:0,charge:false,shield:false,bet:false,used:[],limit:config.length||5,misses};
     if(kind==='quick')r.limit=lobbyDeck.length;
     if(kind==='quest'){
-      r.hp=heroes[r.hero][2];r.charge=r.hero===2;r.feather=rank()>=2;r.coins=rank()>=3?2:0;
+      r.cleared40=0;r.hp=heroes[r.hero][2];r.charge=r.hero===2;r.feather=rank()>=2;r.coins=rank()>=3?2:0;
       battle();
     }else if(kind==='arena'){
       r.party=config.count>1;
@@ -724,11 +809,11 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     draft=null;
   }
   function battle(){
-    r.shield=r.hero===0||r.shield;r.enemy=foes[r.stage][2];ask();
+    r.shield=r.hero===0||r.shield;r.enemy=guardianHP(r.stage);r.level=battleTarget(r.stage);ask();
   }
   function draw(){
     if(r.kind==='retry')return index.get(r.misses[r.history.length]);
-    if(r.used.length===lobbyDeck.length)r.used=[];
+    if(r.used.length>=lobbyDeck.length)r.used=[];
     // Sample from the closest available difficulty, avoiding recent items and mirrored clues.
     const used=new Set(r.used), repeats=new Set(r.history.slice(-6).map(x=>x.concept));
     const concept=q=>q.place||q.bio||q.entry?.key||q.id;
@@ -774,7 +859,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     if(ok){
       const crit=(r.hero===1&&r.streak%2===0?1:0)+(r.streak%3===0?1:0);
       const dmg=1+crit+Number(r.charge)+Number(r.bet),coins=(r.hero===2?2:1)+(r.bet?2:0);
-      r.enemy=Math.max(0,r.enemy-dmg);r.coins+=coins;r.charge=false;
+      r.enemy=afterHit(r.enemy,dmg);r.coins+=coins;r.charge=false;
       r.effect=(crit?'Critical hit! ':'')+dmg+' damage · +'+coins+' gold'+(!r.enemy?' · Guardian defeated':'');
     }else{
       const damage=r.bet?2:1;
@@ -789,6 +874,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     if(r.party)return;
     rememberGrade(q,ok);
     player=profileNow();
+    if(r.kind==='quest'&&ok)clearGuardian();
     player.total++;if(ok)player.correct++;
     rollDay();
     if(ok&&!player.clear.includes(q.id)){
@@ -817,13 +903,13 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     r.ok=ok;r.streak=ok?r.streak+1:0;r.peak=Math.max(r.streak,r.peak);
     const row={id:q.id,ok,answer:q.answer,pick:self?r.reply:q.options[i],concept:q.place||q.bio||q.entry?.key||q.id,turn:r.turn};
     if(q.road)row.road=q.road;
-    r.history.push(row);
+    addAnswer(row);
     if(r.kind==='quest')strike(ok);
     if(r.kind==='arena')race(ok,left);
     if(r.kind==='vault'){r.energy+=ok?2:0;r.effect=ok?'+2 moves. Put them to work.':'Your board is unchanged. Try a fresh question.';}
     if(self)r.effect=ok?'Marked as explained.':'Saved for another attempt.';
     if(!r.party&&r.kind!=='retry'&&r.kind!=='arena'){
-      if(!ok)r.level=Math.max(0,r.level-1);
+      if(!ok)r.level=Math.max(r.kind==='quest'?floorFor(r.stage):0,r.level-1);
       else if(r.streak%2===0)r.level=Math.min(6,r.level+1);
       if(r.level!==r.target)r.effect+=(r.effect&&!r.effect.endsWith('.')?'.':'')+' Next target · '+studyLevels.labels[r.level]+'.';
     }
@@ -833,8 +919,12 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   function next(){
     if(r.phase!=='feedback')return;
     if(r.kind==='quest'){
-      if(!r.hp||(!r.enemy&&r.stage===2))return finish(!!r.hp);
-      if(!r.enemy){r.phase='camp';storeRun();return;}
+      if(!r.hp)return finish(false);
+      if(!r.enemy){
+        r.phase='camp';storeRun();
+        if(wins()%3===0)StudyPrefs.play('win',el('feedback'));
+        return;
+      }
     }else if(r.kind==='vault'&&r.energy){r.phase='board';return;}
     else if(r.kind!=='vault'&&r.history.length===r.limit)return finish(true);
     if(r.party){r.turn=(r.turn+1)%r.team.length;r.phase='pass';return;}
@@ -853,7 +943,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     clearInterval(alarm);r.phase='end';r.won=won;
     if(r.kind==='quest'){
       save(checkpoint(),null);
-      if(won)player.crowns++;
+      player=profileNow();
     }
     if(r.kind==='vault')player.vaults++;
     if(r.kind==='arena'&&!r.party){
@@ -864,7 +954,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       if(player.records.length>250)player.records=player.records.filter((v,i,a)=>a.findIndex(x=>x.scope===v.scope&&x.date===v.date&&x.time===v.time&&x.level===v.level)===i).slice(0,250);
     }
     if(!r.party){
-      logGame(player,{name:names[r.kind],title:scopeName(),total:r.history.length,right:r.history.filter(h=>h.ok).length,coins:r.banked||0});
+      logGame(player,{name:names[r.kind],title:scopeName()+(r.kind==='quest'?' · Battle '+num(r.stage+1):''),total:answeredCount(),right:rightCount(),coins:r.banked||0});
       save(key+'profile',player);
     }
     if(won)StudyPrefs.play('win',el('feedback')||el('board'));
@@ -915,25 +1005,40 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
 
 
   function field(){
-    const [foe,place,max,bg,story]=foes[r.stage], [hero,,life]=heroes[r.hero];
+    const {name,place,max,bg,story,slot,realm}=encounter(r.stage),[hero,,life]=heroes[r.hero];
     const hit=r.phase==='feedback',cls=hit?(r.ok?' ar-strike':' ar-miss'):'';
-    const bars=(name,v,total,style='')=>`<div class="ar-stat"><div>${esc(name)}<span>${v}/${total} HP</span></div>${bar(v,total,style)}</div>`;
-    return `<div class="ar-fieldscene${cls}">${scene(bg)}
-      <div class="ar-hud">${bars(hero,r.hp,life,'hp')}${bars(foe,r.enemy,max,'enemy')}</div>
-      <div class="ar-fighter ally">${person(r.hero)}${pet(player.wear,"ally29")}</div><div class="ar-fighter foe${!r.enemy?' down':''}">${person(3+r.stage)}</div>
+    const bars=(label,v,total,style)=>{
+      const portion=typeof total==='string'?Number(BigInt(v)*10000n/BigInt(total))/10000:v/total;
+      return `<div class="ar-stat"><div>${esc(label)}<span>${hpText(v)}/${hpText(total)} HP</span></div>${bar(portion,1,style)}</div>`;
+    };
+    const route=[0,1,2].map(i=>{
+      const n=r.stage-slot+i+1,done=n<=wins();
+      return `<span class="${done?'cleared':slot===i?'current':''}" aria-label="Battle ${n}${done?', cleared':''}">${done?icon('check',14):num(n)}</span>`;
+    }).join('');
+    return `<div class="ar-fieldscene dawn40 world40-${realm}${cls}">${scene(bg)}
+      <div class="ar-hud">${bars(hero,r.hp,life,'hp')}${bars(name,r.enemy,max,'enemy')}</div>
+      <div class="ar-fighter ally">${person(r.hero)}${pet(player.wear,"ally29")}</div><div class="ar-fighter foe${!r.enemy?' down':''}">${person(3+slot)}</div>
       ${hit?'<span class="ar-hit"></span>':''}</div>
-      <div class="ar-resources"><span class="ar-coins"><i></i>${r.coins} gold</span>${r.shield?pill('check','Shield'):''}${r.charge?pill('spark','Charged'):''}${r.feather?pill('flame','Revive'):''}
-      <div class="ar-route">${foes.map((x,i)=>`<span class="${i<r.stage?'cleared':i===r.stage?'current':''}">${i<r.stage?icon('check',14):i+1}</span>`).join('')}<b>${place}</b></div></div>
+      <div class="ar-resources path40"><span class="ar-coins"><i></i>${num(r.coins)} gold</span>${crownCount()?'<span class="won40">'+crownIcon+crownLabel(crownCount())+'</span>':''}${r.shield?pill('check','Shield'):''}${r.charge?pill('spark','Charged'):''}${r.feather?pill('flame','Revive'):''}
+      <div class="ar-route" aria-label="Path to crown ${Math.floor(r.stage/3)+1}">${route}${crownIcon}<b>${place}</b></div></div>
       ${!hit&&r.phase!=='camp'&&r.enemy===max?'<p class="ar-story">'+story+'</p>':''}`;
   }
   function camp(){
-    const fresh=r.hp===heroes[r.hero][2];
-    return `<div class="ar-paper">${field()}<div class="ar-inner">
-      <h2>Rest at camp</h2><p>${foes[r.stage][0]} fell. Choose one supply before ${foes[r.stage+1][1]}, or save your gold.</p>
+    const fresh=r.hp===heroes[r.hero][2],crowned=wins()%3===0;
+    const next=encounter(r.stage+1),current=encounter(r.stage);
+    const head=crowned?`Crown ${num(crownCount())} won!`:'Rest at camp';
+    return `<div class="ar-paper">${field()}<div class="ar-inner camp40">
+      <div class="campTitle40">${crowned?crownIcon:''}<h2>${head}</h2></div>
+      <p>${current.name} defeated. Choose one supply or keep your gold.</p>
+      <div class="next40 world40-${next.realm}">
+        ${person(3+next.slot)}
+        <div><small>Battle ${num(r.stage+2)} · ${next.place}</small><strong>${next.name} · ${hpText(next.max)} HP</strong></div>
+        <span>${studyLevels.labels[battleTarget(r.stage+1)]} target</span>
+      </div>
       <div class="ar-stock">${btn('buy-1','<b>Healing tonic · 2 gold</b><small>'+(fresh?'Health is full':'Restore up to 2 hearts')+'</small>','ar-option',r.coins<2||fresh)}
       ${btn('buy-2','<b>Star shard · 3 gold</b><small>Deal +1 on your next hit</small>','ar-option',r.coins<3)}
       ${r.hero!==0?btn('buy-3','<b>Shield · 4 gold</b><small>Block the next attack</small>','ar-option',r.coins<4||r.shield):''}</div>
-      ${btn('buy-0','Keep gold and continue','ar-main')}</div></div>`;
+      <div class="ar-row actions40">${btn('buy-0','Keep gold and continue','ar-main')}${btn('home','Save and exit','ar-plain')}${btn('retire','End run','ar-plain')}</div></div></div>`;
   }
   function ranks(){
     const rank=places();
@@ -960,7 +1065,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   }
   function controlText(){
     if(r.kind==='quest'){
-      if(!r.hp||!r.enemy&&r.stage===2)return 'See results';
+      if(!r.hp)return 'See results';
       if(!r.enemy)return 'Visit camp';
     }else if(r.kind==='vault'){
       return r.energy?'Use moves':'Next question';
@@ -997,7 +1102,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   }
   function question(){
     const q=r.q,answered=r.phase==='feedback',quest=r.kind==='quest',arena=r.kind==='arena',self=r.kind==='echo';
-    const number=r.history.length+(answered?0:1);
+    const number=answeredCount()+(answered?0:1);
     const title=r.party?esc(r.team[r.turn].name)+' · Turn '+Math.ceil(number/r.team.length)+' of 5':
       'Question '+number+(quest||r.kind==='vault'?'':' of '+r.limit);
     const label=r.kind==='vault'?'Chamber '+(r.stage+1)+' · Earn moves':title;
@@ -1018,10 +1123,10 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       </div></div>${arena?ranks():''}</div>`;
   }
   function resultsPage(){
-    const total=r.history.length,miss=r.history.filter(h=>!h.ok),acc=total?Math.round(100*(1-miss.length/total)):0;
+    const total=answeredCount(),right=rightCount(),miss=mistakes(),acc=total?Math.round(100*right/total):0;
     const arena=r.kind==='arena',quest=r.kind==='quest',top=arena&&standings().filter(p=>p.points===standings()[0].points);
     const headline=arena?top.length>1?'Tied for first':esc(top[0].name)+(top[0].id===0&&!r.party?' win!':' wins!'):
-      quest?r.won?'The crown is yours!':'The guardian held its ground':r.kind==='vault'?'All three gates opened':r.kind==='echo'?'Reflection complete':r.kind==='quick'?'Set complete':'Review complete';
+      quest?r.won?'Run complete':'Defeated in battle '+num(r.stage+1):r.kind==='vault'?'All three gates opened':r.kind==='echo'?'Reflection complete':r.kind==='quick'?'Set complete':'Review complete';
     const weak=new Map();
     for(const h of miss){
       const q=index.get(h.id),label=q.sourceTopic||q.topic;
@@ -1030,14 +1135,14 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     const weakest=[...weak].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([label,n])=>esc(label)+' ('+n+')').join(' · ');
     return `<div class="ar-paper"><div class="ar-banner result">${scene(art[r.kind])}<h2>${headline}</h2></div>
       <div class="ar-inner"><div class="ar-row">${pill('check',acc+'% '+(r.kind==='echo'?'self-rated':r.party?'group accuracy':'accuracy'))}
-      ${pill('quiz',(total-miss.length)+'/'+total+' correct')}${r.party?'':pill('flame',r.peak+' best streak')+pill('stars','+'+r.gain+' XP')}
-      ${quest?pill('stars',r.coins+' gold'):r.kind==='vault'?pill('grid',r.presses+' moves'):''}</div>
+      ${pill('quiz',num(right)+'/'+num(total)+' correct')}${r.party?'':pill('flame',r.peak+' best streak')+pill('stars','+'+r.gain+' XP')}
+      ${quest?pill('stars',num(wins())+(wins()===1?' battle cleared':' battles cleared'))+'<span class="won40">'+crownIcon+crownLabel(crownCount())+'</span>':r.kind==='vault'?pill('grid',r.presses+' moves'):''}</div>
       ${!r.party?gem('+'+(r.banked||0)+' coins'):''}${r.newBest?'<b>New personal best · '+r.team[0].points+' points</b>':''}
       ${arena?ranks():''}
-      <p>${miss.length?'Practise next · '+weakest:quest&&r.won?'The stolen stars return to the sky. Dawn breaks over the valley.':'A clean round. Try a higher starting difficulty.'}</p>
+      <p>${miss.length?'Practise next · '+weakest:quest&&r.won?'A perfect run. Try to beat your record of '+num(player.bestBattle40||0)+' next time.':'A clean round. Try a higher starting difficulty.'}</p>
       <div class="ar-row">${miss.length&&!r.party?btn('retry','Retry missed','ar-main'):''}
       ${r.kind!=='retry'?btn('again','Play again',miss.length&&!r.party?'':'ar-main'):''}${btn('home','All games','ar-plain')}${btn('dashboard','Dashboard','ar-plain')}</div>
-      <details class="ar-review"${miss.length?' open':''}><summary>${miss.length?'Review mistakes':'Review answers'}</summary>
+      <details class="ar-review"${miss.length?' open':''}><summary>${miss.length?(miss.length<total-right?'Review recent mistakes':'Review mistakes'):r.earlier40?'Review the last '+r.history.length+' answers':'Review answers'}</summary>
       ${(miss.length?miss:r.history).map(h=>{
         const q=index.get(h.id);
         return `<div>${r.party?'<small>'+esc(r.team[h.turn].name)+'</small>':''}<h3>${esc(q.prompt)}</h3>
@@ -1055,7 +1160,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     window.sidebar39?.select(dashMode?view:'games');
     const page=dashMode?dash():!r?draft?setup():lobby():r.phase==='pass'?pass():r.phase==='end'?resultsPage():r.phase==='camp'?camp():
       ['board','unlock'].includes(r.phase)?puzzle():question();
-    const status=r&&r.phase!=='end'?`<div class="ar-context"><b>${esc(scopeName())}</b><span>${r.kind==='quest'?'Battle '+(r.stage+1)+' of 3 · Autosave':r.party?'One device':r.clock?r.clock+' sec per question':'Untimed'}</span></div>`:'';
+    const status=r&&r.phase!=='end'?`<div class="ar-context"><b>${esc(scopeName())}</b><span>${r.kind==='quest'?'Battle '+num(r.stage+1)+(r.stage%3===2?' · Boss':'')+(checkpointOK?' · Autosaved':' · Save unavailable'):r.party?'One device':r.clock?r.clock+' sec per question':'Untimed'}</span></div>`:'';
     app.innerHTML=`<div class="ar-shell${r?' ar-run':''}">${dashMode?'':top()}${status}${page}</div>`;
     if(dashMode)statusUpdate();else if(!draft&&!r)document.title='Games · Étude';
     if(focus==='feedback'){
@@ -1110,14 +1215,14 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     if(a==='quit'){modal.close();return home();}
     if(a==='resume'){
       const savedRun=saved();if(!savedRun)return;
-      r=savedRun;level=r.start;draft=null;
+      checkpointOK=true;resumeQuest(savedRun);
     }else if(a==='setup'){view='picker';prepare(v);}
     else if(a==='again'&&r?.phase==='end'){
       if(r.kind==='quick'&&custom){begin('quick');return paint('page')}
       const old=r;prepare(r.kind);
       Object.assign(draft,{hero:old.hero,count:old.party?old.team.length:1,players:old.party?old.team.map(p=>p.name):[],clock:old.clock,length:old.limit});
     }else if(a==='retry'&&r?.phase==='end'){
-      begin('retry',[...new Set(r.history.filter(x=>!x.ok).map(h=>h.id))]);
+      begin('retry',[...new Set(mistakes().map(h=>h.id))]);
     }else if(a==='start'&&draft){
       captureNames();
       if(draft.kind==='arena'&&draft.count>1&&new Set(draft.players.slice(0,draft.count).map(s=>s.toLowerCase())).size<draft.count)return notice('Choose a different name for each player.');
@@ -1129,6 +1234,8 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     else if(a==='answer'&&r.phase==='ask'&&r.kind!=='echo')return grade(n);
     else if(a==='next'&&r.phase==='feedback')next();
     else if(a==='buy'&&r.phase==='camp')spend(n);
+    else if(a==='retire'&&r.phase==='camp')return decide('End this run?','You’ll keep your crowns, XP and coins. Ending the run clears this checkpoint.','End run','arc:bank');
+    else if(a==='bank'&&r.phase==='camp'){modal.close();finish(true);}
     else if(a==='wager'&&r.phase==='ask'&&r.kind==='quest'&&r.coins>=2){
       r.bet=!r.bet;storeRun();
       const b=app.querySelector('.ar-bet');b.setAttribute('aria-pressed',String(r.bet));b.querySelector('b').textContent=r.bet?'Risk on':'Risk 2 gold';return;

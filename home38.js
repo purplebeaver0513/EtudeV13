@@ -20,7 +20,7 @@ const home38=(()=>{
        <span class="eyebrow38">${icon('stars',16,true)} ${logged?'Level '+lv+' &nbsp; · &nbsp; '+n(p.xp)+' XP':'Study & play'}</span>
        <h1 class="${me.length>10?'long38':''}">${me?'Hi, '+esc(me)+'!':'Welcome to Étude'}</h1>
        <p>${logged?(done===5?'Daily goal complete! Ready for another challenge?':(5-done)+(done===4?' more correct answer':' more correct answers')+' to reach your daily goal.'):'Keep your progress, coins and characters across devices.'}</p>
-       <div class="calls38">${logged?button('section:everything-quiz',icon('play',17,true)+'Everything Quiz','btn38 primary38')+action('profile','My profile','glass38'):action('create','Create account','primary38')+action('login','Log in','glass38')}</div>
+       <div class="calls38">${logged?button('section:studies',icon('globe',19)+'General Studies','btn38 primary38')+action('profile','My profile','glass38'):action('create','Create account','primary38')+action('login','Log in','glass38')}</div>
        ${logged?'<button class="sync38" type="button" data-h38="profile" data-cloud38>'+esc(portable.message())+'</button>':''}
        </div></section>`;
     const ms=[

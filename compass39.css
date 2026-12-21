@@ -278,4 +278,40 @@ html.has39 #app .studio39 aside{align-items:stretch;overflow:visible}
  #side39 :is(nav,.bottom39) :is(a,button),#side39 #subjects39 a{min-height:36px}
  #side39 .cut39{margin-block:3px}
 }
-
+/* Crown of Dawn */
+.dawn40 .ar-hud{z-index:1;pointer-events:none}
+.dawn40 .ar-stat>div{gap:2px 8px;line-height:1.25}
+.world40-1{--realm40:hue-rotate(155deg) saturate(1.25);--sky40:hue-rotate(-38deg) brightness(1.15)}
+.world40-2{--realm40:hue-rotate(-70deg) saturate(1.45);--sky40:hue-rotate(115deg) saturate(1.2)}
+.world40-3{--realm40:hue-rotate(76deg);--sky40:hue-rotate(48deg) brightness(.88)}
+:is(.world40-1,.world40-2,.world40-3) .ar-scene{filter:var(--sky40)}
+.dawn40 .ar-fighter.foe,.next40 .ar-sprite{filter:var(--realm40,none)}
+.path40 .ar-route>span{width:auto;min-width:24px;padding:0 4px;border-radius:30px}
+.path40 .ar-route>svg{margin:0 2px 0 -3px}
+.won40,.campTitle40,.next40{display:flex;align-items:center;gap:6px}
+.campTitle40{gap:12px}
+.ar-shell .campTitle40 h2{margin:0}
+.ar-shell .camp40>p{margin:6px 0 14px}
+.campTitle40 svg{width:34px;height:34px;flex:none}
+.next40{border-radius:14px;gap:12px;margin-bottom:14px;padding:12px 16px;background:var(--lav);flex-wrap:wrap;color:var(--vio)}
+.next40 .ar-sprite{width:52px;flex:none}
+.next40 :is(strong,small){display:block}
+.next40 small{font-weight:600;color:var(--ink);font-size:.88rem}
+.next40>span:last-child{margin-left:auto;font-size:.9rem;font-weight:bold}
+.ar-shell .camp40 .ar-stock:has(>:last-child:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+.camp40 .actions40{margin-top:16px}
+.ar-shell .camp40 .actions40 button:last-child{margin-left:auto}
+.ar-intro .record40{font-size:.95rem;color:#ffeaad;margin-top:12px;margin-bottom:0;font-weight:700}
+@media(max-width:600px){
+ .next40{padding:10px;gap:8px}
+ .next40 .ar-sprite{width:39px}
+ .next40>span:last-child{margin-left:47px}
+ #app .ar-shell .camp40 .actions40 button.ar-main{width:100%;padding:10px 8px}
+ .ar-shell .camp40 .ar-stock:has(>:last-child:nth-child(2)){grid-template-columns:minmax(0,1fr)}
+ .dawn40 .ar-stat>div{font-size:.85rem}
+ .path40 .ar-route{gap:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .campTitle40 svg{animation:crest40 .52s ease-out both}
+ @keyframes crest40{0%{transform:translateY(-12px) rotate(-17deg);opacity:0}70%{transform:translateY(1px) rotate(6deg)}100%{transform:none;opacity:1}}
+}
