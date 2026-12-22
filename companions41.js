@@ -67,9 +67,9 @@ const companions41=(()=>{
    function paint(data,error=''){
      const me=data?.mine,local=best(),isListed=!!me;
      const sharing=portable.active?(isListed?
-       `<div><b>${esc(me.alias)} · Rank #${num(me.place)}</b><small>${local>me.cleared?'A higher local score is waiting. Refresh to retry.':'Your best updates after each new record.'}</small></div>${btn('leave','Unlist')}`:
-       `<div><b>Share your personal best</b><small>${local?'Publish your best and future records under a generated alias. You can unlist anytime.':'Clear a battle in Crown of Dawn to join.'}</small></div>${btn('join','Join board','gold41',local?'':'disabled')}`):
-       `<div><b>You’re playing as a guest</b><small>Log in to share a score under a generated alias.</small></div>${btn('login','Log in')}`;
+       `<div><b>${esc(me.alias)} · Rank #${num(me.place)}</b><small>${local>me.cleared?'A higher local score is waiting. Refresh to retry.':'Your best updates after each new record.'}</small></div>${!me.alias.startsWith('@')&&portable.handle?btn('join','Show @'+esc(portable.handle),'gold41'):''}${btn('leave','Unlist')}`:
+       `<div><b>Share your personal best</b><small>${local?'Publish your best and future records under @'+esc(portable.handle||'your username')+'. You can unlist anytime.':'Clear a battle in Crown of Dawn to join.'}</small></div>${btn('join','Join board','gold41',local?'':'disabled')}`):
+       `<div><b>You’re playing as a guest</b><small>Log in to share a score under your username.</small></div>${btn('login','Log in')}`;
      const panel=data?`<section class="join41">${sharing}</section>
        <div class="head41"><b>All time · ${num(data.total)} ${data.total===1?'player':'players'}</b>${btn('refresh','Refresh')}</div>
        ${data.items.length?`<table><thead><tr><th>Rank</th><th>Player</th><th>Cleared</th></tr></thead><tbody>${data.items.map(row=>`<tr class="${row.mine?'mine41':''}"><td>${row.place<=3?['🥇','🥈','🥉'][row.place-1]:'#'+num(row.place)}</td><td>${esc(row.alias)}${row.mine?' (you)':''}</td><td>${num(row.cleared)}</td></tr>`).join('')}</tbody></table>`:'<p class="hint41">No scores shared yet. Be the first to clear a guardian and post a record.</p>'}
@@ -87,7 +87,7 @@ const companions41=(()=>{
      for(const x of d.querySelectorAll('button:not(.close41)'))x.disabled=true;
      try{
        if(op==='join'||op==='leave'){
-         await portable.campaign(op==='join'?'Join':'Leave',op==='join'?{cleared:best()}:{});
+         await portable.campaign(op==='join'?'Join':'Leave',op==='join'?{cleared:Math.max(best(),prev?.mine?.cleared||0),publishUsername:true}:{});
          prev=null;offset=0;
        }
        let data=await portable.campaign('List',{offset});
@@ -404,7 +404,8 @@ const companions41=(()=>{
  }
  const upgradeCost=t=>Math.round(kits[t.type].cost*(t.level===1?.86:1.35));
  const radius=t=>kits[t.type].range+12*(t.level-1)+(role(t.id)===1?18:0);
- function fortress(p,notify=()=>{}){
+ const gifts43=['River · +1 gold per KO','Willow · roots on hit','Moon · every fourth shot doubles','Ember · splashes nearby foes','Frost · slows every target','Brass · 15% faster','Lotus · heals every third wave','Sun · +25% vs bosses','Fossil · +40% vs armour','Eternal · every fifth shot triples'];
+ function fortress(p,notify=()=>{},endless=false){
    let serial=0;
    const s={lives:10,gold:160,wave:0,won:0,kills:0,towers:[],mobs:[],pending:[],bolts:[],time:0,spawn:0,mode:'ready'};
    function build(slot,type,id){
@@ -424,7 +425,7 @@ const companions41=(()=>{
    function launch(){
      if(s.mode!=='ready'||!s.towers.some(Boolean))return;
      s.mode='attack';s.wave++;s.spawn=0;const w=s.wave;
-     s.pending=Array.from({length:6+w},(_,i)=>w>=3&&i%5===4?2:w>=2&&i%3===1?1:0);
+     s.pending=Array.from({length:6+Math.min(38,w)},(_,i)=>w>=3&&i%5===4?2:w>=2&&i%3===1?1:0);
      if(w%5===0)s.pending.push(3);
    }
    function step(dt){
@@ -434,11 +435,11 @@ const companions41=(()=>{
        const k=s.pending.shift();
        const max=Math.round((39+s.wave*9+2.25*s.wave*s.wave)*[1,.75,1.9,5.4][k]);
        s.mobs.push({id:++serial,k,hp:max,max,travel:0,pos:point(0),slow:0,hit:0,v:[84,128,61,53][k]+s.wave*2});
-       s.spawn=k===2?1.27:1.09-s.wave*.047;
+       s.spawn=k===2?1.27:Math.max(.31,1.09-s.wave*.047);
      }
      for(const m of s.mobs){
        if(m.hp<=0)continue;
-       m.travel+=m.v*dt*(m.slow>0?.55:1);m.slow=Math.max(0,m.slow-dt);m.hit=Math.max(0,m.hit-dt);
+       m.travel+=m.v*dt*(m.root>0?0:m.slow>0?.55:1);m.root=Math.max(0,(m.root||0)-dt);m.slow=Math.max(0,m.slow-dt);m.hit=Math.max(0,m.hit-dt);
        m.pos=point(m.travel);
        if(m.travel>=length.at(-1)-41){
          m.hp=0;s.lives=Math.max(0,s.lives-[1,1,2,5][m.k]);notify('leak',m);
@@ -454,8 +455,10 @@ const companions41=(()=>{
          if(!target||(t.strong?m.hp>target.hp:m.travel>target.travel))target=m;
        }
        if(!target)continue;
-       t.cd=kit.period*(role(t.id)===2?.9:1);
-       s.bolts.push({id:++serial,pos:[...pos],target,type:t.type,job:role(t.id),damage:Math.round(kit.damage*(role(t.id)===0?1.08:1)*[1,1.78,2.95][t.level-1]*power(p,t.id))});
+       const trait=element(t.id);t.shots=(t.shots||0)+1;
+       t.cd=kit.period*(role(t.id)===2?.9:1)*(trait===5?.85:1);
+       const mult=trait===2&&t.shots%4===0?2:trait===9&&t.shots%5===0?3:trait===7&&target.k===3?1.25:trait===8&&target.k===2?1.4:1;
+       s.bolts.push({id:++serial,pos:[...pos],target,trait,type:t.type,job:role(t.id),damage:Math.round(mult*kit.damage*(role(t.id)===0?1.08:1)*[1,1.78,2.95][t.level-1]*power(p,t.id))});
        notify('shoot',t);
      }
      s.bolts=s.bolts.filter(b=>{
@@ -466,17 +469,22 @@ const companions41=(()=>{
        }
        notify('impact',b);
        for(const other of s.mobs){
-         if(other.hp<=0||(other!==m&&(b.type!==2||dist(other.pos,m.pos)>87)))continue;
-         other.hp=Math.max(0,other.hp-b.damage);
+         if(other.hp<=0)continue;
+         const nearby=other!==m,ember=b.trait===3,reach=b.type===2?(ember?110:87):ember?70:0;
+         if(nearby&&(!reach||dist(other.pos,m.pos)>reach))continue;
+         other.hp=Math.max(0,other.hp-(nearby&&b.type!==2?Math.ceil(b.damage*.4):b.damage));
+         if(b.trait===1&&other===m)other.root=other.k===3?.06:.17;
+         if(b.trait===4)other.slow=Math.max(other.slow,b.type===1?3:.95);
          other.hit=.095;
-         if(b.type===1)other.slow=b.job===3?2.6:1.72;
-         if(!other.hp){s.kills++;s.gold+=[5,5,9,25][other.k];notify('kill',other)}
+         if(b.type===1)other.slow=Math.max(other.slow,b.job===3?2.6:1.72);
+         if(!other.hp){s.kills++;s.gold+=(b.trait===0?1:0)+[5,5,9,25][other.k];notify('kill',other)}
        }
        return false;
      });
      s.mobs=s.mobs.filter(m=>m.hp>0);
      if(!s.mobs.length&&!s.pending.length){
-       s.won=s.wave;s.gold+=30;s.bolts=[];s.mode=s.wave===10?'end':'ready';
+       if(s.wave%3===0&&s.towers.some(t=>t&&element(t.id)===6))s.lives=Math.min(10,s.lives+1);
+       s.won=s.wave;s.gold+=30;s.bolts=[];s.mode=!endless&&s.wave===10?'end':'ready';
      }
    }
    return {s,build,manage,launch,step};
@@ -519,20 +527,24 @@ const companions41=(()=>{
  }
 
  const xy=pos=>`left:${100*pos[0]/960}%;top:${100*pos[1]/480}%`;
- function tower(){
+ function tower(deck){
    const ui=modal('Lantern Keep · Tower defence','keep41'),{d,sel}=ui;
    const p=read();
-   let game,s,id=p.wear,slot=1,kit=0,stored=false;
+   let endless=false,asking=false,game,s,id=p.wear,slot=1,kit=0,stored=false;
    const c=clock(ui,dt=>{
      game.step(dt);
      if(s.mode!=='attack'){
        c.stop();redraw();
+       if(endless&&s.won>0){
+         const user=read();
+         if((user.endless43||0)<s.won){user.endless43=s.won;try{put(user)}catch{}}
+       }
        if(s.mode==='end')finish();else{menu();stats()}
      }
    },redraw);
    function begin(){
      stored=false;slot=1;kit=0;
-     game=fortress(p,notify);s=game.s;
+     game=fortress(p,notify,endless);s=game.s;
      d.innerHTML=`<header><h2>Lantern Keep</h2><div id="actions41"></div></header>
        <div class="strip41"><b id="wave41"></b><b id="lives41"></b><b id="gold41"></b><b id="hits41"></b></div>
        <div class="terrain41">${landscape()}<div class="range41"></div><div class="pads41"></div><div class="units41"></div><div class="fx41"></div></div>
@@ -542,7 +554,7 @@ const companions41=(()=>{
    function stats(){
      const t=s.towers[slot];
      const text=(q,v)=>{const e=sel(q);if(e&&e.textContent!==v)e.textContent=v};
-     text('#wave41','Wave '+s.wave+' / 10');
+     text('#wave41','Wave '+s.wave+(endless?' · ∞':' / 10'));
      text('#lives41','♥ '+s.lives+' / 10');
      text('#gold41','◆ '+s.gold+' gold');
      text('#hits41',s.kills+(s.kills===1?' KO':' KOs'));
@@ -564,14 +576,14 @@ const companions41=(()=>{
      }).join('');
      const t=s.towers[slot],n=s.wave+1;
      range();
-     const build=`<label>Defender<select id="defender41">${p.owned.filter(k=>crew[k]).map(k=>`<option value="${k}" ${id===k?'selected':''}>${crew[k][0]}${copies41(p,k)>1?' ×'+num(copies41(p,k)):''}</option>`).join('')}</select><small>${towerGifts[role(id)]}</small></label>
+     const build=`<label>Defender<select id="defender41">${p.owned.filter(k=>crew[k]).map(k=>`<option value="${k}" ${id===k?'selected':''}>${crew[k][0]}${copies41(p,k)>1?' ×'+num(copies41(p,k)):''}</option>`).join('')}</select><small>${towerGifts[role(id)]}<br>${gifts43[element(id)]}</small></label>
        <div class="kits41">${kits.map((k,i)=>btn('kit-'+i,`<b>${k.name} · ${k.cost}</b><small>${k.text}</small>`,'',`style="--kit:${k.tone}" aria-pressed="${i===kit}"`)).join('')}</div>
        ${btn('build',companion(id)+'Build · '+kits[kit].cost,'gold41')}`;
-     const edit=t?`<div><b>${crew[t.id][0]} · ${kits[t.type].name} Lv. ${t.level}</b><small>${towerGifts[role(t.id)]}</small></div>
+     const edit=t?`<div><b>${crew[t.id][0]} · ${kits[t.type].name} Lv. ${t.level}</b><small>${towerGifts[role(t.id)]}<br>${gifts43[element(t.id)]}</small></div>
        ${btn('aim','Target · '+(t.strong?'Strongest':'First'))}${btn('sell','Sell +'+Math.floor(t.cost*.7))}${btn('upgrade',t.level===3?'Max level':'Upgrade · '+upgradeCost(t),'gold41')}`:'';
      const hint=s.mode==='attack'?'Build and upgrade during a wave. Gold stays in this run.':!s.wave?'Select a + and build a tower. Stop enemies before the gate.':n%5===0?'Boss wave ahead. A drake costs 5 lives if it gets through.':'Wave cleared! +30 gold. Tap a tower to upgrade it or change its target.';
      sel('.dock41').innerHTML=`<div class="tools41">${t?edit:build}</div>
-       <div class="guide41"><span>${hint}</span>${s.mode==='ready'?btn('launch','Start wave '+n,'start41',s.towers.some(Boolean)?'':'disabled'):''}</div>`;
+       <div class="guide41"><span>${hint}</span>${s.mode==='ready'?btn('launch','Answer for wave '+n,'start41',s.towers.some(Boolean)?'':'disabled'):''}</div>`;
      stats();
    }
    function notify(kind,x){
@@ -612,29 +624,42 @@ const companions41=(()=>{
    }
    function finish(){
      if(stored)return;stored=true;
-     const user=read(),win=s.won===10,coins=s.won*3+(win?35:0);
-     user.coins+=coins;user.xp+=s.won*2;user.keep41=Math.max(user.keep41||0,s.won);
-     logGame(user,{name:'Lantern Keep',title:s.won+' / 10 waves',vale38:s.kills+' KOs',coins});
+     const user=read(),win=!endless&&s.won===10,coins=s.won*3+(win?35:0);
+     user.coins+=coins;user.xp+=s.won*2;if(!endless)user.keep41=Math.max(user.keep41||0,s.won);
+     logGame(user,{name:'Lantern Keep',title:s.won+(endless?' endless waves':' / 10 waves'),vale38:s.kills+' KOs',coins});
      let saved=true;try{put(user)}catch{saved=false}
      d.innerHTML=`<header><h2>Lantern Keep</h2>${closeBtn()}</header><div class="banner41">
-       <small>${s.won} / 10 waves cleared · ${s.kills} KOs</small><h3>${win?'The gate stands!':'The gate fell'}</h3>
-       <p>${saved?'+'+coins+' coins · +'+s.won*2+' XP · Best wave '+user.keep41:'Progress could not be saved.'}</p>${btn('again','Play again','gold41')} ${btn('exit','Back to games')}</div>`;
+       <small>${s.won} ${endless?'endless':'/ 10'} waves cleared · ${s.kills} KOs</small><h3>${win?'The gate stands!':'The gate fell'}</h3>
+       <p>${saved?'+'+coins+' coins · +'+s.won*2+' XP · Best wave '+(endless?user.endless43||0:user.keep41):'Progress could not be saved.'}</p>${btn('again','Play again','gold41')} ${btn('exit','Back to games')}</div>`;
    }
    d.addEventListener('change',e=>{
      if(e.target.id==='defender41'&&p.owned.includes(+e.target.value)){id=+e.target.value;menu();sel('#defender41').focus({preventScroll:true})}
    });
    d.action=cmd=>{
      if(c.act(cmd))return;
-     if(cmd==='again'){begin();return}
+     if(cmd==='again'){selectMode();return}
+     if(cmd==='endless'||cmd==='standard'){endless=cmd==='endless';begin();return}
      const [a,n]=cmd.split('-');
      if(a==='pad')slot=+n;
      if(a==='kit')kit=+n;
      if(a==='build')game.build(slot,kit,id);
      if(['aim','upgrade','sell'].includes(a))game.manage(slot,a);
-     if(a==='launch'){game.launch();if(s.mode==='attack')c.start()}
+     if(a==='launch'&&!asking&&s.mode==='ready'&&s.towers.some(Boolean)){
+       asking=true;
+       return studio43.gate('Lantern Keep · Wave '+(s.wave+1),deck,bonus=>{
+         asking=false;if(!d.open||s.mode!=='ready')return;
+         if(bonus)s.gold+=15;
+         game.launch();if(s.mode==='attack')c.start();menu()
+       },()=>{asking=false});
+     }
      menu();
    };
-   begin();
+   function selectMode(){
+     d.innerHTML=`<header><h2>Lantern Keep</h2>${closeBtn()}</header><div class="banner41"><small>Tower defence · Best endless wave ${num(read().endless43)}</small>
+       <h3>Guard the lantern</h3><p>Build a tower, then solve a question to start each wave. First-try answers earn 15 extra gold. Each companion family has a special ability.</p>
+       ${btn('standard','Classic · 10 waves','gold41')} ${btn('endless','Endless · ∞')}</div>`;
+   }
+   selectMode();
  }
  return {board,progress,rally,tower,role,skill,roster,lineup,card,burst,fighter,power};
 })();

@@ -703,7 +703,7 @@
       info?.total?'All clear so far. Mix in a new subject to keep it interesting.':'Try an Everything Quiz. I’ll spot topics to review as you answer.';
     const study=`<div class="pb-advice33"><p>${hint}</p>
       ${live?'<small>Finish or leave this round to start another.</small>':room?profileLink:
-        `<div>${weak?`<button class="pb-action33" data-guide="practice">Quick practice</button>`:`<button class="pb-action33" data-guide="mix">Everything Quiz</button>`}${profileLink}</div>`}
+        `<div>${weak?`<button class="pb-action33" data-guide="practice">Quick practice</button>`:`<button class="pb-action33" data-guide="mix">Everything Quiz</button>`}${profileLink}${window.studio43?.guide(p)||""}</div>`}
       </div>`;
     const costume=`<p>Choose a study guide. Unlock more looks in the Shop.</p><div class="pb-faces33">${[ETERNAL,...p.owned.filter(i=>i!==ETERNAL&&crew[i])].map(i=>`<button data-guide="skin" data-id="${i}" aria-pressed="${i===id}">${companion(i)}<span>${i===ETERNAL?'Beaver':crew[i][0]}</span></button>`).join('')}</div><small>Your guide is separate from your game character.</small>`;
     const play=`<div class="pb-play33"><button id="pb-avatar33" data-guide="boop" aria-label="Boop companion">${companion(id)}</button>

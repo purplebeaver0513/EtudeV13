@@ -77,7 +77,7 @@ const home38=(()=>{
   const coin=`<svg viewBox="0 0 24 24" height="22" width="22" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffba32" stroke="#bb6a06" stroke-width="1.5"/><circle cx="12" cy="12" r="7.9" fill="#ffdb59" stroke="#fff09a" stroke-width="1.6"/><path d="m12 5 1.9 4.6L19 11l-5.1 2-1.9 5-2-5-5-2 5-1.4Z" fill="#bd6906"/></svg>`;
   function render(){
     document.title='Étude · Dashboard';
-    const p=player(),logged=portable.active,me=p.nickname||'',lv=1+Math.floor(p.xp/100);
+    const p=player(),logged=portable.active,me=p.nickname||'',growth=level43(p),lv=growth.level;
     const now=new Date(),date=now.toDateString(),{sky,hello}=light42(now),done=goalCount42(p,date);
     const topic=studyGuide.totals();
     header.innerHTML=`${window.sidebar39?.lead('home')||''}
@@ -85,7 +85,7 @@ const home38=(()=>{
       <button class="purse38" type="button" data-h38="shop" title="Open shop">${coin}<span id="cash38">${n(p.coins)}</span></button>
       <button class="me38" type="button" data-h38="profile" aria-haspopup="dialog" aria-label="Profile"><span aria-hidden="true">${avatar(p)}</span>Profile</button>
       <button type="button" data-do="settings" class="pref38" aria-label="Settings" title="Settings">${icon('settings',21)}</button></div>`;
-    const landing=`<section class="panorama38" data-sky42="${sky}" data-date42="${date}"><div class="hello38">
+    const landing=`<section class="panorama38" data-sky42="${sky}" data-date42="${date}"><div class="air43" aria-hidden="true"></div><button type="button" data-act43="weather" class="weather43">Local weather</button><div class="hello38">
        <span class="eyebrow38">${icon('stars',16,true)} ${logged?'Level '+lv+' &nbsp; · &nbsp; '+n(p.xp)+' XP':'Study & play'}</span>
        <h1 class="${me?'named42':''}${me.length>10?' long38':''}">${me?'<span data-hello42>'+hello+'</span>, '+esc(me)+'!':'Welcome to Étude'}</h1>
        <p${logged?' data-goal42':''}>${logged?goalLine42(done):'Keep your progress, coins and characters across devices.'}</p>
@@ -93,7 +93,7 @@ const home38=(()=>{
        ${logged?'<button class="sync38" type="button" data-h38="profile" data-cloud38>'+esc(portable.message())+'</button>':''}
        </div></section>`;
     const ms=[
-      ['stars','Level '+lv,n(p.xp)+' XP',100-p.xp%100+' XP to level '+(lv+1),p.xp%100],
+      ['stars','Level '+lv,n(p.xp)+' XP',n(growth.need)+' XP to level '+(lv+1),growth.pct],
       ['quiz','Game accuracy',p.total?Math.round(100*p.correct/p.total)+'%':'—',n(p.correct)+' of '+n(p.total)+' correct'],
       ['game','Games finished',n(p.matches),n(p.vale38?.wins)+(p.vale38?.wins===1?' Vale victory':' Vale victories')],
       ['flame','Best streak',n(p.best),'Correct in a row'],
@@ -104,6 +104,7 @@ const home38=(()=>{
       <span>${h.vale38?esc(h.vale38):(h.rank?'Rank '+n(h.rank)+' · ':'')+n(h.right)+'/'+n(h.total)+' correct'}</span>
       <strong>${coin}+${n(h.coins)}</strong><small>${new Date(h.at).toLocaleDateString('en-CA',{month:'short',day:'numeric'})}</small></li>`).join('');
     app.innerHTML=`<div class="dash38">${landing}
+      ${window.studio43?.panels(p)||""}
       <div class="row38"><h2>Your progress</h2>${action('collection',icon('spark',16)+'Collection · '+p.owned.length+'/'+crew.length,'text38')}</div>
       <section class="stats38" aria-label="Game statistics">${ms.map(([ic,label,v,note,bar],i)=>`<div class="stat38 s38-${i}"><span>${icon(ic,17)}${label}</span><b>${v}</b><small>${note}</small>${bar==null?'':`<div class="track38"><i style="width:${bar}%"></i></div>`}</div>`).join('')}</section>
       <button class="record41" type="button" data-h38="board">
@@ -118,7 +119,7 @@ const home38=(()=>{
        ${topic.weak?button('drill33:'+studyGuide.encoded(topic.weak),'Quick practice','btn38 solid38'):button('section:studies','Browse topics','btn38')}</section>
        <section class="recent38"><div class="row38"><h3>Recent games</h3>${action('sets','My sets','text38')}</div>
        ${entries?'<ul>'+entries+'</ul>':'<p>Your last five games and coin rewards will appear here.</p>'+button('section:games','Play games','btn38')}</section></div></div>`;
-    window.plan39?.paint();
+    window.plan39?.paint();window.studio43?.refreshWeather();
   }
   function refresh(){
     const cash=document.getElementById('cash38');
@@ -176,7 +177,7 @@ const home38=(()=>{
       body=nick+`<fieldset><legend>Profile picture</legend><div class="icons38">${icons.map(i=>`<label title="${esc(pictureName42(i))}"><input aria-label="${esc(pictureName42(i))}" type="radio" name="avatar" value="${i}" ${i===selected?'checked':''}><span>${avatar({...p,avatar38:i})}</span></label>`).join('')}</div></fieldset>
         <small>This picture is separate from your equipped game companion.</small>`+line(submit('Save changes'),cancel);
     }else if(next==='create'){
-      body='<p>Your games, coins, sets and study progress will carry over. Notes, files and tasks stay on this device.</p>'+user+nick+fresh+line(submit('Create account'),action('login','Log in'));
+      body='<p>Your games, coins, sets and study progress will carry over. Notes, files and tasks stay on this device.</p>'+user+'<small>Your unique username appears on sets and scores you choose to share. Display names may be shared by several players.</small>'+nick+fresh+line(submit('Create account'),action('login','Log in'));
     }else if(next==='login'){
       body=user+pass+line(submit('Log in'),action('create','Create account'))+action('key','Use a private save key','text38')+'<small>Guest progress is kept separate on this device.</small>';
     }else if(next==='key'){
@@ -244,7 +245,7 @@ const home38=(()=>{
     const cmd=e.target.closest('[data-h38]')?.dataset.h38;
     if(!cmd||busy)return;
     if(cmd==='close')return close();
-    if(cmd==='vale')return vale38.open();
+    if(cmd==='vale')return vale38.open(arcade.deck43());
     if(cmd==='board')return companions41.board();
     if(['sets','shop','collection'].includes(cmd)){
       close();return handle('section:'+cmd);

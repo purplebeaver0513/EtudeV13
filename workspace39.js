@@ -323,7 +323,7 @@ const sets39=(()=>{
  function share(s){
   selection=s;
   if(!portable.active)return show('Share a set','<p>Log in or create an account to publish a copy. Guest sets stay on this device when you log in to an existing account.</p><div class="line39">'+btn('signin','Log in')+btn('signup','Create account','filled39')+'</div>');
-  show('Publish a public copy?',`<p>Anyone can read and save the title, questions, choices and explanations under an assigned nickname. Leave out personal details. Publish again to update this copy.</p>
+  show('Publish a public copy?',`<p>Anyone can read and save the title, questions, choices and explanations under <b>${portable.handle?'@'+esc(portable.handle):'your account username'}</b>. Leave out personal details. Publish again to update this copy.</p>
    <h3>${esc(s.title)}</h3>${preview(s)}
    <label>Subject<select id="subject39">${subj()}</select></label>
    <p class="note39">You can unpublish later. Copies already saved by others stay with them.</p>
@@ -360,7 +360,7 @@ const sets39=(()=>{
    close();return arcade.act('panel-sets');
   }
   if(a==='publish'){
-   const item=selection;const {item:pub}=await portable.library('Publish',{title:item.title,origin:item.id,subject:$('subject39').value,
+   const item=selection;const {item:pub}=await portable.library('Publish',{publishUsername:true,title:item.title,origin:item.id,subject:$('subject39').value,
     cards:item.cards.map(({prompt,wrong,answer,explanation})=>({prompt,wrong,answer,explanation}))});
    show('Set published',`<p>${esc(pub.title)} is available in Discover sets as a public copy by ${esc(pub.byline)}.</p>${btn('published','View my publications','filled39')}`);return;
   }
@@ -438,6 +438,7 @@ const learn39=(()=>{
   preview=null;
   const recent=sets.filter(s=>s.section==='learn').slice(0,4);
   return `<div class="layout39 learn39"><div class="headline39"><span class="wand39" aria-hidden="true"></span><div><h1>Learn anything</h1><p>Create a practice set from a topic or your own notes.</p></div></div>
+   ${window.studio43?.tutorLink()||""}
    <div class="studio39"><div><section id="maker39" class="box39">${form()}</section><section class="box39" id="preview39" hidden></section></div>
     <aside><div class="box39"><h2>Try a topic</h2><div class="ideas39">${[['Solar system','astronomy'],['Canadian history','canada'],['World War II','ww2'],['Biology','major-biology']].map(([name,id],i)=>btn('idea-'+i,`<span class="thumb39 t39-${i}">${icon(['sun','leaf','history','lab'][i],20)}</span>${name}`,'','data-title="'+name+'"')).join('')}</div></div>
     <div class="box39"><div class="line39"><h2>Recent sets</h2>${button('section:sets','My sets','b39 ghost39')}</div>

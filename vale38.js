@@ -133,7 +133,9 @@ const vale38=(()=>{
  const stars=count=>`<span class="starsV" aria-label="${count} of 3 stars">${'★'.repeat(count)}<i>${'★'.repeat(3-count)}</i></span>`;
  const stop=()=>{cancelAnimationFrame(frame);frame=0;last=lag=0};
  const low=()=>document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion:reduce)').matches;
- function open(){
+ let deck43,permitted43=0;
+ function open(deck){
+   deck43=deck;
    if(box?.open)return;
    const v=progress(read());
    rate=1;auto=!!v.auto41;stage=v.stars.indexOf(0);if(stage<0)stage=5;party=v.party.slice();
@@ -168,7 +170,7 @@ const vale38=(()=>{
    ${btn('fight',icon('play',16,true)+'Start battle','goldV',party.length!==3?'disabled':'')}</div>
    <div class="partyV">${party.map(k=>fighter(k)).join('')}</div></div>
    <div class="mapV">${routes.map(([title],i)=>btn('map-'+i,`<b>${i+1}. ${title}</b>${i&&!v.stars[i-1]?'<small>Locked</small>':stars(v.stars[i])}`,'',`aria-pressed="${i===stage}" ${i&&!v.stars[i-1]?'disabled':''}`)).join('')}</div>
-   <div class="baseV"><div><h3>Choose your party <small>${party.length}/3</small></h3><p>Pick three companions. Tap a selected one to swap it. Loaned allies are free for battles.</p>
+   <div class="baseV"><div><h3>Choose your party <small>${party.length}/3</small></h3><p>Answer before every wave. First-try wins add 25% burst charge. Pick three companions. Tap a selected one to swap it. Loaned allies are free for battles.</p>
    <div class="heroesV">${roster(p).map(id=>btn('pick-'+id,card(p,id),'',`aria-pressed="${party.includes(id)}"`)).join('')}</div></div>
    <div><h3>Village</h3><p>Win battles to earn crystals for upgrades.</p>
    ${upgrades.map(([title,effect],i)=>{const lvl=v.levels[i],cost=4+lvl*2;return btn('level-'+i,`<span><b>${title} · Lv. ${lvl}</b><small>${effect}</small></span><em>${lvl===4?'Max':'◆ '+cost+' +'}</em>`,'buildingV',lvl===4||cost>v.gems?'disabled':'')}).join('')}</div></div>
@@ -190,7 +192,13 @@ const vale38=(()=>{
      }
      if(screen==='fight'&&!paused&&verb==='speed'){rate=3-rate;$('.speed41').textContent=rate+'×';return}
      if(verb==='next'){stage++;camp();return}
-     if(verb==='fight'){updateParty();fight();return}
+     if(verb==='fight'){
+       updateParty();const dialog=box;
+       studio43.gate(routes[stage][0]+' · Wave 1',deck43,bonus=>{
+          if(!dialog.open||dialog!==box)return;
+          permitted43=0;fight();if(bonus)run.state.charge+=25;
+       });return
+     }
      if(screen==='fight'){if(paused)return;if(verb==='hit')run.use(i);if(verb==='target')run.target(i);return}
      if(verb==='map'){stage=i;camp()}
      if(verb==='pick'){
@@ -231,12 +239,21 @@ const vale38=(()=>{
  function tick(time){
    if(paused||screen!=='fight')return;
    lag+=rate*Math.min(.28,(time-(last||time))/1000);last=time;
-   while(lag>=1/60&&!run.state.over){if(auto){
+   while(lag>=1/60&&!run.state.over&&run.state.wave===permitted43){if(auto){
      const s=run.state;
      for(const u of s.squad)if(u.k!==3||s.hp<s.max*.76)run.use(u.i);
      if(s.charge>=100)run.use(4);
    }run.step(1/60);lag-=1/60}
    if(run.state.over){result(run.state);return}
+   if(run.state.wave>permitted43){
+     const current=run;paint();pause(true);
+     studio43.gate(routes[stage][0]+' · Wave '+(run.state.wave+1),deck43,bonus=>{
+       if(!box?.open||run!==current)return;
+       permitted43=run.state.wave;
+       if(bonus)run.state.charge=Math.min(100,run.state.charge+25);
+       pause(false);
+     },()=>{if(box?.open&&current===run)camp()});return;
+   }
    paint();frame=requestAnimationFrame(tick);
  }
  const set=(node,v)=>{if(node.textContent!==v)node.textContent=v};

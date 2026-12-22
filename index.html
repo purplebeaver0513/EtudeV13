@@ -59,6 +59,7 @@
 <link rel="stylesheet" href="./home38.css?v=42">
 <link rel="stylesheet" href="./companions41.css?v=41">
 <link rel="stylesheet" href="./compass39.css?v=40">
+<link rel="stylesheet" href="./v43.css?v=43">
 </head>
 <body>
   <header class="etude-bar"><div id="header"></div></header>
@@ -2134,7 +2135,7 @@ const knowledgeTest=(()=>{
     const others=standings(all).filter(r=>playerKey(r.name)!==playerKey(entry.name));
     const previous=all.slice(0,-1).filter(r=>playerKey(r.name)===playerKey(entry.name));
     const group=others.length?others:previous;
-    if(!group.length)return 'Use a different nickname for each player.';
+    if(!group.length)return 'Signed-in scores use your username. Guests can choose a nickname.';
     const avg=average(group),diff=entry.score-avg;
     const desc=others.length?'the average of the other players here':'your previous average';
     const relative=Math.abs(diff)*100/avg;
@@ -2269,12 +2270,12 @@ const knowledgeTest=(()=>{
     return '<div class="competition"><div class="intro panel"><div class="cup">'+trophy+'</div><h1>General knowledge test</h1>'+
     '<p>Take on 25 difficult questions from 25 categories. Choose one of four answers in 15 seconds. The test moves on after you answer or time runs out.</p>'+
     '<p>You earn one point per correct answer. Review every explanation at the end.</p>'+
-    '<label for="nickname">Player name</label><input type="text" id="nickname" maxlength="24" autocomplete="off" placeholder="Player 1" value="'+esc(last?.name||'')+'">'+
-    '<p class="byline">Use a different nickname for each player. Your score joins today’s and all-time rankings in this browser.</p>'+
+    '<label for="nickname">Player name</label><input type="text" id="nickname" maxlength="24" autocomplete="off" placeholder="Player 1" value="'+esc((typeof portable!=='undefined'&&portable.handle)||last?.name||'')+'" '+((typeof portable!=='undefined'&&portable.handle)?'readonly':'')+'>'+
+    '<p class="byline">Signed-in scores use your username. Guests can choose a nickname. Your score joins today’s and all-time rankings in this browser.</p>'+
     button('knowledge:start','Start test '+icon('play',17),'solid')+'</div>'+board(scores())+'</div>';
   }
   function start(){
-    const name=(document.getElementById('nickname')?.value||'').trim().replace(/\s+/g,' ').slice(0,24)||'Player 1';
+    const name=(typeof portable!=='undefined'&&portable.handle)||(document.getElementById('nickname')?.value||'').trim().replace(/\s+/g,' ').slice(0,24)||'Player 1';
     exit();
     game={name,list:draw(),i:0,answers:[],score:0,finished:false,locked:false};
     next();
@@ -3049,11 +3050,12 @@ const bigQuiz=(()=>{
 })();
 
 </script>
-<script src="./arcade.js?v=42"></script>
-<script src="./home38.js?v=42"></script>
-<script src="./companions41.js?v=41"></script>
-<script src="./vale38.js?v=41"></script>
-<script src="./workspace39.js?v=39"></script>
+<script src="./arcade.js?v=43"></script>
+<script src="./v43.js?v=43"></script>
+<script src="./home38.js?v=43"></script>
+<script src="./companions41.js?v=43"></script>
+<script src="./vale38.js?v=43"></script>
+<script src="./workspace39.js?v=43"></script>
 <script>
 'use strict';
 const app=document.getElementById('app');
@@ -4100,6 +4102,6 @@ if(arcade.active&&['#profile','#shop','#sets','#collection','#account'].includes
 }
 
 </script>
-<script src="./beaver.js?v=38"></script>
+<script src="./beaver.js?v=43"></script>
 </body>
 </html>

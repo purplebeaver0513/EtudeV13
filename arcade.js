@@ -384,7 +384,7 @@ function creditGoal(p){
    const eligible=journalCatalog.map((_,n)=>groupIds(n).find(id=>companionTier(id)===4)).filter(i=>!p.owned.includes(i));
    if(eligible.length){
      const id=eligible[Math.floor(Math.random()*eligible.length)];
-     grant41(p,id);p.legendary33=id;message='Legendary '+crew[id][0]+' unlocked!';
+     milestone43(p,id);p.legendary33=id;message='Legendary '+crew[id][0]+' unlocked!';
    }else{
      p.legendary33='coins';p.coins+=300;message='All Legendaries owned! +300 coins.';
    }
@@ -392,7 +392,7 @@ function creditGoal(p){
  // A complete collection should never permanently lock out the bonus roll.
  if(fresh&&p.bonusDate33!==p.date&&!p.owned.includes(ETERNAL)&&crew.every((_,i)=>i===ETERNAL||p.owned.includes(i))){
    p.bonusDate33=p.date;
-   if(Math.random()<ETERNAL_RATE){grant41(p,ETERNAL);p.mythicVia='bonus';message+=' Eternal Purple Beaver unlocked!'}
+   if(Math.random()<ETERNAL_RATE){milestone43(p,ETERNAL);p.mythicVia='bonus';message+=' Eternal Purple Beaver unlocked!'}
  }
  return message;
 }
@@ -404,14 +404,27 @@ function copies41(p,id){
  const n=p.copies41?.[id];
  return Number.isSafeInteger(n)&&n>0?n:1;
 }
+function milestone43(p,id){
+ const seen=new Set([...(p.seen43||[]),...p.owned]);
+ const first=!seen.has(id);seen.add(id);p.seen43=[...seen];grant41(p,id);
+ if(typeof window!=='undefined')window.studio43?.milestone({id,first});
+}
 function grant41(p,id){
  const count=copies41(p,id);
  p.copies41={...p.copies41,[id]:count+1};
  if(!count)p.owned.push(id);
 }
+// Retain levels earned before V43. Every following rank costs 20 more XP.
+function level43(p){
+ const xp=Math.max(0,p.xp||0),base=p.levelBase43??Math.floor(xp/100);
+ const points=xp+10*base*(base-1);
+ const n=Math.floor((Math.sqrt(8100+40*points)-90)/20);
+ const cap=100+20*n,earned=points-10*n*n-90*n;
+ return {level:n+1,need:cap-earned,pct:100*earned/cap,cap};
+}
 function initPlayer(p={}){
  const raw=Number.isSafeInteger(p.xp)?p.xp:0;
- return {xp:raw,crowns:0,vaults:0,best:0,records:[],coins:100,owned:[0],wear:0,history:[],total:0,correct:0,matches:0,liveIds:[],mythicDays:[],...p,bookmarks:Math.max(0,Math.min(BOOKMARKS,(Number(p.bookmarks)||0)*(p.odds33?1:2))),odds33:true}
+ return {xp:raw,crowns:0,vaults:0,best:0,records:[],coins:100,owned:[0],wear:0,history:[],total:0,correct:0,matches:0,liveIds:[],mythicDays:[],...p,levelBase43:Number.isSafeInteger(p.levelBase43)?Math.min(Math.floor(raw/100),Math.max(0,p.levelBase43)):Math.floor(raw/100),bookmarks:Math.max(0,Math.min(BOOKMARKS,(Number(p.bookmarks)||0)*(p.odds33?1:2))),odds33:true}
 }
 function logGame(p,row){
  p.matches++;p.history=[{...row,at:Date.now()},...p.history].slice(0,20)
@@ -693,7 +706,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   const key='arcade26:';
   const day=()=>new Date(Date.now()).toDateString();
   let active=false, r, draft, alarm, level, player, index, lobbyDeck;
-  const rank=()=>1+Math.floor(player.xp/100);
+  const rank=()=>level43(player).level;
   function rollDay(){
     if(player.date!==day()){player.date=day();player.clear=[];}
   }
@@ -766,10 +779,10 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     return (custom?'':`<section class="feature38">
       <div class="feature-team38 crest-team41" aria-hidden="true">${[...new Set([player.wear,...player.owned,1,2,3])].slice(0,3).map(companion).join('')}<i class="v38-actor hero7"></i></div>
       <div><small>Party RPG</small><h2>Starfall Vale</h2>
-      <p>Lead three companions into battle. Time your skills and rebuild the village.</p>
+      <p>Answer to unlock each wave. Time your skills and rebuild the village.</p>
       <button type="button" class="go38" data-h38="vale">${icon('play',18)} Play adventure</button></div>
       </section>
-      <section class="gate41 tower41"><div><small>Real-time strategy</small><h2>Lantern Keep</h2><p>Build towers with your companions and defend the bridge through ten waves.</p>
+      <section class="gate41 tower41"><div><small>Real-time strategy</small><h2>Lantern Keep</h2><p>Solve a question at each wave. Defend for ten waves or try Endless.</p>
       ${btn('defend',icon('play',16)+' Tower defence','go38')}</div><div class="scout41" aria-hidden="true">${companion(player.wear)}</div></section>`)+`<h2 class="quizhead38">Quiz games</h2>`+settingRow()+intro+`
       <section class="gate41 rally41"><div><small>Quiz autobattler</small><h2>Rune Rally</h2><p>Answer to charge your team. Choose a spell, then watch the battle unfold.</p>
       ${btn('rally',icon('play',16)+' Play autobattler','go38',!available)}</div><i class="v38-actor hero6" aria-hidden="true"></i></section>
@@ -1229,6 +1242,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       ['board','unlock'].includes(r.phase)?puzzle():question();
     const status=r&&r.phase!=='end'?`<div class="ar-context"><b>${esc(scopeName())}</b><span>${r.kind==='quest'?'Battle '+num(r.stage+1)+(r.stage%3===2?' · Boss':'')+(checkpointOK?' · Autosaved':' · Save unavailable'):r.party?'One device':r.clock?r.clock+' sec per question':'Untimed'}</span></div>`:'';
     app.innerHTML=`<div class="ar-shell${r?' ar-run':''}">${dashMode?'':top()}${status}${page}</div>`;
+    if(dashMode&&view==='editor')mark43();
     if(dashMode)statusUpdate();else if(!draft&&!r)document.title='Games · Étude';
     if(focus==='feedback'){
       el('feedback')?.focus({preventScroll:true});
@@ -1259,11 +1273,11 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   function act(command){
     if(!active||journalDialog)return;
     const [a,v]=command.split('-'),n=Number(v);
-    if(['draw','inspect','equip','preview'].includes(a)&&(!Number.isInteger(n)||command!==a+'-'+n))return;
+    if(['draw','inspect','sell','equip','preview'].includes(a)&&(!Number.isInteger(n)||command!==a+'-'+n))return;
     let focus='page';
     if(view==='picker'&&!r&&!draft){
       if(a==='board')return companions41.board();
-      if(a==='defend')return companions41.tower();
+      if(a==='defend')return companions41.tower(lobbyDeck);
       if(a==='rally'&&lobbyDeck.length)return companions41.rally(lobbyDeck,level,scopeName());
     }
     if(a==='games'){
@@ -1276,7 +1290,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       if(a==='quitdash')modal.close();
       r=draft=null;return chooseSection('home');
     }
-    if(!r&&!draft&&['panel','picker','results41','inspect','browse','preview','draw','equip','use','editset','newset','resumeedit','selectq','addq','delq','importq','saveset','saveplay','removeset','discard','signup','signin','copykey','createaccount','login','syncnow','restore','override','logout','erase'].includes(a))return dashAct(a,v,n);
+    if(!r&&!draft&&['panel','picker','results41','inspect','browse','preview','draw','sell','equip','use','editset','newset','resumeedit','selectq','addq','delq','importq','saveset','saveplay','removeset','discard','signup','signin','copykey','createaccount','login','syncnow','restore','override','logout','erase'].includes(a))return dashAct(a,v,n);
     if(a==='quick'&&custom){begin('quick');return paint('page')}
     if(a==='home'){
       if(r&&r.phase!=='end'&&r.kind!=='quest'){
@@ -1339,7 +1353,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     }
     if(t.id==='ar-pack'&&view==='shop'){
       const n=Number(t.value);
-      if(n===-1||Number.isInteger(n)&&journalCatalog[n]){chosenPack=n;revealed=null;paint('page');el('pack')?.focus({preventScroll:true})}
+      if(n===-1||Number.isInteger(n)&&journalCatalog[n]){if(chosenPack!==n)amount41=1;chosenPack=n;revealed=null;paint('page');el('pack')?.focus({preventScroll:true})}
       return;
     }
     if(t.id==='ar-rarity'&&view==='collection'){
@@ -1409,7 +1423,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   const price=100,quantities41=Array.from({length:20},(_,i)=>i+1);
   let amount41=1;
   const families=journalCatalog.map(x=>x.title);
-  const shelves=[2,3,4,5,6,7,0,1];
+  const shelves=journalCatalog.map((_,i)=>i);
   let chosenPack=-1,collectionTier=-1;
   const MARK=-1;
   // V40 regular odds are per rarity, in basis points. Only a four-bookmark
@@ -1659,17 +1673,21 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   }
   function packCard(i,expanded){
     const title=families[i],ids=pool(i),total=price*amount41,short=player.coins<total,amount=total-player.coins;
-    const prompt=amount41===1?'Open':'Open '+amount41;
+    if(!expanded)return btn('inspect-'+i,`<span class="scene43" style="--x43:${i%4*100/3}%;--y43:${i<4?0:100}%"></span>
+      <span class="vol43">Vol. ${String(i+1).padStart(2,'0')}</span>
+      <span class="title43">${title}</span><span class="price43">${gem('100')}<b>View pack ${icon('next',14)}</b></span>`,'journal43',false,'aria-label="'+title+' · View pack"');
+    const prompt=amount41===1?'Buy':'Buy '+amount41;
     const cost=short?num(amount)+' more coins needed':prompt+' for '+gem(num(total));
     const action=short?num(amount)+' more coins needed':prompt+' for '+num(total)+' coins';
     const meta=journalCatalog[i];
     return `<section class="pack29 pack32 pack${i}${expanded?' wide32':''}" style="--tint32:${meta.shade}" aria-label="${title}">
       <div class="inside32">
-      <div class="edition32"><span>Vol. ${String(i+1).padStart(2,'0')}</span><b>+9 new</b></div>
+      <div class="edition32"><span>Vol. ${String(i+1).padStart(2,'0')}</span><b>${ids.length} companions</b></div>
       <div class="sleeve32">${journal(i)}</div><h3>${title}</h3>
       <p>${ids.filter(x=>player.owned.includes(x)).length} of ${ids.length} collected</p>
+      <div class="buy43"><label>Quantity<select id="ar-quantity" aria-label="Packs to open">${quantities41.map(q=>`<option value="${q}" ${q===amount41?'selected':''}>${q}</option>`).join('')}</select></label>
+      ${btn('draw-'+i,cost,'d-btn d-violet',short,'aria-label="'+title+' · '+action+'"')}</div>
       <div class="mini-crew29">${groupIds(i).map(x=>btn('preview-'+x,pet(x,player.owned.includes(x)?'unlocked':''),'face32',false,'title="'+crew[x][0]+' · '+rarity(x)+'" aria-label="Preview '+crew[x][0]+'"')).join('')}</div>
-      ${btn('draw-'+i,cost,'d-btn d-violet',short,'aria-label="'+title+' · '+action+'"')}
       ${expanded?btn('browse','All journals','details32'):btn('inspect-'+i,'Characters and odds '+icon('next',14),'details32',false,'aria-label="'+title+' · Characters and odds"')}
       </div>${expanded?odds32(i):''}
       </section>`
@@ -1677,25 +1695,48 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   function shopScreen(){
     const focus=chosenPack>=0;
     return `<div class="d-box store32"><div class="d-row"><h2>Character shop</h2>${mini('preview-13','Preview reveal','play','preview31')}</div>
-      <p>Open a journal for 100 coins to find a companion or a gold bookmark. Extra copies add 5% damage each, up to 25% in Starfall Vale, Rune Rally and Lantern Keep.</p>
+      <p>${focus?'Choose how many packs to buy. Each costs 100 coins.':'Choose a journal to view its companions and odds. Sell copies for coins in My collection.'}</p>
       ${receipt32()}
-      ${!focus||revealed?.bonus?feature30():''}
-      ${markTracker()}
+      ${revealed?.bonus?feature30():focus?'':`<details class="perks43"><summary>Purple Beaver & daily rewards · ${player.mythicDays.length}/30 goals</summary>${feature30()}</details>`}
+      ${focus?'':markTracker()}
       <div class="bar32" id="ar-shopbar"><h3>${focus?'Journal details':'All journals'}</h3><div>
-      <label class="count41">Packs<select id="ar-quantity" aria-label="Packs to open">${quantities41.map(q=>`<option value="${q}" ${q===amount41?'selected':''}>${q} × 100</option>`).join('')}</select></label>
       <label>${gem(num(player.coins))}<select id="ar-pack" aria-label="Choose a journal">${opts([['-1','All 8 journals'],...shelves.map(i=>[String(i),families[i]])],String(chosenPack))}</select></label></div></div>
-      <p class="batchInfo41" aria-live="polite">${amount41} ${amount41===1?'pack':'packs'} · ${num(amount41*price)} coins · ${markNote()}${amount41>1?' Bookmarks apply in order, even within a batch.':''}</p>
+      <p ${focus?"":"hidden"} class="batchInfo41" aria-live="polite">${amount41} ${amount41===1?'pack':'packs'} · ${num(amount41*price)} coins · ${markNote()}${amount41>1?' Bookmarks apply in order, even within a batch.':''}</p>
       <div class="packs29 shelf32${focus?' focus32':''}">${(focus?[chosenPack]:shelves).map(i=>packCard(i,focus)).join('')}</div>
-      <p>Earn 10 coins per new correct answer each day, 50 for your daily goal and 25 when your guide bounces into an exact corner. Purple Beaver bonus odds are ${chance(ETERNAL_RATE)} on regular openings and ${chance(GUARANTEE_RATE42)} on guaranteed openings.</p>
+      <p>Extra copies add 5% damage each, up to 25% in Starfall Vale, Rune Rally and Lantern Keep. Earn 10 coins per new correct answer each day, 50 for your daily goal and 25 when your guide bounces into an exact corner. Purple Beaver bonus odds are ${chance(ETERNAL_RATE)} on regular openings and ${chance(GUARANTEE_RATE42)} on guaranteed openings.</p>
       <div class="d-buttons">${mini('picker','Play to earn coins','game','d-blue')}${mini('panel-collection','My collection','stars')}</div></div>`;
   }
 
+  const refund43=i=>[10,15,25,40,60,80,100][companionTier(i)];
+  function sell43(id){
+    if(view!=='collection'||!crew[id]||id===0)return;
+    const before=profileNow(),num=copies41(before,id);
+    if(!num)return;
+    const price=refund43(id),name=crew[id][0];
+    if(!confirm((num===1?'Sell your LAST copy of '+name+'? It will leave your collection and any equipped slots.':'Sell one '+name+'? You will keep '+(num-1)+' '+(num===2?'copy.':'copies.'))+' You will receive '+price+' coins.'))return;
+    const p=profileNow();
+    if(copies41(p,id)!==num)return notice('Your collection changed. Reopen it and try again.');
+    p.seen43=[...new Set([...(p.seen43||[]),...p.owned])];
+    p.copies41={...p.copies41,[id]:num-1};
+    if(num===1){
+      p.owned=p.owned.filter(x=>x!==id);
+      if(p.wear===id)p.wear=0;
+      if(p.guide33===id)delete p.guide33;
+      if(p.avatar38===(id>=100&&id<=103?id+100:id))delete p.avatar38;
+      if(p.rallyParty41)p.rallyParty41=p.rallyParty41.filter(x=>x!==id);
+      if(p.vale38?.crew41)p.vale38.crew41=p.vale38.crew41.filter(x=>x!==id);
+    }
+    p.coins+=price;
+    if(!save(key+'profile',p))return;
+    player=p;revealed=null;paint();window.pbEarn33?.(price,name+' sold');notice('Sold '+name+' for '+price+' coins.');
+  }
   function collectionScreen(){
     const matches=i=>collectionTier===-1||companionTier(i)===collectionTier;
     const tiles=crew.map(([title,sub],i)=>{
         const have=player.owned.includes(i),worn=player.wear===i;
         return `<div class="petcard29 ${worn?'equipped':''} ${have?'':'locked'}"><small>${tierBadge(i)}${i?'':'<em>Starter</em>'}</small>${pet(i)}<h3>${title}${have?' ×'+copies41(player,i):''}</h3><p>${sub}${have&&copies41(player,i)>1?' · +'+Math.min(25,(copies41(player,i)-1)*5)+'% damage':''}</p>
-          ${have?btn('equip-'+i,worn?icon('check',16)+' Equipped':'Equip','d-btn '+(worn?'d-done':'d-blue'),worn,'aria-label="'+(worn?'Equipped ':'Equip ')+title+'"'):mini('inspect-'+journalIndex(i),families[journalIndex(i)])}</div>`
+          ${have?btn('equip-'+i,worn?icon('check',16)+' Equipped':'Equip','d-btn '+(worn?'d-done':'d-blue'),worn,'aria-label="'+(worn?'Equipped ':'Equip ')+title+'"'):mini('inspect-'+journalIndex(i),families[journalIndex(i)])}
+          ${have&&i?btn('sell-'+i,'Sell · '+refund43(i)+' coins','d-btn sell43',false,'aria-label="Sell '+title+' for '+refund43(i)+' coins"'):''}</div>`
       });
     const sections=shelves.map(i=>{
       const ids=groupIds(i).filter(matches);
@@ -1751,20 +1792,35 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       if(bonus){grant41(purchased,ETERNAL);purchased.mythicVia='journal'}
       batch.push({id,guaranteed,bonus,marks:purchased.bookmarks,count:copies41(purchased,id),extra:copies41(purchased,ETERNAL)});
     }
+    const seen=new Set([...(player.seen43||[]),...player.owned]),premieres=[];
+    for(const item of batch){
+      for(const id of item.bonus?[item.id,ETERNAL]:[item.id]){
+        if(id===MARK)continue;
+        if(companionTier(id)>=4)premieres.push({id,first:!seen.has(id)});
+        seen.add(id);
+      }
+    }
+    purchased.seen43=[...seen];
     if(!save(key+'profile',purchased))return;
     player=purchased;
+    const special=premieres.length&&window.studio43&&document.createElement;
+    if(special){
+      journalDialog=studio43.ceremony(premieres,()=>{journalDialog=null;if(active)receipt()});
+    }else receipt();
+    function receipt(){
     if(batch.length>1){
       const peak=batch.some(b=>b.bonus)?ETERNAL:(batch.map(b=>b.id).filter(id=>id!==MARK).sort((a,b)=>companionTier(b)-companionTier(a))[0]??MARK);
       revealed={batch,id:peak,family:n};paint('page');showBatch41(revealed);
     }else{
       const {id,bonus}=batch[0];
       revealed={id,bonus,family:n};
-      if(!openJournal({id,family:n,bonus})){
+      if(special||!openJournal({id,family:n,bonus})){
         paint('page');StudyPrefs.play('win',app.querySelector('.d-prize'));
       }
     }
   }
 
+  }
   function newId(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36)}
   function blank(){return {id:'user'+newId(),prompt:'',answer:'',wrong:['','',''],explanation:''}}
   function editScreen(){
@@ -1780,6 +1836,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       <label>Question<textarea id="ar-prompt" maxlength="400" rows="2" placeholder="What is the capital of Canada?">${esc(q.prompt)}</textarea></label>
       ${input('a','Correct answer',q.answer,180,'placeholder="Ottawa"')}
       <div class="d-answers">${[0,1,2].map(i=>input(i,'Wrong answer '+(i+1)+(i?' (optional)':''),q.wrong[i],180)).join('')}</div>
+      <p class="error43" id="ar-diagnosis43" role="alert" hidden></p>
       ${input('e','Explanation (optional)',q.explanation,800)}
       <div class="d-row"><small>Up to 50 questions · 2–4 choices each</small>${mini('addq','Add question','cards')}</div>
       </div></div>
@@ -1793,9 +1850,43 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     Object.assign(q,{prompt:el('prompt').value,answer:el('qa').value,wrong:[0,1,2].map(i=>el('q'+i).value),explanation:el('qe').value});
     return save(draftKey,editor);
   }
-  function validCard(q){
-    const all=[q.answer,...q.wrong].map(x=>x.trim()).filter(Boolean);
-    return !!(q.prompt.trim()&&q.prompt.length<=400&&q.answer.trim()&&all.every(x=>x.length<=180)&&q.explanation.length<=800&&all.length>=2&&all.length<=4&&new Set(all.map(x=>x.toLowerCase())).size===all.length);
+  function problem43(q,live=false){
+    const fields=['qa','q0','q1','q2'],labels=['Correct answer','Wrong answer 1','Wrong answer 2','Wrong answer 3'];
+    const values=[q.answer,...q.wrong].map(v=>v.trim().replace(/\s+/g,' ').normalize('NFC').toLowerCase());
+    if(values.length>4)return {message:'Use at most three wrong answers.',bad:['q2']};
+    const bad=[],reasons=[];
+    values.forEach((v,i)=>{
+      if(!v||values.indexOf(v)!==i)return;
+      const ids=values.map((x,j)=>x===v?j:-1).filter(j=>j>=0);
+      if(ids.length>1){
+        bad.push(...ids.map(j=>fields[j]));
+        reasons.push(ids.map(j=>labels[j]).join(' and ')+' are identical. Change one of them'+(i?' or clear the extra field.':'.'));
+      }
+    });
+    if(bad.length)return {message:reasons.join(' '),bad};
+    if(live)return null;
+    if(!q.prompt.trim()||q.prompt.length>400)return {message:q.prompt.trim()?'Shorten the question to 400 characters.':'Enter a question.',bad:['prompt']};
+    if(!q.answer.trim())return {message:'Enter the correct answer.',bad:['qa']};
+    if(!values.slice(1).some(Boolean))return {message:'Enter at least one wrong answer.',bad:['q0']};
+    const long=[q.answer,...q.wrong].findIndex(x=>x.trim().length>180);
+    if(long!==-1)return {message:'Shorten '+labels[long]+' to 180 characters.',bad:[fields[long]]};
+    if(q.explanation.length>800)return {message:'Shorten the explanation to 800 characters.',bad:['qe']};
+    return null;
+  }
+  const validCard=q=>!problem43(q);
+  function mark43(strict=false){
+    const box=el('diagnosis43');
+    if(!box||!editor)return;
+    const issue=problem43(editor.cards[questionIndex],!strict);
+    for(const id of ['qa','q0','q1','q2','prompt','qe']){
+      const field=el(id);if(!field?.setAttribute)continue;
+      if(issue?.bad.includes(id)){
+        field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',box.id);
+      }else{field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby')}
+    }
+    box.textContent=issue?'Question '+(questionIndex+1)+' · '+issue.message:'';
+    box.hidden=!issue;
+    if(strict&&issue)el(issue.bad[0])?.focus();
   }
   function setupCustom(set){
     custom=set;
@@ -1840,7 +1931,13 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
         return {...blank(),prompt,answer:answer||'',wrong:wrong.filter(Boolean)}
       });
       const idx=rows.findIndex(q=>!validCard(q));
-      if(!rows.length||idx>=0)return notice('Check line '+(idx+1)+'. Enter a question, a correct answer and 1–3 different wrong answers.');
+      if(!rows.length)return notice('Paste at least one line first.');
+      if(idx>=0){
+        const field=el('paste');
+        field.setAttribute('aria-invalid','true');
+        field.oninput=()=>field.removeAttribute('aria-invalid');
+        field.focus();return notice('Line '+(idx+1)+' · '+problem43(rows[idx]).message);
+      }
       const keep=editor.cards.filter(q=>q.prompt||q.answer||q.wrong.some(Boolean));
       if(keep.length+rows.length>50)return notice('Split these rows into sets of 50 or fewer.');
       questionIndex=keep.length;editor.cards=keep.concat(rows);
@@ -1849,8 +1946,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       if(!editor.title.trim()){el('setname').focus();return notice('Give this set a title first.')}
       const broken=editor.cards.findIndex(q=>!validCard(q));
       if(broken>=0){
-        questionIndex=broken;paint();el('prompt').focus();
-        return notice('Question '+(broken+1)+' needs a prompt, a correct answer and 1–3 distinct wrong answers.');
+        questionIndex=broken;paint();mark43(true);return;
       }
       const set={id:editor.id,...(editor.public39?{public39:editor.public39,byline39:editor.byline39}:{}),title:editor.title.trim(),changed:Date.now(),cards:editor.cards.map(q=>({...q,prompt:q.prompt.trim(),answer:q.answer.trim(),wrong:q.wrong.map(x=>x.trim()).filter(Boolean),explanation:q.explanation.trim()}))};
       if(!save(setKey,[set,...mySets().filter(s=>s.id!==set.id)]))return;
@@ -1884,14 +1980,18 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     }
     if(a==='picker')return switchPage('picker');
     if(a==='inspect'&&Number.isInteger(n)&&journalCatalog[n]&&['shop','collection'].includes(view)){
-      chosenPack=n;switchPage('shop');return;
+      chosenPack=n;amount41=1;switchPage('shop');return;
     }
     if(a==='browse'&&view==='shop'){chosenPack=-1;switchPage('shop');return}
     if(a==='preview'&&view==='shop'&&Number.isInteger(n)&&crew[n]&&n>0){
+      if(companionTier(n)>=4&&window.studio43&&document.createElement){
+        journalDialog=studio43.ceremony([{id:n,first:false,preview:true}],()=>{journalDialog=null});return;
+      }
       if(!openJournal({id:n,family:n===ETERNAL?(chosenPack<0?1:chosenPack):journalIndex(n),preview:true})&&document.createElement)notice('Animation previews need a browser with dialog support.');
       return;
     }
     if(a==='draw')return spin(n);
+    if(a==='sell')return sell43(n);
     if(a==='results41'&&revealed?.batch)return showBatch41(revealed);
     if(a==='equip'){
       const p=profileNow();if(!p.owned.includes(n)||!crew[n])return;
@@ -1903,7 +2003,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   }
   document.addEventListener('input',e=>{
     if(!active||view!=='editor'||!editor||!e.target.id?.startsWith('ar-')||e.target.id==='ar-paste')return;
-    const ok=captureEdit();
+    const ok=captureEdit();mark43();
     if(el('draftnotice'))el('draftnotice').textContent=ok?'Draft saved here':'Unable to save draft';
     const current=app.querySelector('.d-q.current span');if(current)current.textContent=editor.cards[questionIndex].prompt||'New question';
   });
@@ -1934,7 +2034,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       storeRun();paint();
     }
   }
-  return {enter,exit,act,keys,classic,hold,play39(s){if(!active)return;setupCustom(s);switchPage('picker')},launch(v){opening38=v},opening(){return opening38},syncGuide(id){if(player)player.guide33=id;},
+  return {enter,exit,act,keys,classic,hold,deck43:()=>lobbyDeck,play39(s){if(!active)return;setupCustom(s);switchPage('picker')},launch(v){opening38=v},opening(){return opening38},syncGuide(id){if(player)player.guide33=id;},
     syncCorner(p){
       if(!active)return;
       const old=player?.coins;
