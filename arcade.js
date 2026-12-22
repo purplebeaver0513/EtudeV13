@@ -810,7 +810,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     // Share the same GitHub Pages path as this installation. Private and local
     // file copies still use the public landing page so guests can always join.
     const onPages=['https://purplebeaver0513.github.io','http://127.0.0.1:4173','https://etude-canadian-studies-81d57.frontk.chatgpt.site'].includes(location.origin);
-    const link=onPages?new URL('./play.html?v=42',location.href):new URL('https://etude-sky-arena.frontk.chatgpt.site/');
+    const link=onPages?new URL('./play.html?v=44',location.href):new URL('https://etude-sky-arena.frontk.chatgpt.site/');
     const host=new URL(link);
     host.searchParams.set('mode','host');
     host.searchParams.set('subject',id);
@@ -839,7 +839,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     }
     if(kind==='arena'){
       title='On one device';
-      copy='A correct answer is worth 100 points, plus up to 5 for speed. Misses earn nothing. The standings update after each turn.';
+      copy='Correct answers earn 1,000 points at 0.1s or faster. That drops to 100 by 10s. Wrong or missed answers earn zero. The standings update after each turn.';
       ui=`<div class="ar-row">${[1,2,3,4].map(n=>opt('count',n,n===1?'Solo vs CPU':n+' players')).join('')}</div>`;
       if(party)ui+=`<div class="ar-names">${Array.from({length:count},(_,i)=>`<label>Player ${i+1}<input type="text" autocomplete="off" maxlength="16" placeholder="Player ${i+1}" id="ar-n${i}" value="${esc(draft.players[i]||'')}"></label>`).join('')}</div>`;
       extra=party?'Pass one device between turns. Five questions each, at the same starting level. Names stay in this round. Group games do not change your study record.':'Eight questions against three computer rivals. Your solo scores stay on this device.';
@@ -924,13 +924,14 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   }
   function race(ok,left){
     const prev=places();
-    function add(p,right,bonus){
+    function add(p,right,ms){
       p.turns++;
       if(!right)return 0;
-      p.right++;p.points+=100+bonus;return 100+bonus;
+      const pts=Math.max(100,Math.min(1000,Math.round(1000-(ms-100)/11)));
+      p.right++;p.points+=pts;return pts;
     }
-    const earned=add(r.team[r.turn],ok,Math.min(5,Math.ceil(5*left/(r.clock*1000))));
-    if(!r.party)r.team.slice(1).forEach((p,i)=>add(p,Math.random()<[.7,.55,.81][i],1+Math.floor(Math.random()*5)));
+    const earned=add(r.team[r.turn],ok,r.clock*1000-left);
+    if(!r.party)r.team.slice(1).forEach((p,i)=>add(p,Math.random()<[.7,.55,.81][i],650+Math.random()*(Math.min(10000,r.clock*1000)-650)));
     const now=places();
     r.team.forEach((p,i)=>p.shift=prev[i]-now[i]);
     r.effect=(ok?'+'+earned+' points':'No points this turn')+' · '+(r.party?r.team[r.turn].name+' is':'You’re')+' in '+ordinal(now[r.turn])+' place.';
@@ -1068,7 +1069,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   }
   function flipTile(i){
     if(r.phase!=='board'||!r.energy||!tileIds.includes(i))return;
-    r.board^=mask(r.stage,i);r.presses++;r.energy--;r.hint=-1;
+    r.changed44=mask(r.stage,i);r.board^=r.changed44;r.presses++;r.energy--;r.hint=-1;
     if(r.board===511){
       if(r.stage===2)return finish(true);
       r.phase='unlock';StudyPrefs.play('win',el('board'));
@@ -1078,7 +1079,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
     return `<div id="ar-board" class="ar-board${demo?' demo':''}">${tileIds.map(i=>{
       const lit=(state>>i)&1,here=demo?i===4:r.hint===i;
       const label='Row '+(1+Math.floor(i/3))+', column '+(1+i%3)+(lit?', lit':', dark')+(here?', suggested move':'');
-      return btn('tile-'+i,'<i></i>','ar-tile'+(lit?' lit':'')+(here?' advised':'')+(demo&&(mask(stage,4)>>i&1)?' touched':''),demo||!r?.energy,'aria-label="'+label+'" aria-pressed="'+!!lit+'" data-cell="'+i+'"');
+      return btn('tile-'+i,'<i></i>','ar-tile'+(!demo&&r?.phase==='unlock'?' allLit44':!demo&&(r?.changed44>>i&1)?' flip44':'')+(lit?' lit':'')+(here?' advised':'')+(demo&&(mask(stage,4)>>i&1)?' touched':''),demo||!r?.energy,'aria-label="'+label+'" aria-pressed="'+!!lit+'" data-cell="'+i+'"');
     }).join('')}</div>`;
   }
   function ordinal(n){return n+['','st','nd','rd','th'][n];}
@@ -1123,7 +1124,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   function ranks(){
     const rank=places();
     return `<div class="ar-ranks" aria-label="Live standings"><div class="ar-label">Live standings · ${r.party?'Local match':'Solo vs CPU'}</div>
-      ${standings().map(({id,name,points,right,turns,shift})=>`<div class="ar-standing${id===r.turn?' ar-you':''}">
+      ${standings().map(({id,name,points,right,turns,shift})=>`<div class="ar-standing${shift>0?' climb44':''}${id===r.turn?' ar-you':''}">
       <strong>${rank[id]}</strong><span>${!r.party&&!id?pet(player.wear,"tiny29"):""}${esc(name)}${!r.party&&id?' <small>CPU</small>':''}</span>
       <small>${right}/${turns}</small><span class="ar-change">${shift?(shift>0?'Up ':'Down ')+Math.abs(shift):''}</span><b>${points}</b></div>`).join('')}</div>`;
   }
@@ -1205,7 +1206,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   function resultsPage(){
     const total=answeredCount(),right=rightCount(),miss=mistakes(),acc=total?Math.round(100*right/total):0;
     const arena=r.kind==='arena',quest=r.kind==='quest',top=arena&&standings().filter(p=>p.points===standings()[0].points);
-    const headline=arena?top.length>1?'Tied for first':esc(top[0].name)+(top[0].id===0&&!r.party?' win!':' wins!'):
+    const headline=arena?top.length>1?top.map(o=>esc(o.name)).join(' &amp; ')+' tie for first':esc(top[0].name)+(top[0].id===0&&!r.party?' win!':' wins!'):
       quest?r.won?'Run complete':'Defeated in battle '+num(r.stage+1):r.kind==='vault'?'All three gates opened':r.kind==='echo'?'Reflection complete':r.kind==='quick'?'Set complete':'Review complete';
     const weak=new Map();
     for(const h of miss){
@@ -1213,7 +1214,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       weak.set(label,(weak.get(label)||0)+1);
     }
     const weakest=[...weak].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([label,n])=>esc(label)+' ('+n+')').join(' · ');
-    return `<div class="ar-paper"><div class="ar-banner result">${scene(art[r.kind])}<h2>${headline}</h2></div>
+    return `<div class="ar-paper"><div class="ar-banner result${arena?' podiumLocal44':''}">${scene(art[r.kind])}${arena?'<span class="localCup44">'+crownIcon+' '+num(top[0].points)+' points</span>':''}<h2>${headline}</h2></div>
       <div class="ar-inner"><div class="ar-row">${pill('check',acc+'% '+(r.kind==='echo'?'self-rated':r.party?'group accuracy':'accuracy'))}
       ${pill('quiz',num(right)+'/'+num(total)+' correct')}${r.party?'':pill('flame',r.peak+' best streak')+pill('stars','+'+r.gain+' XP')}
       ${quest?pill('stars',num(wins())+(wins()===1?' battle cleared':' battles cleared'))+'<span class="won40">'+crownIcon+crownLabel(crownCount())+'</span>':r.kind==='vault'?pill('grid',r.presses+' moves'):''}</div>
@@ -1222,8 +1223,8 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       <p>${miss.length?'Practise next · '+weakest:quest&&r.won?'A perfect run. Try to beat your record of '+num(player.bestBattle40||0)+' next time.':'A clean round. Try a higher starting difficulty.'}</p>
       <div class="ar-row">${miss.length&&!r.party?btn('retry','Retry missed','ar-main'):''}
       ${r.kind!=='retry'?btn('again','Play again',miss.length&&!r.party?'':'ar-main'):''}${btn('home','All games','ar-plain')}${btn('dashboard','Dashboard','ar-plain')}</div>
-      <details class="ar-review"${miss.length?' open':''}><summary>${miss.length?(miss.length<total-right?'Review recent mistakes':'Review mistakes'):r.earlier40?'Review the last '+r.history.length+' answers':'Review answers'}</summary>
-      ${(miss.length?miss:r.history).map(h=>{
+      <details class="ar-review"${miss.length?' open':''}><summary>${arena?'Review all answers':miss.length?(miss.length<total-right?'Review recent mistakes':'Review mistakes'):r.earlier40?'Review the last '+r.history.length+' answers':'Review answers'}</summary>
+      ${(arena?r.history:miss.length?miss:r.history).map(h=>{
         const q=index.get(h.id);
         return `<div>${r.party?'<small>'+esc(r.team[h.turn].name)+'</small>':''}<h3>${esc(q.prompt)}</h3>
         ${q.flag?flagGraphic(q,true):h.road?roadPosts.show({...q,road:h.road},true):''}
