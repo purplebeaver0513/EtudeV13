@@ -16,9 +16,14 @@
 <link rel="stylesheet" href="./beaver.css?v=38">
 <script type="importmap">{"imports": {"./assets/index-BSBdXifD.js": "./room-v13.js"}}</script>
 <link rel="stylesheet" href="./compass39.css?v=40">
+<link rel="stylesheet" href="./v45.css?v=45">
+<script>
+  // Direct visits go through the dashboard. Planner and workspace links stay intact.
+  if(!location.hash&&(!location.search||location.search==='?app=study'))location.replace('./index.html?app=study-room');
+</script>
 </head>
   <body class="room-shell">
-    <script src="./workspace39.js?v=43"></script>
+    <script src="./workspace39.js?v=45"></script>
     <header class="etude-bar"><div id="header"></div></header>
     <div id="root"><p style="font:16px system-ui;padding:24px">Opening your study room…</p></div>
     <noscript>Please enable JavaScript to use the quiz, planner and PDF imports.</noscript>

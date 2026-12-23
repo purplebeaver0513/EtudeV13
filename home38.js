@@ -9,7 +9,104 @@ const home38=(()=>{
   const picture42=i=>i===ETERNAL?-1:hero42(i)?i+100:i;
   const fromPicture42=i=>i>=200&&i<=203?i-100:i;
   const pictureName42=i=>i<0?'Purple Beaver':hero42(i)?['Knight','Ranger','Mage','Healer'][i-100]:crew[fromPicture42(i)][0];
+  // V45. Only a flat, bounded thumbnail goes into the existing private save.
+  const validPhoto45=v=>typeof v==='string'&&v.length<=48000&&/^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
+  const badge45=()=>'<span class="badge45" aria-hidden="true">'+avatar(player())+'</span>';
+  let editor45;
+  function editPicture45(p,icons,selected){
+    const usePhoto=validPhoto45(p.photo45);
+    return `<fieldset class="pictures45"><legend>Profile picture</legend>
+      <div class="pick45"><div class="preview45"><span>${avatar(p)}</span><canvas width="256" height="256" hidden tabindex="0" aria-label="Move picture using arrow keys"></canvas></div>
+      <div><button type="button" class="btn38" id="upload45">${usePhoto?'Change photo':'Upload photo'}</button>
+        <input type="file" id="file45" accept="image/jpeg,image/png,image/webp" hidden aria-label="Choose a photo">
+        <button type="button" class="text38" id="remove45" ${usePhoto?'':'hidden'}>Remove photo</button>
+        <small>JPG, PNG or WebP · Up to 12 MB</small></div></div>
+      <div class="crop45" hidden><label>Zoom <input id="zoom45" type="range" min="1" max="4" step=".01" value="1"></label>
+        <small>Drag the picture or use the arrow keys to centre it.</small></div>
+      <small role="status" id="status45"></small>
+      <div class="or45">Choose a character</div>
+      <div class="icons38">${icons.map(i=>`<label title="${esc(pictureName42(i))}"><input aria-label="${esc(pictureName42(i))}" type="radio" name="avatar" value="${i}" ${!usePhoto&&i===selected?'checked':''}><span>${avatar({avatar38:i,owned:p.owned,wear:p.wear})}</span></label>`).join('')}</div>
+      <small>Your picture is private. Your game companion stays the same.</small></fieldset>`;
+  }
+  function mountPicture45(root,p,selected){
+    const one=s=>root.querySelector(s),file=one('#file45'),upload=one('#upload45'),remove=one('#remove45');
+    const status=one('#status45'),thumb=one('.preview45 span'),canvas=one('.preview45 canvas'),zoom=one('#zoom45');
+    const radios=Array.from(root.querySelectorAll('[name=avatar]'));
+    let active=validPhoto45(p.photo45)?p.photo45:'',icon=selected,source=null,x=0,y=0,drag=null,ticket=0,loading=false;
+    function state(){
+      const crop=!!source,photo=crop||!!active;
+      thumb.hidden=crop;canvas.hidden=!crop;one('.crop45').hidden=!crop;
+      remove.hidden=!photo;upload.textContent=photo?'Change photo':'Upload photo';
+      for(const radio of radios)radio.checked=!photo&&Number(radio.value)===icon;
+      if(!photo)thumb.innerHTML=avatar({avatar38:icon,owned:p.owned,wear:p.wear});
+    }
+    function choose(i){
+      ticket++;icon=i;source=drag=null;active='';loading=false;status.textContent='';state();
+    }
+    for(const radio of radios)radio.onchange=()=>{if(radio.checked)choose(Number(radio.value))};
+    remove.onclick=()=>{choose(icon);upload.focus()};
+    upload.onclick=()=>file.click();
+    function draw(){
+      if(!source)return;
+      const ctx=canvas.getContext('2d'),w=source.naturalWidth,h=source.naturalHeight;
+      const size=Math.min(w,h)/Number(zoom.value);
+      x=Math.max(size/2,Math.min(x,w-size/2));y=Math.max(size/2,Math.min(y,h-size/2));
+      ctx.fillStyle='#e6dbff';ctx.fillRect(0,0,256,256);
+      ctx.imageSmoothingQuality='high';ctx.drawImage(source,x-size/2,y-size/2,size,size,0,0,256,256);
+    }
+    const scale=()=>Math.min(source.naturalWidth,source.naturalHeight)/Number(zoom.value)/canvas.clientWidth;
+    zoom.oninput=draw;
+    canvas.onpointerdown=e=>{
+      if(drag||!source)return;
+      canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+    };
+    canvas.onpointermove=e=>{
+      if(!source||drag?.id!==e.pointerId)return;
+      const n=scale();x-=(e.clientX-drag.x)*n;y-=(e.clientY-drag.y)*n;
+      drag.x=e.clientX;drag.y=e.clientY;draw();
+    };
+    canvas.onlostpointercapture=()=>{drag=null};
+    canvas.onkeydown=e=>{
+      const dir={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+      if(!dir||!source)return;e.preventDefault();const n=scale()*(e.shiftKey?10:2);
+      x+=dir[0]*n;y+=dir[1]*n;draw();
+    };
+    file.onchange=async()=>{
+      const f=file.files?.[0];file.value='';if(!f)return;
+      const token=++ticket;loading=false;
+      if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>12*1024*1024){
+        status.textContent='Choose a JPG, PNG or WebP up to 12 MB.';return;
+      }
+      loading=true;status.textContent='Preparing preview…';
+      let url;
+      try{
+        url=URL.createObjectURL(f);
+        const img=new Image();img.src=url;await img.decode();
+        if(token!==ticket||!canvas.isConnected)return;
+        if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>52000000)throw Error();
+        source=img;x=img.naturalWidth/2;y=img.naturalHeight/2;zoom.value='1';drag=null;
+        draw();state();status.textContent='';canvas.focus({preventScroll:true});
+      }catch{
+        if(token===ticket)status.textContent='Couldn’t open that picture. Try a smaller JPG or PNG.';
+      }finally{if(url)URL.revokeObjectURL(url);if(token===ticket)loading=false}
+    };
+    return updated=>{
+      if(loading)throw Error('Please wait for the photo preview.');
+      updated.avatar38=icon;
+      if(source){
+        let photo=canvas.toDataURL('image/webp',.86);
+        for(const q of [.82,.68,.5,.32]){
+          if(validPhoto45(photo))break;
+          photo=canvas.toDataURL('image/jpeg',q);
+        }
+        if(!validPhoto45(photo))throw Error('Try a different image.');
+        updated.photo45=photo;
+      }else if(active)updated.photo45=active;
+      else delete updated.photo45;
+    };
+  }
   function avatar(p){
+    if(validPhoto45(p.photo45))return `<img class="photo45" alt="" src="${p.photo45}">`;
     const i=p.avatar38;
     if(i===-1)return companion(ETERNAL);
     if(hero42(i))return `<i class="v38-actor hero${i-100}"></i>`;
@@ -140,7 +237,7 @@ const home38=(()=>{
   const field=(title,name,type='text',autocomplete='off',attrs='')=>`<label>${title}<input name="${name}" type="${type}" autocomplete="${autocomplete}" ${attrs} required></label>`;
   const line=(...args)=>'<div class="line38">'+args.join('')+'</div>';
   const submit=(name,cls='solid38')=>`<button class="btn38 ${cls}" type="submit">${name}</button>`;
-  const close=()=>{if(dialog&&!busy){dialog.close();dialog.replaceChildren();screen=''}};
+  const close=()=>{if(dialog&&!busy){dialog.close();dialog.replaceChildren();editor45=null;screen=''}};
   function open(next='profile',status=''){
     if(!dialog){
       dialog=document.createElement('dialog');dialog.id='profile38';document.body.append(dialog);
@@ -159,10 +256,10 @@ const home38=(()=>{
     const secret=field('Private save key','secret','password','off','spellcheck="false" maxlength="70" placeholder="ET-…"');
     const fresh=field('New password','fresh','password','new-password','minlength="15" maxlength="256"')+'<small>Use at least 15 characters. Try a phrase with several unrelated words.</small>'+field('Confirm password','repeat','password','new-password','maxlength="256"');
     const cancel=action('profile','Cancel');
-    screen=next;
+    screen=next;editor45=null;
     let body='';
     if(next==='profile'){
-      body=`<div class="card38"><span aria-hidden="true">${avatar(p)}</span><div><b>${esc(name||'Guest')}</b><small>${signed?(handle?'@'+esc(handle):'Save key account'):'Local profile'} · Level ${1+Math.floor(p.xp/100)}</small><small data-cloud38>${esc(portable.message())}</small></div>${action('edit','Edit profile')}</div>`+
+      body=`<div class="card38"><button type="button" class="change45" data-h38="edit" aria-label="Change profile picture" title="Change profile picture"><span>${avatar(p)}</span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="m4 15 12-12 5 5-12 12-6 1zM14 5l5 5"/></svg></i></button><div><b>${esc(name||'Guest')}</b><small>${signed?(handle?'@'+esc(handle):'Save key account'):'Local profile'} · Level ${1+Math.floor(p.xp/100)}</small><small data-cloud38>${esc(portable.message())}</small></div>${action('edit','Edit profile')}</div>`+
         (signed?
         `<p data-cloud-warning role="status"></p>${line(action('cloud','Use cloud save'),action('device','Keep this device'))}
         ${line(action('sync','Sync now'),action('password',heading.password),action('recovery','Recovery key'))}
@@ -174,8 +271,7 @@ const home38=(()=>{
     }else if(next==='edit'){
       const icons=[-1,100,101,102,103,...p.owned.filter(x=>x!==ETERNAL&&crew[x]).map(picture42)];
       const selected=icons.includes(p.avatar38)?p.avatar38:picture42(p.wear);
-      body=nick+`<fieldset><legend>Profile picture</legend><div class="icons38">${icons.map(i=>`<label title="${esc(pictureName42(i))}"><input aria-label="${esc(pictureName42(i))}" type="radio" name="avatar" value="${i}" ${i===selected?'checked':''}><span>${avatar({...p,avatar38:i})}</span></label>`).join('')}</div></fieldset>
-        <small>This picture is separate from your equipped game companion.</small>`+line(submit('Save changes'),cancel);
+      body=(!signed&&!name?nick.replace(' required',''):nick)+editPicture45(p,icons,selected)+line(submit('Save changes'),cancel);
     }else if(next==='create'){
       body='<p>Your games, coins, sets and study progress will carry over. Notes, files and tasks stay on this device.</p>'+user+'<small>Your unique username appears on sets and scores you choose to share. Display names may be shared by several players.</small>'+nick+fresh+line(submit('Create account'),action('login','Log in'));
     }else if(next==='login'){
@@ -192,8 +288,12 @@ const home38=(()=>{
       body='<p>Delete <b>'+esc(name)+'</b> permanently? This removes your cloud progress, characters, coins, sets and public listings and signs you out here. Copies saved by other players stay with them. You cannot undo it. Your separate guest save stays on this device.</p>'+(handle?pass:secret)+line(cancel,submit('Yes, delete my account','danger38'));
     }
     dialog.innerHTML=`<form><div class="cap38"><h2 id="title38">${heading[next]}</h2><button class="x38" type="button" data-h38="close" aria-label="Close">×</button></div>${body}<p id="response38" role="status" aria-live="polite">${esc(status)}</p></form>`;
+    if(next==='edit'){
+      const icons=[...dialog.querySelectorAll('[name=avatar]')].map(el=>Number(el.value));
+      editor45=mountPicture45(dialog,p,icons.includes(p.avatar38)?p.avatar38:picture42(p.wear));
+    }
     if(!dialog.open)dialog.showModal();
-    const focus=dialog.querySelector(next==='erase'||next==='logout'?'[data-h38="profile"]':'input:not([readonly]),.card38 button');
+    const focus=dialog.querySelector(next==='edit'?'#upload45':next==='erase'||next==='logout'?'[data-h38="profile"]':'input:not([readonly]),.card38 button');
     (focus||dialog.querySelector('.x38')).focus({preventScroll:true});dialog.scrollTop=0;
     refresh();
   }
@@ -215,10 +315,14 @@ const home38=(()=>{
       }
       if(cmd==='edit'){
         const nickname=v.name.trim();
-        if(!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._'’-]{0,17}$/u.test(nickname))throw Error('Start your name with a letter or number. Use up to 18 characters.');
-        const updated={...player(),nickname,avatar38:Number(v.avatar)};
+        if((nickname||portable.active||player().nickname)&&!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._'’-]{0,17}$/u.test(nickname))throw Error('Start your name with a letter or number. Use up to 18 characters.');
+        const updated={...player(),nickname};
+        editor45(updated);
         portable.write(key,updated);
-        if(section==='home')render();else arcade.syncCorner(updated);
+        if(section==='home')render();else {
+          arcade.syncCorner(updated);
+          const badge=document.querySelector('.profile39 .badge45');if(badge)badge.innerHTML=avatar(updated);
+        }
         return open('profile','Profile updated.');
       }
       note('Connecting…');
@@ -258,5 +362,5 @@ const home38=(()=>{
     if(['sync','cloud','device','copy'].includes(cmd))return run(cmd);
     open(cmd);
   });
-  return {render,open,refresh};
+  return {render,open,refresh,badge45};
 })();

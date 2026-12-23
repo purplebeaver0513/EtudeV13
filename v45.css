@@ -1,0 +1,240 @@
+/* Étude • private portrait and circular crop */
+#header .right39 .badge45,#profile38 .change45>span,#profile38 .preview45,#profile38 .preview45>span{
+ display:grid;place-items:center;overflow:hidden;aspect-ratio:1;border-radius:50%;background:var(--h-tint)}
+#header .right39 .badge45{width:28px;flex:none}
+#header .right39 .badge45 :is(.v38-actor,.portrait30),#header .photo45,#profile38 .photo45,#profile38 .preview45>span,#profile38 .preview45 canvas{
+ width:100%;height:100%;object-fit:cover;display:block;margin:0}
+#profile38 .preview45>span{display:grid}
+#profile38 .change45{position:relative;flex:none;width:clamp(48px,14vw,68px);border:0;padding:0;background:transparent;border-radius:50%}
+#profile38 .change45>span{width:100%;box-shadow:0 0 0 2px var(--h-hair)}
+#profile38 .change45>i{position:absolute;bottom:-2px;right:-2px;display:grid;place-items:center;width:25px;height:25px;color:white;background:#6843ce;border:2px solid var(--h-paper);border-radius:50%}
+#profile38 .change45:hover>span{box-shadow:0 0 0 2px var(--h-accent)}
+#profile38 .pictures45 [hidden]{display:none!important}
+#profile38 .pick45{display:flex;align-items:center;gap:clamp(14px,4vw,24px);margin:12px 0}
+#profile38 .preview45{width:clamp(108px,32vw,150px);flex:none;box-shadow:0 0 0 2px var(--h-paper),0 0 0 4px var(--h-hair)}
+#profile38 .preview45 canvas{cursor:grab;touch-action:none;outline-offset:-5px;border-radius:100%}
+#profile38 .preview45 canvas:active{cursor:grabbing}
+#profile38 .pick45 button{display:flex;margin-top:0;padding:8px 12px}
+#profile38 #remove45{padding:6px 0;font-size:.9rem}
+#profile38 .crop45 label{display:flex;gap:14px;align-items:center;margin-top:2px}
+#profile38 #zoom45{flex:1;min-width:0;width:100%;padding:0;min-height:30px;accent-color:var(--h-accent);background:transparent;cursor:pointer}
+#profile38 .pictures45 .or45{margin:16px 0 4px;font-weight:800;font-size:.93rem}
+#profile38 #status45:not(:empty){color:var(--h-accent);font-weight:700}
+#profile38 .pictures45+.line38{position:sticky;bottom:-1px;background:var(--h-paper);margin-top:7px;padding:11px 0 5px;z-index:2}
+@media(max-width:380px){#profile38 .pick45 button{font-size:.89rem;padding:7px}#profile38 .card38{gap:8px}#profile38 .card38 .btn38{font-size:.84rem}}
+/* Lantern Keep • three independent journeys */
+.game41.keep41.files45{width:min(930px,96vw);background:#121931}
+.keep41 .choose45{padding:clamp(15px,2.6vw,28px);background:radial-gradient(ellipse at 100% 0%,#48366b66,transparent 60%),linear-gradient(158deg,#1d2544,#111931)}
+.keep41 .head45,.keep41 .tag45,.keep41 .keys45{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.keep41 .head45 small{display:block;font-weight:850;letter-spacing:.15em;color:#c5b7ff;text-transform:uppercase;font-size:12px}
+.keep41 .head45 h3{font-size:clamp(23px,3.1vw,33px);letter-spacing:-.035em;line-height:1.23;margin-top:4px}
+.keep41 .head45 b{font-size:14px;color:#ffe092;font-weight:800}
+.keep41 .choose45 p{color:#c4d0ee;font-size:15px;line-height:1.45;margin:8px 0 18px}
+.keep41 .choose45 p[role=alert]{color:#ffcb93}
+.keep41 .slots45{display:grid;gap:clamp(10px,1.5vw,17px);grid-template-columns:repeat(3,minmax(0,1fr))}
+.keep41 .slots45 article{--night:#243253;--glow:#57cab0;display:flex;flex-direction:column;border:1px solid #435477;border-radius:18px;overflow:hidden;background:#1d2948;isolation:isolate}
+.keep41 .slots45 article:nth-child(2){--night:#2a244b;--glow:#ae93fd}
+.keep41 .slots45 article:nth-child(3){--night:#40263f;--glow:#fc8a6b}
+.keep41 .slots45 .used45{border-color:var(--glow)}
+.keep41 .tag45{background:var(--night);padding:14px 15px 4px;gap:4px}
+.keep41 .tag45 strong{font-size:18px}
+.keep41 .tag45 span{font-size:12px;line-height:1.35;border-radius:18px;padding:4px 9px;font-weight:800;background:#101930ab;color:#e1e5fb}
+.keep41 .used45 .tag45 span{color:#93f2cc}
+.keep41 .land45{position:relative;display:grid;place-items:center;height:clamp(110px,15vw,156px);background:radial-gradient(closest-side,var(--glow) -50%,transparent 100%),linear-gradient(var(--night),transparent 70%),linear-gradient(0deg,#1d2948,transparent 32%),url(./home-v38.webp) center 70% / cover;background-blend-mode:screen,normal,normal,soft-light}
+.keep41 .land45 .atlas44{width:clamp(100px,12vw,142px);filter:drop-shadow(0 7px 7px #100b28a6)}
+.keep41 .info45{padding:8px 12px 10px;text-align:center;flex:1}
+.keep41 .info45 h3{font-size:clamp(17px,1.75vw,20px);font-weight:840;line-height:1.35;letter-spacing:-.02em}
+.keep41 .info45 div{display:flex;justify-content:center;gap:2px 9px;flex-wrap:wrap;font-size:14px;color:#d4dcf7;margin:6px 0 2px}
+.keep41 .info45 div span:nth-child(1){color:#ffafc5}
+.keep41 .info45 div span:nth-child(2){color:#ffe08d}
+.keep41 .info45 small{font-size:12px;color:#b6c4e4}
+.keep41 .play45{display:flex;align-items:center;gap:6px;justify-content:center;padding:10px 12px 15px}
+.keep41 .play45 button{padding:10px 8px;flex:1;font-size:15px}
+.keep41 .play45 button:not(.gold41,.sub45){background:#364772;border-color:#566b99}
+.keep41 .play45 .sub45{font-size:13px;padding-inline:3px;background:none;border:0;color:#d0d7ed;flex:0 0 auto}
+.keep41 .keys45{justify-content:center;gap:6px 26px;color:#b7c3e9;font-size:13px;padding-top:18px}
+.game41.keep41.prompt45{width:min(465px,94vw);margin:auto;background:#1c2643}
+.game41.prompt45 header{padding:16px 20px}
+.game41.prompt45 header h2{font-size:21px;line-height:1.23}
+.game41.prompt45 .decision45{padding:18px 20px 23px}
+.game41.prompt45 .decision45 p{color:#d8e2fc;font-size:16px;line-height:1.55}
+.game41.prompt45 .decision45 div{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.game41.prompt45 .decision45 button{flex:1 0 max-content;padding:10px 13px}
+.game41.prompt45 .danger45{background:#852f51;border-color:#ee7498}
+.game41.play44 #keepStatus45{display:block;font-size:12px;line-height:1.25;font-weight:750;letter-spacing:.01em;color:#88efd4}
+.game41.play44 #keepStatus45.issue45{color:#ffb692}
+.game41.play44 #actions41{display:flex;align-items:center;gap:6px}
+.game41.play44 .veil41{position:fixed}
+.game41.play44.paused41{overflow:hidden}
+@media(max-width:745px){
+ .keep41 .slots45{grid-template-columns:1fr}
+ .keep41 .slots45 article{display:grid;grid-template-columns:25% 1fr;grid-template-rows:auto 1fr auto}
+ .keep41 .tag45{padding:7px 12px 3px;background:none}
+ .keep41 .land45{grid-column:1;grid-row:1/4;height:100%;background-color:var(--night)}
+ .keep41 .land45 .atlas44{width:90%;max-width:108px}
+ .keep41 .info45{text-align:left;padding:1px 12px 2px}
+ .keep41 .info45 div{justify-content:start;margin:2px 0;font-size:13px}
+ .keep41 .play45{padding:5px 11px 11px;gap:9px}
+ .keep41 .play45 button{font-size:14px;min-height:38px;padding:7px}
+ .keep41 .keys45{display:none}
+ .keep41 .tag45 strong{font-size:15px}
+ .keep41 .choose45{padding:13px}
+ .keep41 .choose45 p{font-size:14px;margin:6px 0 11px}
+}
+@media(max-width:440px){
+ .game41.play44 #actions41{gap:4px}
+ .game41.play44 #actions41 button{padding:5px;min-width:35px}
+ .game41.play44 #actions41 button[data-go=pause] svg{display:none}
+ .game41.play44>header{padding-inline:7px;gap:5px}
+ .game41.play44 header h2{font-size:16px}
+ .game41.play44 #keepStatus45{font-size:11px}
+}
+@media(max-width:365px){.play44 h2 .atlas44{display:none}.keep41 .play45 .sub45{font-size:12px}.keep41 .play45{padding-inline:7px;gap:4px}}
+
+/* Study room and guided lessons */
+#header .crumb39 .toHub45{font-weight:800;color:var(--vio39);white-space:nowrap;text-decoration:none}
+#header .crumb39 .toHub45:hover{text-decoration:underline}
+#app.wrap:has(>.room45){display:block;padding-block:22px 60px;min-height:0}
+#app .room45{color:var(--ink39);font-size:16px;line-height:1.52;letter-spacing:normal;max-width:1140px;margin:auto}
+#app .room45 *{box-sizing:border-box}
+#app .room45 :is(h1,h2,h3,p,b,small,span,label){margin:0;color:inherit;font-family:inherit;letter-spacing:normal;overflow-wrap:anywhere}
+#app .room45 :is(h1,h2,h3){font-weight:820;letter-spacing:-.033em;line-height:1.22}
+#app .room45 h1{font-size:clamp(29px,3vw,40px)}
+#app .room45 h2{font-size:clamp(21px,2vw,28px)}
+#app .room45 p{font-size:1.03em;line-height:1.58;white-space:pre-line}
+#app .room45 :is(button,a){display:inline-flex;gap:7px;align-items:center;justify-content:center;cursor:pointer;font:inherit;font-weight:780;letter-spacing:0;line-height:1.3;color:inherit;background:none;border:0;text-transform:none;box-shadow:none;padding:0;white-space:normal;text-decoration:none;border-radius:12px;min-height:42px}
+#app .room45 :is(a,button,input,textarea,select):focus-visible{outline:3px solid #9f7cff;outline-offset:3px}
+#app .room45 :is(.roomTitle45,.returnRow45,.lessonTop45,.actions45){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#app .room45 .roomTitle45>span,#app .room45 #memory45{display:inline-flex;align-items:center;gap:6px;color:var(--sub39);font-weight:680;font-size:14px}
+#app .room45 .kicker45{font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--vio39);font-size:12px}
+#app .room45 .roomHero45{color:white;margin:17px 0 22px;padding:clamp(22px,3vw,38px);border-radius:23px;background:linear-gradient(90deg,#151441 3%,#191646ed 27%,#1a164588 49%,transparent 78%),url(./home-v38.webp) center 61% / cover;box-shadow:0 4px 10px #14103314}
+#app .room45 .roomHero45>div{max-width:59%}
+#app .room45 .roomHero45 .kicker45{color:#f7d995}
+#app .room45 .roomHero45 h2{font-size:clamp(28px,3vw,42px);margin:7px 0}
+#app .room45 .roomHero45 p{color:#f2edff;margin-bottom:17px;text-shadow:0 1px 3px #0b0e27}
+#app .room45 :is(button.go45,button.lite45){padding:12px 20px;min-height:46px;font-size:16px;font-weight:820;background:var(--btn39);color:white}
+#app .room45 button.lite45{color:var(--ink39);background:var(--hover39);border:1px solid var(--line39)}
+#app .room45 .roomHero45 button{background:#ffe39a;color:#271e44;box-shadow:0 3px #b87837;min-width:158px}
+#app .room45 button.go45:hover{filter:brightness(1.08)}
+#app .room45 button.lite45:hover{border-color:var(--vio39)}
+#app .hub45 .roomSection45{font-size:23px}
+#app .room45 .roomTools45,#app .room45 .subjects45{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:14px;margin:12px 0 24px;overflow:visible}
+#app .room45 :is(.roomTools45 a,.subject45,.desk45,.coach45,.outcome45){background:var(--p39);border:1px solid var(--line39);border-radius:18px;box-shadow:0 3px 7px #15152507}
+#app .room45 .roomTools45 a{justify-content:start;gap:10px;padding:16px 13px;min-height:100px;min-width:0;text-align:left;transition:border-color .15s}
+#app .room45 .roomTools45 a:hover{border-color:var(--vio39);background:var(--hover39)}
+#app .room45 .roomTools45 a svg{margin-left:auto;color:var(--sub39);width:15px}
+#app .roomTools45 .tile-art38{display:block;flex:none;width:clamp(40px,4vw,58px);aspect-ratio:1;background:url(./tiles-v38.webp) var(--tx,0%) var(--ty,0%)/400% 200%}
+#app .room45 :is(.roomTools45,.subject45,.coach45) small{display:block;font-weight:550;font-size:13px;line-height:1.38;color:var(--sub39);margin:4px 0 0}
+#app .room45 .subjects45{grid-template-columns:repeat(3,minmax(0,1fr))}
+#app .room45 .subject45{padding:16px 12px 8px}
+#app .room45 .subject45 h3{display:flex;align-items:center;gap:12px;font-size:20px;padding:0 8px 12px}
+#app .room45 .subject45 h3 span{font-size:17px;font-weight:850;display:grid;width:39px;height:39px;place-items:center;border-radius:12px;letter-spacing:-.04em;background:var(--wash39);color:var(--vio39)}
+#app .room45 .g1 h3 span{color:#166454;background:#bdf1e4;font:italic 800 23px Georgia}
+#app .room45 .g2 h3 span{color:#954621;background:#ffe2bf}
+#app .room45 .skill45{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border-top:1px solid var(--line39);border-radius:0;padding:13px 8px}
+#app .room45 .skill45:hover{background:var(--hover39);color:var(--vio39)}
+#app .room45 .skill45 svg{color:var(--sub39)}
+#app .room45 .roomBack45,#app .room45 .help45{color:var(--vio39);font-size:15px;font-weight:800}
+#app .room45 :is(.roomBack45,.help45):hover{text-decoration:underline}
+#app .room45 .lessonTop45{margin:14px 0 19px;align-items:flex-end}
+#app .room45 .returnRow45 label{font-size:14px;display:flex;gap:10px;align-items:center;color:var(--sub39)}
+#app .room45 :is(input:not([type=checkbox]),textarea,select){font:inherit;background:var(--bg39);border:1px solid var(--line39);color:var(--ink39);width:100%;border-radius:11px;padding:12px 14px;height:auto;display:block;resize:vertical;line-height:1.5;box-shadow:none}
+#app .room45 select{background:var(--p39);font-size:15px;font-weight:700;padding:9px 30px 9px 12px;width:auto;max-width:100%;appearance:auto}
+#app .room45 .track45{display:flex;gap:8px;margin:0 0 20px}
+#app .room45 .track45 button{flex:1;justify-content:start;position:relative;text-align:left;font-size:14px;gap:8px;border-radius:0;padding:0 3px 13px;color:var(--sub39)}
+#app .room45 .track45 button:after{content:'';position:absolute;inset:auto 0 0;height:5px;border-radius:9px;background:var(--line39)}
+#app .room45 .track45 b{font-size:13px;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:var(--line39);flex:none}
+#app .room45 .track45 button:disabled{cursor:default;opacity:.84}
+#app .room45 .track45 .past45:after,#app .room45 .track45 .past45 b{background:#218366;color:white}
+#app .room45 .track45 [aria-current]{color:var(--vio39)}
+#app .room45 .track45 [aria-current]:after,#app .room45 .track45 [aria-current] b{background:var(--btn39);color:white}
+#app .room45 .class45{display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,26vw,330px);gap:20px;align-items:start}
+#app .room45 :is(.desk45,.coach45){min-width:0;overflow:hidden}
+#app .room45 :is(.question45,.exercise45,.coach45,.outcome45){padding:clamp(20px,2.25vw,32px)}
+#app .room45 .question45{background:linear-gradient(108deg,#24204e,#413284);color:white;padding-block:21px 24px}
+#app .room45 .question45 .kicker45{color:#f9da88}
+#app .room45 .question45 h2{font-size:clamp(22px,2.25vw,31px);line-height:1.34;margin-top:7px;text-wrap:balance}
+#app .room45 .question45 p{font-size:15px;line-height:1.55;color:#ece6ff;margin-top:14px}
+#app .room45 .exercise45 h2{font-size:24px;margin:5px 0 10px}
+#app .room45 h2[tabindex]{outline:none}
+#app .room45 .exercise45 p{font-size:17px;line-height:1.58}
+#app .room45 #solution45{display:block;padding:0;margin:19px 0 0;border:0}
+#app .room45 :is(#solution45,.coach45)>label{font-weight:800;display:block;margin-bottom:9px;line-height:1.45}
+#app .room45 .number45{display:flex;align-items:center;gap:10px}
+#app .room45 .number45 input{max-width:350px;font-size:18px}
+#app .room45 .number45 span{font-size:18px;font-weight:750}
+#app .room45 .actions45{justify-content:start;margin-top:20px;gap:12px}
+#app .room45 .coach45{padding:21px}
+#app .room45 .coach45>div:first-child,#app .room45 .outcome45>div:first-child{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+#app .room45 .mentor45{display:grid;place-items:center;width:58px;height:58px;border-radius:16px;background:var(--wash39);flex:none}
+#app .room45 .mentor45 .portrait30{display:block;width:90%;height:auto;aspect-ratio:1;margin:0}
+#app .room45 .coach45 b{font-size:20px}
+#app .room45 .coach45 p{font-size:15px;color:var(--sub39)}
+#app .room45 .coach45>label{border-top:1px solid var(--line39);padding-top:15px;margin-top:14px}
+#app .room45 .coach45 small{margin-top:7px}
+#app .room45 :is(.work45,.restart45){font-size:14px;color:var(--sub39);margin-top:18px}
+#app .room45 summary{cursor:pointer;font-weight:750;color:var(--vio39)}
+#app .room45 details p{padding:12px 0;font-size:15px}
+#app .room45 :is(.check45,.proof45,.mistake45,.tip45,.final45){padding:15px 18px;margin-top:16px;border-radius:13px;border:1px solid var(--line39);background:var(--wash39);line-height:1.55;overflow-wrap:anywhere;min-width:0}
+#app .room45 .check45{margin:15px 0 0}
+#app .room45 .check45 legend{font-weight:820}
+#app .room45 .check45 label{display:flex;align-items:flex-start;gap:10px;margin-top:13px;font-size:15px;font-weight:680}
+#app .room45 .check45 input{flex:none;accent-color:var(--btn39);width:19px;height:19px;margin:2px 0 0}
+#app .room45 .proof45{background:#2fc58a17;border-color:#34b08199}
+#app .room45 .proof45 strong{color:var(--green39);display:block;margin:0 0 6px}
+#app .room45 .mistake45,#app .room45 #reason45:not(:empty),#app .room45 #memory45.error45{color:var(--red39);font-weight:700}
+#app .room45 .mistake45{background:#d1445010;border-color:#ce606c88}
+#app .room45 .outcome45{max-width:830px;margin:20px auto}
+#app .room45 .outcome45 h3{margin:20px 0 8px}
+#app .room45 .outcome45 p{white-space:pre-wrap;overflow-wrap:anywhere}
+#app .room45 .outcome45 ol{padding-left:22px}
+#app .room45 .outcome45 li{margin:12px 0}
+@media(max-width:1220px){#app .room45 .roomTools45{grid-template-columns:repeat(2,minmax(0,1fr))}#app .room45 .track45 button{font-size:13px}}
+@media(max-width:850px){
+ #app .room45 .class45{grid-template-columns:1fr;gap:13px}
+ #app .room45 .subjects45{grid-template-columns:1fr}
+ #app .room45 .roomHero45>div{max-width:77%}
+ #app .room45 .track45 button:not([aria-current]) span{display:none}
+ #app .room45 .track45 button[aria-current]{flex:3}
+ #app .room45 .track45 button{justify-content:center;padding-inline:0}
+ #app .room45 .coach45 textarea{max-height:110px}
+}
+@media(max-width:640px){
+ #header .crumb39 .toHub45{font-size:14px}
+ #app.wrap:has(>.room45){padding-top:13px}
+ #app .room45 .roomTools45{grid-template-columns:1fr;gap:9px}
+ #app .room45 .roomTools45 a{min-height:72px;padding:10px 14px}
+ #app .room45 .roomTitle45{gap:5px}
+ #app .room45 .roomTitle45>span{font-size:12px}
+ #app .room45 .roomHero45{background-position:63% center;background-image:linear-gradient(90deg,#141240f2,#171543bc 60%,#18123445),url(./home-v38.webp);margin:12px 0 18px}
+ #app .room45 .roomHero45>div{max-width:100%}
+ #app .room45 .roomHero45 p{font-size:15px;max-width:76%}
+ #app .room45 .kicker45{font-size:11px}
+ #app .room45 .returnRow45 label span{display:none}
+ #app .room45 select{max-width:50vw;font-size:14px;padding-inline:8px}
+ #app .room45 .track45{gap:4px;margin-bottom:12px}
+ #app .room45 .track45 button[aria-current]{flex:2.5;font-size:11px}
+ #app .room45 .track45 b{font-size:11px;width:21px;height:21px}
+ #app .room45 .lessonTop45{margin:8px 0 12px;gap:4px}
+ #app .room45 .lessonTop45 #memory45{font-size:12px}
+ #app .room45 .exercise45 p{font-size:16px}
+ #app .room45 .actions45{gap:9px}
+ #app .room45 :is(button.go45,button.lite45){padding:10px 14px;font-size:15px}
+}
+/* Keep the floating companion out of the learner's writing area. */
+body:has(.room45) #beaver33{visibility:hidden!important;pointer-events:none!important}
+#app .room45 .returnRow45 label>span{white-space:nowrap}
+#app .room45 button.help45,#app .room45 button.roomBack45{color:var(--vio39)!important;background:transparent!important}
+#app .room45 .track45 button{background:none!important}
+#app .room45 .track45 button span{color:inherit}
+#app .room45 .track45 button:not([disabled]):hover{color:var(--vio39)}
+#app .room45 #reason45{margin-top:6px}
+#app .room45 .coach45 .help45{margin:10px 0 0;background:var(--wash39)!important;padding:8px 14px}
+#app .room45 .coach45 {position:sticky;top:82px}
+#app .room45 .coach45 textarea{min-height:94px}
+@media(max-width:850px){
+ #app .room45 .coach45{position:static}
+ #app .room45 .track45 button[aria-current] span{display:none}
+ #app .room45 .track45 button[aria-current]{flex:1}
+}
+@media(max-width:440px){#header .crumb39:has(.toHub45)>span{display:none}}

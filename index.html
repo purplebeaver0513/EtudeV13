@@ -61,6 +61,7 @@
 <link rel="stylesheet" href="./compass39.css?v=40">
 <link rel="stylesheet" href="./v43.css?v=43">
 <link rel="stylesheet" href="./v44.css?v=44">
+<link rel="stylesheet" href="./v45.css?v=45">
 </head>
 <body>
   <header class="etude-bar"><div id="header"></div></header>
@@ -3052,11 +3053,12 @@ const bigQuiz=(()=>{
 
 </script>
 <script src="./arcade.js?v=44"></script>
-<script src="./v43.js?v=43"></script>
-<script src="./home38.js?v=43"></script>
-<script src="./companions41.js?v=44"></script>
+<script src="./v43.js?v=45"></script>
+<script src="./lessons45.js?v=45"></script>
+<script src="./home38.js?v=45"></script>
+<script src="./companions41.js?v=45"></script>
 <script src="./vale38.js?v=43"></script>
-<script src="./workspace39.js?v=43"></script>
+<script src="./workspace39.js?v=45"></script>
 <script>
 'use strict';
 const app=document.getElementById('app');
@@ -3180,6 +3182,7 @@ function routeSection(){
   const key=new URLSearchParams(location.search).get('app');
   if((key==='pack'||window.etudeEmbedded)&&window.parent&&window.parent!==window)return 'pack';
   if(!key||key==='home')return 'home';
+  if(key==='study-room'||key==='tutor')return key;
   if(['games','shop','collection','sets','discover','profile'].includes(key))return 'everything';
   if(['reach','reach-for-the-top','schoolreach'].includes(key))return 'everything-quiz';
   if(['united-kingdom','britain','great-britain'].includes(key))return 'uk';
@@ -3277,6 +3280,7 @@ let inGallery=false;
 function updateTopicURL(push=false){
   const url=new URL(location.href),value=topic.replace(/^@/,'');
   if(inPack())return;
+  if(section!=='tutor')url.searchParams.delete('skill');
   if(section==='home')url.searchParams.delete('app');
   else url.searchParams.set('app',section);
   url.searchParams.delete('topic');
@@ -3445,6 +3449,7 @@ function render(){
   if(inPack()){packFrame();return;}
   document.documentElement?.classList?.toggle?.('home-mode38',section==='home');
   if(section==='home')return home38.render();
+  if(section==='study-room'||section==='tutor')return studyRoom45.render(section);
   topbar();
   if(section==='everything-quiz'||section==='big-quiz')window.sidebar39?.select('everything-quiz');
   if(section==='learn'&&topic!=='All topics'&&topic!=='new'&&mode!=='game')window.sidebar39?.select('sets');

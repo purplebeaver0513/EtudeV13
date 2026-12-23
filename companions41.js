@@ -34,8 +34,8 @@ const companions41=(()=>{
    d.className='game41 '+css;d.setAttribute('aria-label',title);document.body.append(d);
    const sel=q=>d.querySelector(q);
    let onClose=()=>{},onPause=()=>close();
-   function close(){
-     if(!d.isConnected)return;
+   function close(force=false){
+     if(!d.isConnected||(force!==true&&d.beforeExit?.()))return;
      onClose();window.removeEventListener('popstate',close);
      d.close();d.remove();
    }
@@ -48,7 +48,7 @@ const companions41=(()=>{
      if(cmd==='exit')close();else d.action?.(cmd);
    });
    d.showModal();
-   return {d,sel,close,cleanup:fn=>onClose=fn,escape:fn=>onPause=fn};
+   return {d,sel,close,cleanup:fn=>{const prev=onClose;onClose=()=>{prev();fn()}},escape:fn=>onPause=fn};
  }
  const closeBtn=()=>btn('exit','×','close41','aria-label="Close"');
  // Best never creates a row. Only Join can list the signed-in player.
@@ -254,7 +254,7 @@ const companions41=(()=>{
    };
    const tools=()=>btn('speed',speed+'×','speed41','aria-label="Toggle speed"')+btn('pause',icon('pause',15)+' Pause');
    const cover=()=>`<div class="veil41" hidden><div><h2>Paused</h2>${btn('pause','Resume','gold41')}${btn('exit','Leave game')}</div></div>`;
-   return {start,stop,act,tools,cover};
+   return {start,stop,act,tools,cover,pause,paused:()=>paused,speed:()=>speed,setSpeed:n=>{speed=n===2?2:1}};
  }
  function showHit(layer,source,target,kind,id,n){
    if(!layer||!source||!target||reduced())return;
@@ -451,9 +451,60 @@ const companions41=(()=>{
  const damage44=(t,p)=>Math.round(kits[t.type].damage*[1,1.78,2.95][t.level-1]*(t.id<0?1:power(p,t.id)*(role(t.id)===0?1.08:1)));
 
  const gifts43=['River · +1 gold per KO','Willow · roots on hit','Moon · every fourth shot doubles','Ember · splashes nearby foes','Frost · slows every target','Brass · 15% faster','Lotus · heals every third wave','Sun · +25% vs bosses','Fossil · +40% vs armour','Eternal · every fifth shot triples'];
- function fortress(p,notify=()=>{},endless=false){
+ // V45. The three checkpoints use the same device/account scope as campaign saves.
+ const files45=[1,2,3],keepKey45=n=>'arcade26:quest:lantern45:'+n;
+ const read45=n=>portable.read(keepKey45(n),null);
+ function checkpoint45(s,serial){
+   // Exclude DOM nodes and disposable effects. Restore projectiles by enemy ID.
+   const mobs=s.mobs.map(({node,lastX,...m})=>m);
+   const bolts=s.bolts.filter(b=>b.target.hp>0).map(({target,trail,...b})=>({...b,targetId:target.id}));
+   return {...s,serial,mobs,bolts};
+ }
+ function decode45(raw,endless){
+   if(!raw||!['ready','attack'].includes(raw.mode))return null;
+   const int=(v,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
+   const finite=(...ns)=>ns.every(Number.isFinite);
+   const list=(a,n)=>Array.isArray(a)&&a.length<=n;
+   const pointOk=a=>list(a,2)&&a.length===2&&finite(...a);
+   const {mode,lives,wave,won,kills,gold,serial,towers,pending,mobs,bolts}=raw;
+   if(!int(lives,10)||lives<1||!int(won)||!int(wave,endless?undefined:10)||(!endless&&won>=10)||
+      wave!==won+(mode==='attack'?1:0)||!int(kills)||!int(gold)||!int(serial)||!finite(raw.time,raw.spawn)||raw.time<0||
+      !list(towers,pads.length)||!list(pending,45)||!pending.every(k=>int(k,3))||!list(mobs,45)||!list(bolts,pads.length*3))return null;
+   if(!towers.every((t,i)=>t===null||t&&t.slot===i&&int(t.type,kits.length-1)&&int(t.level,3)&&t.level>=1&&
+     (t.type<3?int(t.id)&&!!crew[t.id]:kits[t.type].guest===t.id)&&int(t.cost)&&finite(t.cd)&&int(t.shots??0)&&int(t.pay??0)))return null;
+   if(mode==='ready'?(mobs.length||bolts.length||pending.length):(!mobs.length&&!pending.length))return null;
+   const byId=new Map();
+   for(const m of mobs){
+     if(!m||!int(m.id,serial)||byId.has(m.id)||!int(m.k,3)||!finite(m.hp,m.max,m.travel,m.v,m.slow,m.hit,m.back,m.immune,m.mark)||
+        m.hp<=0||m.hp>m.max||m.travel<0||m.travel>=length.at(-1)||!pointOk(m.pos)||(m.back>0&&!finite(m.push)))return null;
+     byId.set(m.id,{...m,pos:point(m.travel),node:null});
+   }
+   if(!bolts.every(b=>b&&int(b.type,kits.length-1)&&int(b.id,serial)&&byId.has(b.targetId)&&pointOk(b.pos)&&finite(b.damage,b.push,b.mark)))return null;
+   return {lives,gold,wave,won,kills,towers:towers.map(t=>t&&{...t}),pending:pending.slice(),mobs:[...byId.values()],
+     bolts:bolts.map(({targetId,...b})=>({...b,trail:[],target:byId.get(targetId)})),time:raw.time,spawn:raw.spawn,mode,bonus:int(raw.bonus)?raw.bonus:0};
+ }
+ function file45(n){
+   const data=read45(n);
+   if(data===null)return {n};
+   const broken={n,rev:data?.rev,broken:true};
+   if(data.v!==1||typeof data.rev!=='string'||typeof data.endless!=='boolean'||!Number.isFinite(data.at))return broken;
+   if(data.done&&Number.isSafeInteger(data.won)&&Number.isSafeInteger(data.kills))return {n,rev:data.rev,data};
+   return decode45(data.save,data.endless)?{n,rev:data.rev,data}:broken;
+ }
+ function store45(n,rev,data){
+   if(!files45.includes(n)||read45(n)?.rev!==rev)throw Error('This file changed in another tab or on another device. Reopen it to use the newer save.');
+   const next={...data,at:Date.now(),v:1,rev:Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-')};
+   portable.write(keepKey45(n),next);
+   return next.rev;
+ }
+ function fortress(p,notify=()=>{},endless=false,saved=null){
    let serial=0;
    const s={lives:10,gold:160,wave:0,won:0,kills:0,towers:[],mobs:[],pending:[],bolts:[],time:0,spawn:0,mode:'ready'};
+   if(saved){
+     const loaded=decode45(saved,endless);
+     if(!loaded)throw Error('Could not restore this game.');
+     Object.assign(s,loaded);serial=saved.serial;
+   }
    function build(slot,type,id){
      const spec=kits[type];if(!pads[slot]||s.towers[slot]||!spec||(spec.guest?spec.guest!==id:!p.owned.includes(id))||(type===5&&(bankers44(s)>=3||(!hasFighter44(s)&&s.gold-spec.cost<60)))||s.gold<spec.cost||s.mode==='end')return false;
      s.gold-=spec.cost;
@@ -556,7 +607,7 @@ const companions41=(()=>{
        s.won=s.wave;s.gold+=30;s.bolts=[];s.mode=!endless&&s.wave===10?'end':'ready';
      }
    }
-   return {s,build,manage,launch,step};
+   return {s,build,manage,launch,step,snapshot:()=>checkpoint45(s,serial)};
  }
  const place44=([x,y])=>'left:'+x/12+'%;top:'+y/7.2+'%;';
  const atlas44=(n,style='')=>`<i aria-hidden="true" class="atlas44 a${n}" style="background-position:${n%3*50}% ${Math.floor(n/3)*50}%;${style}"></i>`;
@@ -697,17 +748,112 @@ const companions41=(()=>{
          if((user.endless43||0)<s.won){user.endless43=s.won;try{put(user)}catch{}}
        }
        if(s.mode==='end')finish();else{
-         menu();stats();
+         persist();menu();stats();
          say('Wave '+s.won+' clear! +30 gold'+(s.bonus?' · +'+s.bonus+' bonus gold':'')+((s.wave+1)%5===0?' · Boss next!':''));
          if(!quiet)sel('#wave41').animate([{scale:1},{scale:1.25,color:'#ffefab'},{scale:1}],570);
        }
      }
    },redraw);
-   function begin(){
-     stored=false;slot=hover=-1;kit=0;cursor=1;seen='';fx=[];zoom=1;quiet=reduced();rosterOpen=false;
-     game=fortress(p,notify,endless);s=game.s;
-     d.classList.add('play44');
-     d.innerHTML=`<header><h2>${atlas44(8)}Lantern Keep</h2><div class="counters44">
+   let files=[],fileNo=0,rev,guard,issue='',runningSave=false;
+   const live=()=>runningSave&&s&&s.mode!=='end';
+   function message45(){
+     const label=sel('#keepStatus45');
+     if(!label)return;
+     label.classList.toggle('issue45',!!issue);
+     label.textContent='File '+fileNo+' · '+(issue?'Save failed':'Autosaved');
+     label.title=issue||'Saved on this device. '+portable.message();
+   }
+   function persist(){
+     if(!live())return true;
+     try{
+       rev=store45(fileNo,rev,{endless,id,kit,speed:c.speed(),save:game.snapshot()});
+       issue='';
+     }catch(e){
+       issue=e.name==='QuotaExceededError'?'Device storage is full. Free up space, then retry.':e.message||'Check your storage and try again.';
+     }
+     message45();return !issue;
+   }
+   const hide45=()=>{if(document.hidden)persist()};
+   const timer45=setInterval(()=>{if(live()&&s.mode==='attack'&&!c.paused()&&!guard)persist()},4000);
+   window.addEventListener('pagehide',persist);
+   document.addEventListener('visibilitychange',hide45);
+   ui.cleanup(()=>{
+     clearInterval(timer45);window.removeEventListener('pagehide',persist);
+     document.removeEventListener('visibilitychange',hide45);
+     if(guard){guard.close();guard.remove();guard=null}
+   });
+   // A modal of its own keeps keyboard input out of the board and traps focus.
+   function prompt45(title,description,buttons,cancel){
+     if(guard)return;
+     const box=guard=document.createElement('dialog');
+     box.className='game41 keep41 prompt45';box.setAttribute('aria-labelledby','promptTitle45');
+     box.setAttribute('aria-describedby','promptBody45');
+     box.innerHTML=`<header><h2 id="promptTitle45">${esc(title)}</h2>${closeBtn()}</header>
+       <div class="decision45"><p id="promptBody45">${esc(description)}</p><div>${buttons.map(([act,label,cls])=>btn(act,label,cls)).join('')}</div></div>`;
+     function done(act){
+       const choice=buttons.find(b=>b[0]===act);
+       box.close();box.remove();guard=null;
+       if(choice)choice[3]();else cancel?.();
+     }
+     box.oncancel=e=>{e.preventDefault();done('exit')};
+     box.onkeydown=e=>e.stopPropagation();
+     box.onclick=e=>{const el=e.target.closest('[data-go]');if(el)done(el.dataset.go)};
+     document.body.append(box);box.showModal();
+     box.querySelector('.decision45 button').focus({preventScroll:true});
+   }
+   d.beforeExit=()=>{
+     if(guard)return true;
+     if(!live())return false;
+     const resume=s.mode==='attack'&&!c.paused();
+     if(resume)c.pause();
+     const stay=()=>{if(resume&&c.paused()&&!document.hidden)c.pause()};
+     function leave(){
+       if(persist()){
+         runningSave=false;ui.close(true);
+         if(portable.active)portable.sync();
+         return;
+       }
+       prompt45('Couldn’t save file '+fileNo,issue+' Leaving now discards changes since your last successful save.',[
+         ['stay','Keep playing','',stay],['retry','Retry save','gold41',leave],
+         ['unsaved','Exit without saving','danger45',()=>{runningSave=false;ui.close(true)}]
+       ],stay);
+     }
+     persist();
+     prompt45('Save and exit Lantern Keep?',`Are you sure you want to exit this game? ${modeText()} · Wave ${s.wave} will autosave to file ${fileNo}. ${s.mode==='attack'?'When you return, the wave will be paused.':'Your towers, lives and gold will be here when you return.'}`,[
+       ['stay','Keep playing','',stay],['saveexit','Save and exit','gold41',leave]
+     ],stay);
+     return true;
+   };
+   function use45(f,resume,mode){
+     if(read45(f.n)?.rev!==f.rev){
+       selectMode('A save changed. Please choose a file again.');return;
+     }
+     const saved=resume?f.data:null;
+     fileNo=f.n;rev=f.rev;endless=saved?saved.endless:mode;issue='';
+     id=p.owned.includes(saved?.id)?saved.id:p.wear;
+     c.setSpeed(saved?.speed);
+     begin(saved);
+   }
+   function new45(f){
+     const old=f.data&&!f.data.done;
+     const detail=f.broken?'This file can’t be read. Starting a new game replaces it.':old?
+       `This file holds a ${f.data.endless?'Endless':'Classic'} game at wave ${f.data.save.wave}. Pick a mode to permanently replace it.`:
+       'Build defenders on the grass and protect the gate. Answer a question to start each wave. A correct first try earns 15 extra gold.';
+     const choice=mode=>{
+       if(!old&&!f.broken)return use45(f,false,mode);
+       prompt45('Replace file '+f.n+'?',`The previous game will be lost. Start a new ${mode?'Endless':'Classic'} game in file ${f.n}?`,[
+        ['cancel','Cancel','',()=>{}],['replace','Replace file '+f.n,'danger45',()=>use45(f,false,mode)]
+       ]);
+     };
+     prompt45('New game · File '+f.n,detail,[
+       ['standard','Classic · 10 waves','gold41',()=>choice(false)],['endless','Endless · ∞','',()=>choice(true)]
+     ]);
+   }
+   function begin(saved){
+     stored=false;slot=hover=-1;kit=kits[saved?.kit]?saved.kit:0;cursor=1;seen='';fx=[];zoom=1;quiet=reduced();rosterOpen=false;
+     game=fortress(p,notify,endless,saved?.save);s=game.s;runningSave=true;
+     d.classList.remove('files45');d.classList.add('play44');
+     d.innerHTML=`<header><h2>${atlas44(8)}<span>Lantern Keep<small id="keepStatus45"></small></span></h2><div class="counters44">
        <b id="wave41"></b><b id="lives41"></b><b id="gold41"></b><b id="hits41"></b></div><div id="actions41"></div></header>
        <div class="layout44">
         <div class="left44"><div class="pan44" aria-label="Map viewport">
@@ -741,7 +887,16 @@ const companions41=(()=>{
          if(n!=null){focusCell(n,true);return}
        }
      });
-     setZoom(1);menu();d.scrollTop=0;
+     s.towers.forEach((t,i)=>{if(t)tile(i)});
+     setZoom(1);menu();redraw();d.scrollTop=0;
+     if(saved)message45();else persist();
+     if(s.mode==='attack'){
+       say('Wave '+s.wave+' restored. You can build or upgrade during the wave.');
+       c.start();c.pause();
+     }else{
+       if(saved)say('File '+fileNo+' restored. Build or answer to start the next wave.');
+       find('kit-'+kit)?.focus({preventScroll:true});
+     }
      if(!quiet)boardEl.animate([{opacity:.35,scale:1.02},{opacity:1,scale:1}],400);
    }
    function focusCell(i,take){
@@ -792,7 +947,7 @@ const companions41=(()=>{
      const t=current(),list=sel('#picker44'),action=sel('#waveAction44');
      if(sel('#actions41').dataset.phase!==s.mode){
        sel('#actions41').dataset.phase=s.mode;
-       sel('#actions41').innerHTML=s.mode==='ready'?`<span class="mode44">${modeText()}</span>`+closeBtn():c.tools();
+       sel('#actions41').innerHTML=s.mode==='ready'?`<span class="mode44">${modeText()}</span>`+closeBtn():c.tools()+closeBtn();
      }
      d.classList.toggle('attacking44',s.mode==='attack');
      const oldTop=list.scrollTop;
@@ -867,11 +1022,15 @@ const companions41=(()=>{
      dead.forEach(e=>e.remove());paint44(canvas,s,fx,quiet);
    }
    function finish(){
-     if(stored)return;stored=true;
+     if(stored)return;stored=true;runningSave=false;
      const user=read(),win=!endless&&s.won===10,coins=s.won*3+(win?35:0);
      user.coins+=coins;user.xp+=s.won*2;if(!endless)user.keep41=Math.max(user.keep41||0,s.won);
      logGame(user,{name:'Lantern Keep',title:s.won+(endless?' endless waves':' / 10 waves'),vale38:s.kills+' KOs',coins});
-     let saved=true;try{put(user)}catch{saved=false}
+     let saved=true;try{
+       // Retire the checkpoint before awarding coins, so it cannot be replayed.
+       rev=store45(fileNo,rev,{endless,done:true,win,won:s.won,kills:s.kills});
+       put(user)
+     }catch{saved=false}
      d.classList.remove('play44','attacking44');
      d.innerHTML=`<header><h2>Lantern Keep</h2>${closeBtn()}</header><div class="banner41 intro44">
        ${atlas44(win?4:5)}<small>${s.won} ${endless?'endless':'/ 10'} waves cleared · ${s.kills} KOs</small><h3>${win?'The gate stands!':'The gate fell'}</h3>
@@ -879,9 +1038,14 @@ const companions41=(()=>{
      d.scrollTop=0;find('again').focus({preventScroll:true});
    }
    d.action=cmd=>{
-     if(c.act(cmd)||asking)return;
+     if(guard||asking)return;
+     if(c.act(cmd)){if(cmd==='pause'||cmd==='speed')persist();return}
      if(cmd==='again'){selectMode();return}
-     if(cmd==='endless'||cmd==='standard'){endless=cmd==='endless';begin();return}
+     if(!runningSave&&/^(new|load)-[123]$/.test(cmd)){
+       const f=files[Number(cmd.at(-1))-1];
+       if(cmd.startsWith('new-'))new45(f);else if(f.data?.save)use45(f,true);
+       return;
+     }
      if(!s||s.mode==='end')return;
      const [a,n]=cmd.split('-'),i=+n;
      if(a==='plus'||a==='minus'||a==='fit'){setZoom(a==='fit'?1:zoom+(a==='plus'?.5:-.5));return}
@@ -897,7 +1061,7 @@ const companions41=(()=>{
        if(!game.build(i,kit,gear(kit))){
          say(s.gold<spec.cost?'Need '+(spec.cost-s.gold)+' more gold for '+spec.name+'.':bankers44(s)>=3?'Three Micas is the limit.':'Keep 60 gold for your first fighter.');return;
        }
-       tile(i);preview(hover);stats();
+       tile(i);preview(hover);stats();persist();
        if(!quiet)tiles[i].animate([{scale:.4,rotate:'-14deg'},{scale:1.25,rotate:'6deg',offset:.62},{scale:1,rotate:'0deg'}],355);
        say(spec.name+' built at '+coord44(i)+'. Tap the tower to upgrade or sell.');
        return;
@@ -915,29 +1079,52 @@ const companions41=(()=>{
        const t=current(),at=slot;
        if(!game.manage(at,a))return;
        if(a==='sell'){slot=-1;say('Sold for '+Math.floor(.7*t.cost)+' gold.')}else if(a==='upgrade')say(name(t)+' reached level '+t.level+'.');
-       tile(at);menu(a==='sell'?'kit-'+kit:cmd);return;
+       tile(at);menu(a==='sell'?'kit-'+kit:cmd);persist();return;
      }
      if(a==='launch'&&s.mode==='ready'&&hasFighter44(s)){
        asking=true;
        return studio43.gate('Lantern Keep · Wave '+(s.wave+1),deck,bonus=>{
          asking=false;if(!d.open||s.mode!=='ready')return;
          if(bonus)s.gold+=15;
-         game.launch();if(s.mode==='attack')c.start();slot=-1;rosterOpen=false;menu();
+         game.launch();if(s.mode==='attack')c.start();slot=-1;rosterOpen=false;menu();persist();
          say((bonus?'First try! +15 gold. ':'')+(s.wave%5===0?'Boss incoming! Protect the gate.':'You can build or upgrade during the wave.'));
        },()=>{asking=false});
      }
    };
    d.addEventListener('keydown',e=>{
-     if(!s||s.mode==='end'||asking||e.altKey||e.metaKey||e.ctrlKey||e.repeat||d.classList.contains('paused41'))return;
+     if(!live()||guard||asking||e.altKey||e.metaKey||e.ctrlKey||e.repeat||d.classList.contains('paused41'))return;
      if(/^[1-7]$/.test(e.key)){e.preventDefault();d.action('kit-'+(+e.key-1));focusCell(cursor,true)}
    });
-   function selectMode(){
-     d.innerHTML=`<header><h2>Lantern Keep</h2>${closeBtn()}</header><div class="banner41 intro44">${atlas44(4)}
-       <small>Tower defence · Best endless wave ${num(read().endless43)}</small>
-       <h3>Guard the lantern</h3><p>Pick a defender and tap a grass square. Stop the invaders before they reach the castle. Answer a question to start each wave and earn 15 extra gold for a first try.</p>
-       ${btn('standard','Classic · 10 waves','gold41')} ${btn('endless','Endless · ∞')}
-       <small class="keys44">1–7 pick a card · Arrows move · Enter builds · P pauses</small></div>`;
-     find('standard').focus({preventScroll:true});
+   function selectMode(warning=''){
+     files=files45.map(file45);runningSave=false;s=game=null;asking=false;
+     d.classList.remove('play44','attacking44','paused41');d.classList.add('files45');
+     function card45({n,data,broken}){
+       const saved=data?.save,active=!!saved,done=!!data?.done;
+       const mode=data?.endless?'Endless':'Classic';
+       const state=broken?'Unavailable':!data?'Empty':done?(data.win?'Victory':'Game over'):saved.mode==='attack'?'In wave':'Building';
+       const title=active?mode+' · Wave '+saved.wave:done?mode+' · '+data.won+' cleared':broken?'Unreadable save':'New adventure';
+       const count=active?saved.towers.filter(Boolean).length:0;
+       const desc=active?`<span>♥ ${saved.lives} lives</span><span>◆ ${num(saved.gold)} gold</span><span>${count} tower${count===1?'':'s'}</span>`:done?
+         `${num(data.kills)} KOs · ${data.win?'Gate defended':'Gate fell'}`:broken?'Choose a different file or start over.':'Classic or Endless';
+       return `<article class="${active?'used45':''}" aria-label="File ${n}">
+        <div class="tag45"><strong>File ${n}</strong><span>${state}</span></div>
+        <div class="land45">${atlas44([4,8,5][n-1])}</div>
+        <div class="info45"><h3>${title}</h3><div>${desc}</div>
+          <small>${data?esc(new Date(data.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):broken?'Couldn’t load this file':'No game saved yet'}</small></div>
+        <div class="play45">${active?btn('load-'+n,'Resume','gold41','aria-label="Resume file '+n+'"'):''}
+        ${btn('new-'+n,active||broken?'Start over':'New game',active?'sub45':'','aria-label="'+(active||broken?'Start over in file ':'New game in file ')+n+'"')}</div>
+       </article>`;
+     }
+     d.innerHTML=`<header><h2>Lantern Keep</h2>${closeBtn()}</header>
+      <section class="choose45"><div class="head45"><div><small>Tower defence</small><h3>Choose a save file</h3></div><b>Best endless wave · ${num(read().endless43)}</b></div>
+        <p>${portable.active?'Autosaves on this device and syncs with your account.':'Guest saves stay in this browser on this device.'} Each wave uses your current question set.</p>
+        ${warning?'<p role="alert">'+esc(warning)+'</p>':''}
+        <div class="slots45">${files.map(card45).join('')}</div>
+        <div class="keys45"><span>1–7 &nbsp; Defenders</span><span>Arrows &nbsp; Move</span><span>Enter &nbsp; Build</span><span>P &nbsp; Pause</span></div>
+      </section>`;
+     d.scrollTop=0;
+     const latest=files.filter(f=>f.data?.save).sort((a,b)=>b.data.at-a.data.at)[0];
+     find(latest?'load-'+latest.n:'new-1')?.focus({preventScroll:true});
    }
    selectMode();
  }

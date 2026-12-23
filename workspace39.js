@@ -20,7 +20,7 @@ const art=['studies','university','ib','learn','games','shop','study','planner']
 const pic=id=>art.includes(id)?`<span class="pixel39" style="--cx:${art.indexOf(id)%4*100/3}%;--cy:${art.indexOf(id)>3?100:0}%" aria-hidden="true"></span>`:svg(id);
 const group=['studies','university','ib','everything-quiz'];
 const link=id=>{
- const url=['study','planner','calendar'].includes(id)?'./room.html?app='+(id==='study'?'study':'planner&view='+(id==='calendar'?'calendar':'tasks')):'./index.html'+(id==='home'?'':'?app='+id);
+ const url=id==='study'?'./index.html?app=study-room':['planner','calendar'].includes(id)?'./room.html?app=planner&view='+(id==='calendar'?'calendar':'tasks'):'./index.html'+(id==='home'?'':'?app='+id);
  return `<a href="${url}" data-link39="${id}" title="${names[id]}" aria-label="${names[id]}">${pic(id)}<span class="label39">${names[id]}</span></a>`;
 };
 const side=document.createElement('aside'),shade=document.createElement('div');
@@ -64,14 +64,14 @@ function select(id){
  for(const a of side.querySelectorAll('[data-link39]')){
   if(a.dataset.link39===id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
  }
- const text=document.getElementById('where39');if(text)text.textContent=names[id];
+ const text=document.getElementById('where39');if(text)text.textContent=room&&id==='study'?'Workspace':names[id];
 }
 function lead(id){
  select(id);
- return `<div class="crumb39"><button type="button" class="open39" aria-label="Open menu" aria-controls="side39" aria-expanded="false">${svg('menu',23)}</button><span id="where39">${names[current]}</span></div>`;
+ return `<div class="crumb39"><button type="button" class="open39" aria-label="Open menu" aria-controls="side39" aria-expanded="false">${svg('menu',23)}</button>${room?'<a class="toHub45" href="./index.html?app=study-room">Study room</a><span aria-hidden="true"> / </span>':''}<span id="where39">${room&&current==='study'?'Workspace':names[current]}</span></div>`;
 }
 window.sidebar39={select,lead};
-window.etudeNavigation=id=>lead(id)+`<div class="right39">${room?'':`<button type="button" class="profile39" aria-label="Profile" data-h38="profile">${svg('profile',18)}Profile</button>`}<button aria-label="Settings" title="Settings" data-do="settings" data-destination="settings" type="button">${svg('settings')}</button></div>`;
+window.etudeNavigation=id=>lead(id)+`<div class="right39">${room?'':`<button type="button" class="profile39" aria-label="Profile" data-h38="profile">${typeof home38==='undefined'?svg('profile',18):home38.badge45()}Profile</button>`}<button aria-label="Settings" title="Settings" data-do="settings" data-destination="settings" type="button">${svg('settings')}</button></div>`;
 mobile.addEventListener('change',resize);resize();
 fold.onclick=()=>{slim=!slim;if(slim)expand(true);try{localStorage.setItem(menuKey,+slim+'')}catch{}resize()};
 learn.onclick=()=>expand(subjects.hidden);
@@ -126,7 +126,11 @@ document.addEventListener('click',e=>{
  const id=a.dataset.link39||'home';
  if(opened)toggle(false);
  if(id==='settings'){if(room)StudyPrefs.open();else handle('settings');return}
- if(['study','calendar','planner'].includes(id)){
+ if(id==='study'){
+   if(room)return;
+   e.preventDefault();handle('section:study-room').catch(err=>notice(err.message));return;
+ }
+ if(['calendar','planner'].includes(id)){
   if(room){
    const item=document.querySelectorAll('#root .mobile-workspace-switcher .workspace-nav')[id==='study'?0:1];
    if(!item)return;

@@ -260,7 +260,7 @@ const studio43=(()=>{
     if(id==='factor'){
       const r=int(1,8),s=pick([-1,1])*int(9,13),sum=r+s,product=r*s;
       const high=Math.max(r,s);
-      return {q:`Find the larger solution of x² ${term(-sum)}x ${term(product)} = 0.`,answer:high,unit:'',steps:[
+      return {facts:[r,s,sum,product],q:`Find the larger solution of x² ${term(-sum)}x ${term(product)} = 0.`,answer:high,unit:'',steps:[
         'Factor the quadratic. Look for two integers whose product is the constant and whose sum is the coefficient of x.',
         `The product is ${product} and the sum is ${-sum}. Try pairs of factors of ${Math.abs(product)} with the right signs.`,
         `The pair is ${-r} and ${-s}. Rewrite the equation as ${factor(r)}${factor(s)} = 0.`,
@@ -269,7 +269,7 @@ const studio43=(()=>{
     }
     if(id==='linear'){
       const c=pick([-1,1])*n,y=a*(x+c)+b;
-      return {q:`Solve ${a}(x ${term(c)}) + ${b} = ${y}.`,answer:x,unit:'',steps:[
+      return {facts:[a,b,c,x,y],q:`Solve ${a}(x ${term(c)}) + ${b} = ${y}.`,answer:x,unit:'',steps:[
         'Undo the operations outside the brackets first. Keep both sides equal.',
         `Subtract ${b} from both sides. Now ${a}(x ${term(c)}) = ${y-b}.`,
         `Divide both sides by ${a} to get x ${term(c)} = ${x+c}.`,
@@ -278,7 +278,7 @@ const studio43=(()=>{
     }
     if(id==='percent'){
       const cost=20*n,pct=5*b,discount=cost*pct/100;
-      return {q:`A jacket costs $${cost}. It is marked down by ${pct}%. What is the price before tax?`,answer:cost-discount,unit:'dollars',steps:[
+      return {facts:[cost,pct,discount],q:`A jacket costs $${cost}. It is marked down by ${pct}%. What is the price before tax?`,answer:cost-discount,unit:'dollars',steps:[
         'Separate the amount saved from the price you actually pay.',
         `Convert ${pct}% to a decimal by dividing by 100.`,
         `Multiply $${cost} by ${pct/100} to find the discount.`,
@@ -287,7 +287,7 @@ const studio43=(()=>{
     }
     if(id==='force'){
       const mass=2*b,drag=n,thrust=mass*a+drag;
-      return {q:`A ${mass} kg cart is pulled right with ${thrust} N. Friction acts left with ${drag} N. What is its acceleration to the right?`,answer:a,unit:'m/s²',steps:[
+      return {facts:[mass,drag,thrust],q:`A ${mass} kg cart is pulled right with ${thrust} N. Friction acts left with ${drag} N. What is its acceleration to the right?`,answer:a,unit:'m/s²',steps:[
         'Sketch a free-body diagram. Take right as positive. The vertical forces balance.',
         `Find the net horizontal force by subtracting ${drag} N from ${thrust} N.`,
         'Use Newton’s second law, Fₙₑₜ = ma. Rearrange it for a.',
@@ -296,7 +296,7 @@ const studio43=(()=>{
     }
     if(id==='energy'){
       const mass=2*x,speed=b*2;
-      return {q:`A ${mass} kg sled moves at ${speed} m/s. How much kinetic energy does it have?`,answer:mass*speed*speed/2,unit:'J',steps:[
+      return {facts:[mass,speed],q:`A ${mass} kg sled moves at ${speed} m/s. How much kinetic energy does it have?`,answer:mass*speed*speed/2,unit:'J',steps:[
         'Choose the energy associated with motion. The mass and speed are in SI units.',
         'Write the equation Eₖ = ½mv². Only the speed is squared.',
         `Square ${speed} to get ${speed*speed}. Halve the mass to get ${mass/2}.`,
@@ -305,7 +305,7 @@ const studio43=(()=>{
     }
     if(id==='speed'){
       const minutes=5*x,distance=minutes*60*n;
-      return {q:`A cyclist covers ${distance} m in ${minutes} minutes. Find the average speed in m/s.`,answer:n,unit:'m/s',steps:[
+      return {facts:[minutes,distance],q:`A cyclist covers ${distance} m in ${minutes} minutes. Find the average speed in m/s.`,answer:n,unit:'m/s',steps:[
         'List the distance and time. The requested unit uses seconds.',
         `Convert ${minutes} minutes to seconds by multiplying by 60.`,
         'Use average speed = total distance ÷ total time.',
@@ -360,69 +360,6 @@ const studio43=(()=>{
    return `<button class="learn43" type="button" data-act43="tutor"><span class="sigil43">${companion(p.owned.includes(p.guide33)?p.guide33:ETERNAL)}</span><span><strong>Study tutor</strong><small>Math, physics & writing · ${esc(insight(p))}</small></span><b>Practise ${icon('next',16)}</b></button>`;
  }
  const guide=p=>`<button type="button" class="pb-action33" data-act43="tutor">Study tutor · ${esc(insight(p))}</button>`;
- function tutor(id){
-   const p=profile(),rec=suggest(p),topic=studyGuide.totals().weak;
-   if(!skills[id])id=rec.id;
-   const d=dialog43('Study tutor',cap('Guided practice','Study tutor')+`<div class="body43"><div class="note43"><b>${esc(insight(p))}</b><p>${esc(skills[rec.id][1])}</p>
-      ${topic?'<button class="link43" id="drill43">Also review '+esc(topic.label)+' · '+topic.pc+'% correct →</button>':''}</div>
-     <label for="skill43">Choose a skill</label><div class="line43"><select id="skill43">${[['Math',0,3],['Physics',3,6],['Writing',6,9]].map(([name,a,b])=>`<optgroup label="${name}">${Object.keys(skills).slice(a,b).map(k=>`<option value="${k}" ${id===k?'selected':''}>${skills[k][0]}</option>`).join('')}</optgroup>`).join('')}</select>${btn('new','New problem','quiet43')}</div>
-     <section id="problem43"></section></div>`,'practice43');
-   d.onkeydown=null;
-   const find=x=>d.querySelector(x);
-   if(topic)find('#drill43').onclick=()=>{close43();handle('drill33:'+studyGuide.encoded(topic))};
-   find('#skill43').onchange=e=>tutor(e.target.value);
-   find('[data-act43="new"]').onclick=()=>tutor(id);
-   const r=createProblem(id),box=find('#problem43');
-   let hints=0,done=false;
-   box.innerHTML=`<h3>${esc(r.q)}</h3>${r.context?'<p class="fine43">'+esc(r.context)+'</p>':''}
-      <ol id="steps43" aria-live="polite"></ol>${btn('step','Hint 1 of '+r.steps.length,'quiet43')}
-      <form id="solve43"><label for="response43">${r.writing?'Your draft':'Your answer'+(r.unit?' ('+r.unit+')':'')}</label>
-      ${r.writing?'<textarea rows="5" id="response43" required maxlength="8000" placeholder="Write your response here…"></textarea>':'<input type="number" step="any" id="response43" required placeholder="Number only">'}
-      <div id="checklist43"></div><button type="submit" class="act43">${r.writing?'Review my draft':'Check answer'}</button></form>
-      <div id="out43" aria-live="polite"></div>`;
-   const step=find('[data-act43="step"]');
-   step.onclick=()=>{
-     if(hints>=r.steps.length)return;
-     find('#steps43').insertAdjacentHTML('beforeend','<li>'+esc(r.steps[hints++])+'</li>');
-     step.textContent=hints===r.steps.length?'All hints shown':'Hint '+(hints+1)+' of '+r.steps.length;
-     step.disabled=hints===r.steps.length;
-   };
-   const form=find('#solve43'),input=find('#response43'),checks=find('#checklist43');
-   let checked='';
-   form.onsubmit=e=>{
-     e.preventDefault();if(done)return;
-     const value=input.value.trim();
-     if(!value)return input.focus();
-     if(r.writing&&value!==checked){
-       checked=value;
-       const sentences=value.split(/[.!?]+/).filter(x=>x.trim()).length;
-       const tips=[];
-       if(id==='thesis'&&sentences!==1)tips.push('Bring the thesis into one sentence.');
-       if(id!=='thesis'&&sentences<3)tips.push('Try separate sentences for claim, evidence and explanation.');
-       if(id==='essay'&&value.split(/\n+/).filter(x=>x.trim()).length<3)tips.push('Separate the introduction, body and conclusion.');
-       if(!/\b(because|since|suggests?|shows?|means?|so|therefore|as a result)\b/i.test(value))tips.push('Make your reasoning explicit. Try “because” or “this suggests”.');
-       if(id!=='thesis'&&!/\d/.test(value))tips.push('Consider using a number from the example.');
-       checks.innerHTML=`<div class="note43"><b>Self-assessment</b><p>${tips.join(' ')||'Compare your argument with each point below.'}</p><small>These are structure checks. Tick the goals you met to rate your own draft.</small></div>${r.checks.map(t=>`<label class="tick43"><input type="checkbox">${t}</label>`).join('')}`;
-       form.querySelector('button').textContent='Save self-assessment';checks.scrollIntoView({block:'nearest'});return;
-     }
-     const missing=r.writing?r.checks.filter((_,i)=>!checks.querySelectorAll('input')[i].checked):[];
-     const ok=r.writing?!missing.length:Math.abs(Number(value)-r.answer)<.00001;
-     const current=profile(),stats=current.skills43??={},row=stats[id]??={n:0,good:0,guided:0};
-     row.n++;row.good+=Number(ok);row.guided+=Number(!!hints);
-     try{write(current,true)}catch{notice('Could not save your skill score.')}
-     done=true;step.disabled=true;input.readOnly=true;
-     form.querySelectorAll('input[type=checkbox],button').forEach(x=>x.disabled=true);
-     const next=suggest(current).id,output=find('#out43');
-     output.innerHTML=`<div class="note43 ${ok?'yes43':'no43'}"><b>${r.writing?(ok?'Goals met':'Keep practising'):ok?'Correct!':'Check the steps'}</b>
-       ${missing.length?'<p>Next time, focus on this goal. '+esc(missing[0])+'</p>':''}
-       ${!ok&&!r.writing?'<ol>'+r.steps.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>':''}
-       <p>${r.writing?'Example · ':''}${esc(r.solution)}</p></div>
-       <p>${esc(insight(current))}. ${esc(skills[next][1])}</p><div class="line43">${btn('again','Practise again')}${next!==id?btn('study',skills[next][0],'quiet43'):''}</div>`;
-     find('[data-act43="again"]').onclick=()=>tutor(id);
-     if(next!==id)find('[data-act43="study"]').onclick=()=>tutor(next);
-     output.scrollIntoView({block:'nearest'});
-   };
- }
  document.addEventListener('click',e=>{
    const a=e.target.closest('[data-act43]')?.dataset.act43;
    if(!a)return;
@@ -431,11 +368,14 @@ const studio43=(()=>{
    if(a==='refresh')setWeather(place);
    if(a==='off')setWeather(null);
    if(a==='daily')daily();
-   if(a==='tutor')tutor();
+   if(a==='tutor'){
+     document.querySelector('[data-guide="close"]')?.click();
+     handle('section:tutor').catch(e=>notice(e.message));
+   }
  });
  let lastDay=today();
  setInterval(()=>{if(today()!==lastDay){lastDay=today();if(document.querySelector('.dash38')&&!modal43)home38.render()}},30000);
- return {refreshWeather,panels,guide,tutorLink,gate,ceremony,milestone};
+ return {refreshWeather,skills,suggest,createProblem,write,panels,guide,tutorLink,gate,ceremony,milestone};
 })();
 window.studio43=studio43;
 
