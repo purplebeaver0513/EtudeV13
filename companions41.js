@@ -724,13 +724,36 @@ const companions41=(()=>{
   {name:'Rimewing',hp:5.9,speed:114,skill:'ice',note:'Shrugs off most of the cold. Use Arrow and Flare along its route.'},
   {name:'Cinder Crown',hp:6.7,speed:108,skill:'rage',note:'Below half health it charges and ignores pushes. Save firepower for the final turns.'}
  ];
- const level47=wave=>Math.min(5,Math.max(1,Math.ceil(wave/2)));
- const boss47=wave=>(Math.max(1,Math.ceil(wave/2))-1)%5;
- // Endless previews use the next actual encounter, including on odd waves.
+ // Road enemies get five full waves per level. Boss rotation and rewards
+ // follow the encounter number so players still earn the same upgrade gold.
+ const wavesPerLevel49=5,maxEnemyLevel49=5;
+ const classicWaves50=wavesPerLevel49*maxEnemyLevel49;
+ const victory50=(s,endless)=>!endless&&s.lives>0&&s.won===classicWaves50;
+ const level47=wave=>Math.min(maxEnemyLevel49,Math.max(1,Math.ceil(wave/wavesPerLevel49)));
+ const bossTurn49=wave=>Math.max(1,Math.ceil(wave/2));
+ const boss47=wave=>(bossTurn49(wave)-1)%bosses47.length;
+ const bossGold49=wave=>15+5*Math.min(5,bossTurn49(wave));
+ // Classic groups each rotation into a page. Endless and Duel keep rolling.
+ const cycle50=2*bosses47.length;
+ const page50=wave=>Math.floor((wave-1)/cycle50);
  const previewWave47=(wave,i)=>{
    const first=2*i+2;
-   return first+10*Math.max(0,Math.ceil((wave-first)/10));
+   return first+cycle50*Math.max(0,Math.ceil((wave-first)/cycle50));
  };
+ function encounter49(wave,i,loop,rivalLevel=0){
+   const raid=i===rivalLevel-1;
+   const stage=raid?wave:loop?previewWave47(wave,i):page50(wave)*cycle50+2*i+2;
+   return {raid,stage,tier:raid?rivalLevel:level47(stage)};
+ }
+ function guide50(wave,loop,rivalLevel=0){
+   const items=bosses47.map((_,i)=>encounter49(wave,i,loop,rivalLevel));
+   if(loop)return items;
+   const page=items.filter(e=>e.stage<=classicWaves50);
+   if(classicWaves50%2&&page50(wave)===page50(classicWaves50)){
+     page.push({stage:classicWaves50,tier:level47(classicWaves50),final:true,raid:false});
+   }
+   return page;
+ }
  const levelTones47=['#a0f3bc','#86e8ff','#c5adff','#ffc978','#ff9a96'];
  const species47=(k,boss)=>k===3?bosses47[boss]:roster47[k];
  const art47=(k,boss=0)=>{
@@ -741,6 +764,7 @@ const companions41=(()=>{
  const damage47=(k,level)=>k===3?2+level:roster47[k].harm+(level>=4?1:0);
  const slow47=skill=>skill==='ice'?.85:.55;
  const health47=(wave,level,spec,raid)=>Math.round((40+8*wave+wave**2)*(1+.20*(level-1))*spec.hp*(raid?1.85:1));
+ const speed49=(wave,level,spec,raid)=>(spec.speed+Math.min(70,1.15*wave)+3*(level-1))*(raid?1.18:1);
  // Keep 0–3 (road) and 4–7 (rival) from V46. Bit 2 always marks a rival.
  const code47=(k,raid=false)=>k+(k>=4?4:0)+(raid?4:0);
  const kind47=n=>n%4+(n>=8?4:0);
@@ -770,7 +794,7 @@ const companions41=(()=>{
    const k=kind47(code),raid=!!(code&4),level=raid?raidLevel:level47(wave);
    const boss=k===3?(raid?level-1:boss47(wave)):0;
    const spec=species47(k,boss),max=health47(wave,level,spec,raid);
-   const v=(spec.speed+Math.min(70,1.15*wave)+3*(level-1))*(raid?1.18:1);
+   const v=speed49(wave,level,spec,raid);
    return {k,raid,level,boss,max,hp:max,v,travel:0,pos:point(0),slow:0,hit:0,back:0,immune:0,mark:0,
      age:0,shield:spec.skill==='shell'?Math.round(.34*max):0,pulse:0,rush:false};
  }
@@ -805,6 +829,18 @@ const companions41=(()=>{
  // Carry the number of hits taken across the 10 to 25 HP upgrade, once.
  const restoredHP47=raw=>raw.lives+(raw.gateMax==null?gateHP47-10:0);
 
+ // Rebalance older mid-wave solo saves once, including any damage already
+ // dealt to shields. New spawns, the HUD and surviving mobs then agree.
+ function restoreMob49(m,wave){
+   const level=level47(wave);
+   if(m.level<=level)return m;
+   const spec=species47(m.k,m.boss);
+   const max=Math.min(m.max,health47(wave,level,spec,false));
+   const hp=Math.min(m.hp,Math.ceil(m.hp*max/m.max));
+   const shield=m.shield?Math.min(m.shield,Math.ceil(m.shield*Math.round(.34*max)/Math.max(1,Math.round(.34*m.max)))):0;
+   return {...m,level,max,hp,shield,v:speed49(wave,level,spec,false)};
+ }
+
  // V45. The three checkpoints use the same device/account scope as campaign saves.
  const files45=[1,2,3],keepKey45=n=>'arcade26:quest:lantern45:'+n;
  const read45=n=>portable.read(keepKey45(n),null);
@@ -822,7 +858,7 @@ const companions41=(()=>{
    const pointOk=a=>list(a,2)&&a.length===2&&finite(...a);
    const {mode,lives,wave,won,kills,gold,serial,towers,pending,mobs,bolts}=raw;
    const legacy=raw.gateMax==null;
-   if((!legacy&&raw.gateMax!==gateHP47)||!int(lives,legacy?10:gateHP47)||lives<1||!int(won)||!int(wave,endless?undefined:10)||(!endless&&won>=10)||
+   if((!legacy&&raw.gateMax!==gateHP47)||!int(lives,legacy?10:gateHP47)||lives<1||!int(won)||!int(wave,endless?undefined:classicWaves50)||(!endless&&won>=classicWaves50)||
       wave!==won+(mode==='attack'?1:0)||!int(kills)||!int(gold)||!int(serial)||!finite(raw.time,raw.spawn)||raw.time<0||
       !list(towers,pads.length)||!list(pending,45)||!pending.every(k=>int(k,legacy?3:11)&&!(k&4))||!list(mobs,45)||!list(bolts,pads.length*3))return null;
    if(!towers.every((t,i)=>t===null||t&&t.slot===i&&int(t.type,kits.length-1)&&int(t.level,cap48)&&t.level>=1&&
@@ -835,7 +871,7 @@ const companions41=(()=>{
      const item=legacy?{...m,level:level47(wave),boss:m.k===3?boss47(wave):0,age:0,shield:0,pulse:0,rush:false}:m;
      if(!finite(item.exposed48??0,item.root??0)||(item.exposed48??0)<0||(item.exposed48??0)>4||!int(item.level,5)||item.level<1||!int(item.boss,4)||!finite(item.age,item.shield,item.pulse)||
         item.age<0||item.shield<0||item.shield>item.max||item.pulse<0||typeof item.rush!=='boolean')return null;
-     byId.set(m.id,{...item,pos:point(m.travel),node:null});
+     byId.set(m.id,{...restoreMob49(item,wave),pos:point(m.travel),node:null});
    }
    if(!bolts.every(b=>b&&int(b.type,kits.length-1)&&int(b.id,serial)&&byId.has(b.targetId)&&pointOk(b.pos)&&finite(b.damage,b.push,b.mark)))return null;
    return {lives:restoredHP47(raw),gateMax:gateHP47,gold,wave,won,kills,towers:towers.map(t=>t&&{...t}),pending:pending.slice(),mobs:[...byId.values()],
@@ -896,7 +932,7 @@ const companions41=(()=>{
        other.push=Math.min(other.travel,b.push*recoil47(other));notify('push',other);
      }
      if(!other.hp){
-       other.loot=(b.trait===0?1:0)+(other.raid?2:other.k===3?15+5*other.level:roster47[other.k].loot)+other.mark;
+       other.loot=(b.trait===0?1:0)+(other.raid?2:other.k===3?bossGold49(s.wave):roster47[other.k].loot)+other.mark;
        s.kills++;s.gold+=other.loot;s.bonus+=other.mark;notify('kill',other);
      }
    }
@@ -1019,7 +1055,7 @@ const companions41=(()=>{
          s.gold+=t.pay;s.bonus+=t.pay;notify('pay',t);t.pay=0;
        }
        for(const t of s.towers)if(t&&active48(t)){t.wind48=0;t.lock48=0}
-       s.won=s.wave;s.gold+=30;s.bolts=[];s.mode=!endless&&s.wave===10?'end':'ready';
+       s.won=s.wave;s.gold+=30;s.bolts=[];s.mode=victory50(s,endless)?'end':'ready';
      }
    }
    return {s,build,manage,launch,step,snapshot:()=>checkpoint45(s,serial)};
@@ -1638,31 +1674,50 @@ const companions41=(()=>{
      const resume=s?.mode==='attack'&&!c.paused();
      if(resume)c.pause();
      const rival=s?.mode==='attack'&&duel&&(s.mobs.some(m=>m.raid&&m.k===3&&m.hp>0)||s.pending.includes(code47(3,true)));
-     const initial=rival?s.raidLevel-1:boss47(wave);
-     const tabText=i=>wave>10?'W. '+previewWave47(wave,i):'Lv. '+(i+1);
-     const tabLabel=i=>wave>10?'Wave '+previewWave47(wave,i)+', level 5':'Level '+(i+1);
+     const loop=!!(s&&(endless||duel)),initial=rival?s.raidLevel-1:boss47(wave);
+     const ranges=loop?[]:Array.from({length:Math.ceil(classicWaves50/cycle50)},(_,i)=>
+       'Waves '+(i*cycle50+1)+'–'+Math.min(classicWaves50,(i+1)*cycle50));
+     let encounters,tabs;
+     const portrait=i=>encounters[i].final?art47(kind47(wave47(classicWaves50)[0])):art47(3,i);
+     const tabText=i=>{
+       const {raid,stage,tier}=encounters[i];
+       return (raid?'Rival':'W. '+stage)+'<small style="color:'+levelTones47[tier-1]+'">Lv. '+tier+'</small>';
+     };
+     const tabLabel=i=>{
+       const {raid,stage,tier}=encounters[i];
+       return (raid?'Rival squad, wave ':'Wave ')+stage+', level '+tier;
+     };
      const box=guard=document.createElement('dialog');
      box.className='game41 codex47';box.setAttribute('aria-labelledby','guideTitle47');
      box.innerHTML=`<header><h2 id="guideTitle47">Enemy guide</h2>${closeBtn()}</header>
        <div class="book47">
-       <div class="foeTabs47" role="group" aria-label="Preview each boss level">
-          ${bosses47.map((b,i)=>btn('level'+i,art47(3,i)+'<span>'+tabText(i)+'</span>','','aria-label="'+tabLabel(i)+', '+b.name+'"')).join('')}
-       </div><div id="page47" aria-live="polite"></div>
-       <p class="foot47">Each gate starts with 25 HP. Every second wave brings a boss. After wave 10, bosses rotate at level 5 and enemy health keeps rising. Rival squads have red flags.</p>
+       ${loop?'':`<div class="foeTabs47" id="ranges50" role="group" aria-label="Classic waves" style="grid-template-columns:repeat(${ranges.length},minmax(0,1fr));margin-bottom:10px">
+          ${ranges.map((label,i)=>btn('range'+i,label)).join('')}</div>`}
+       <div class="foeTabs47" id="encounters50" role="group" aria-label="Preview encounters"></div>
+       <div id="page47" aria-live="polite"></div>
+       <p class="foot47">Enemies level up every 5 waves and gain HP each wave. Level 5 starts on wave 21. Bosses appear on even waves. ${loop?'In Duel, rivals choose the level of their red-flag squads.':'In Classic, defeat the level 5 bosses on waves 22 and 24, then defend the gate on wave 25.'}</p>
        </div>`;
-     const tabs=Array.from(box.querySelectorAll('.foeTabs47 button'));
+     const groups=Array.from(box.querySelectorAll('#ranges50 button')),row=box.querySelector('#encounters50');
+     function openPage(at,selected=0){
+       encounters=guide50(at,loop,rival?s.raidLevel:0);
+       groups.forEach((button,i)=>button.setAttribute('aria-pressed',String(page50(at)===i)));
+       row.style.gridTemplateColumns='repeat('+encounters.length+',minmax(0,1fr))';
+       row.innerHTML=encounters.map((e,i)=>btn('level'+i,portrait(i)+'<span>'+tabText(i)+'</span>','','aria-label="'+tabLabel(i)+', '+(e.final?'Final wave':bosses47[i].name)+'"')).join('');
+       tabs=Array.from(row.querySelectorAll('button'));
+       show(selected);
+     }
      function show(i){
-       const raid=!!rival&&initial===i,boss=bosses47[i];
-       const stage=raid?wave:wave>10?previewWave47(wave,i):2*i+2;
-       const tier=raid?s.raidLevel:level47(stage);
+       const {raid,stage,tier,final}=encounters[i],boss=bosses47[i];
        const stats=(k,z)=>{
          const hp=health47(stage,tier,z,raid);
          return '<span class="foeStats47"><b>'+num(hp)+' HP</b>'+(z.skill==='shell'?'<b class="shieldText47">+'+num(Math.round(hp*.34))+' shield</b>':'')+'<b>−'+damage47(k,tier)+' gate HP</b></span>';
        };
        tabs.forEach((tab,j)=>tab.setAttribute('aria-pressed',i===j?'true':'false'));
-       box.querySelector('#page47').innerHTML=`<div class="bigBad47" style="--tier:${levelTones47[tier-1]}">${art47(3,i)}<div>
-         <small>${raid?'RIVAL · ':''}WAVE ${stage} &nbsp; / &nbsp; LEVEL ${tier} BOSS</small><h3>${boss.name}</h3>
-         ${stats(3,boss)}<p>${boss.note}</p></div></div>
+       const detail=final?`<h3>Final wave</h3><p>${wave47(stage).length} enemies attack without a boss. Keep at least 1 gate HP to win Classic.</p>`:
+         `<h3>${boss.name}</h3>${stats(3,boss)}<p>${boss.note}</p>`;
+       box.querySelector('#page47').innerHTML=`<div class="bigBad47" style="--tier:${levelTones47[tier-1]}">${portrait(i)}<div>
+         <small>${raid?'RIVAL · ':''}WAVE ${stage} &nbsp; / &nbsp; LEVEL ${tier}${final?'':' BOSS'}</small>
+         ${detail}</div></div>
          <div class="family47"><h3>${raid?'Rival squad':'Regular mobs'}</h3><span>Level ${tier} · Wave ${stage} stats</span></div>
          <div class="bestiary47">${roster47.map((mob,k)=>mob?`<article>${art47(k)}<div><strong>${mob.name}</strong>${stats(k,mob)}<p>${mob.note}</p></div></article>`:'').join('')}</div>`;
      }
@@ -1675,9 +1730,10 @@ const companions41=(()=>{
      box.onclick=e=>{
        const button=e.target.closest('button');if(!button)return;
        if(button.dataset.go==='exit')return close();
+       if(groups.includes(button))return openPage(1+cycle50*groups.indexOf(button));
        if(tabs.includes(button))show(tabs.indexOf(button));
      };
-     document.body.append(box);show(initial);box.showModal();
+     document.body.append(box);openPage(wave,initial);box.showModal();
      tabs[initial].focus({preventScroll:true});
    }
    let lastThreat47='',threatChip47,lastBossHP47;
@@ -1842,7 +1898,9 @@ const companions41=(()=>{
        }
        if(s.mode==='end')finish();else{
          persist();menu();stats();
-         say('Wave '+s.won+' clear! +30 gold'+(s.bonus?' · +'+s.bonus+' bonus gold':'')+((s.wave+1)%2===0?' · '+bosses47[boss47(s.wave+1)].name+' next!':''));
+         const next=s.wave+1;
+         const tip=!endless&&next===classicWaves50?' · Final wave next!':next%2===0?' · '+bosses47[boss47(next)].name+' next!':'';
+         say('Wave '+s.won+' clear! +30 gold'+(s.bonus?' · +'+s.bonus+' bonus gold':'')+tip);
          if(!quiet)sel('#wave41').animate([{scale:1},{scale:1.25,color:'#ffefab'},{scale:1}],570);
        }
      }
@@ -1933,7 +1991,7 @@ const companions41=(()=>{
      const old=f.data&&!f.data.done;
      const detail=f.broken?'This file can’t be read. Starting a new game replaces it.':old?
        `This file holds a ${f.data.endless?'Endless':'Classic'} game at wave ${f.data.save.wave}. Pick a mode to permanently replace it.`:
-       'Protect 25 gate HP. A boss attacks every second wave. Answer a question before each wave and earn 15 extra gold for a correct first try.';
+       'Protect 25 gate HP. Enemies level up every 5 waves. Bosses attack on even waves. Answer correctly on your first try before each wave to earn 15 extra gold.';
      const choice=mode=>{
        if(!old&&!f.broken)return use45(f,false,mode);
        prompt45('Replace file '+f.n+'?',`The previous game will be lost. Start a new ${mode?'Endless':'Classic'} game in file ${f.n}?`,[
@@ -1941,7 +1999,7 @@ const companions41=(()=>{
        ]);
      };
      prompt45('New game · File '+f.n,detail,[
-       ['standard','Classic · 10 waves','gold41',()=>choice(false)],['endless','Endless · ∞','',()=>choice(true)]
+       ['standard','Classic · '+classicWaves50+' waves','gold41',()=>choice(false)],['endless','Endless · ∞','',()=>choice(true)]
      ]);
    }
    function begin(saved){
@@ -2010,7 +2068,7 @@ const companions41=(()=>{
      const text=(q,v)=>{const e=sel(q);if(e&&e.textContent!==v)e.textContent=v};
      const k=[s.mode,s.wave,s.lives,s.gold,s.kills].join();
      if(k===seen)return;seen=k;
-     text('#wave41',duel?'Wave '+duel.room.round:'Wave '+s.wave+(endless?' / ∞':' / 10'));
+     text('#wave41',duel?'Wave '+duel.room.round:'Wave '+s.wave+(endless?' / ∞':' / '+classicWaves50));
      text('#lives41','♥ '+s.lives+' / '+gateHP47);
      text('#gold41','◆ '+s.gold+' gold');
      if(!duel)text('#hits41',s.kills+(s.kills===1?' KO':' KOs'));
@@ -2153,9 +2211,10 @@ const companions41=(()=>{
    }
    function finish(){
      if(stored)return;stored=true;runningSave=false;
-     const user=read(),win=!endless&&s.won===10,coins=s.won*3+(win?35:0);
+     const user=read(),win=victory50(s,endless),coins=s.won*3+(win?35:0);
+     const cleared=s.won+(endless?' endless waves':' / '+classicWaves50+' waves');
      user.coins+=coins;user.xp+=s.won*2;if(!endless)user.keep41=Math.max(user.keep41||0,s.won);
-     logGame(user,{name:'Lantern Keep',title:s.won+(endless?' endless waves':' / 10 waves'),vale38:s.kills+' KOs',coins});
+     logGame(user,{name:'Lantern Keep',title:cleared,vale38:s.kills+' KOs',coins});
      let saved=true;try{
        // Retire the checkpoint before awarding coins, so it cannot be replayed.
        rev=store45(fileNo,rev,{endless,done:true,win,won:s.won,kills:s.kills});
@@ -2163,7 +2222,7 @@ const companions41=(()=>{
      }catch{saved=false}
      d.classList.remove('play44','attacking44');
      d.innerHTML=`<header><h2>Lantern Keep</h2>${closeBtn()}</header><div class="banner41 intro44">
-       ${atlas44(win?4:5)}<small>${s.won} ${endless?'endless':'/ 10'} waves cleared · ${s.kills} KOs</small><h3>${win?'The gate stands!':'The gate fell'}</h3>
+       ${atlas44(win?4:5)}<small>${cleared} cleared · ${s.kills} KOs</small><h3>${win?'The gate stands!':'The gate fell'}</h3>
        <p>${saved?'+'+coins+' coins · +'+s.won*2+' XP · Best wave '+(endless?user.endless43||0:user.keep41):'Progress could not be saved.'}</p>${btn('again','Play again','gold41')} ${btn('exit','Back to games')}</div>`;
      d.scrollTop=0;find('again').focus({preventScroll:true});
    }
@@ -2241,7 +2300,7 @@ const companions41=(()=>{
        const saved=data?.save,active=!!saved,done=!!data?.done;
        const mode=data?.endless?'Endless':'Classic';
        const state=broken?'Unavailable':!data?'Empty':done?(data.win?'Victory':'Game over'):saved.mode==='attack'?'In wave':'Building';
-       const title=active?mode+' · Wave '+saved.wave:done?mode+' · '+data.won+' cleared':broken?'Unreadable save':'New adventure';
+       const title=active?mode+' · Wave '+saved.wave+(data.endless?'':' / '+classicWaves50):done?mode+' · '+data.won+' cleared':broken?'Unreadable save':'New adventure';
        const count=active?saved.towers.filter(Boolean).length:0;
        const desc=active?`<span>♥ ${restoredHP47(saved)} / ${gateHP47} HP</span><span>◆ ${num(saved.gold)} gold</span><span>${count} tower${count===1?'':'s'}</span>`:done?
          `${num(data.kills)} KOs · ${data.win?'Gate defended':'Gate fell'}`:broken?'Choose a different file or start over.':'Classic or Endless';
@@ -2262,7 +2321,7 @@ const companions41=(()=>{
           <span class="enter46">${drafts()?'Return or play':'Host or join'}</span>
         </button>
         <div class="head45"><div><small>Tower defence</small><h3>Choose a save file</h3></div><b>Best endless wave · ${num(read().endless43)}</b></div>
-        <p>${portable.active?'Autosaves on this device and syncs with your account.':'Guest saves stay in this browser on this device.'} You have 25 HP. A boss attacks every second wave.</p>
+        <p>${portable.active?'Autosaves on this device and syncs with your account.':'Guest saves stay in this browser on this device.'} Defend 25 gate HP for ${classicWaves50} waves in Classic or play Endless. Enemies level up every 5 waves. Bosses attack on even waves.</p>
         ${warning?'<p role="alert">'+esc(warning)+'</p>':''}
         <div class="slots45">${files.map(card45).join('')}</div>
         <div class="keys45"><span>1–7 &nbsp; Defenders</span><span>Arrows &nbsp; Move</span><span>Enter &nbsp; Build</span><span>P &nbsp; Pause</span></div>

@@ -40,12 +40,12 @@
 <script src="./Upload-1/study/bridge.js"></script>
 <script>
   const entry=document.createElement('script');
-  if(location.protocol==='file:')entry.src='./room-v13-local.js?v=48';
+  if(location.protocol==='file:')entry.src='./room-v13-local.js?v=50';
   else {entry.type='module';entry.src='./room-v13.js?v=46';}
   entry.onerror=()=>{document.querySelector('#root p').textContent='Could not open Study room. Check that you extracted the complete ZIP, including the assets folder.';};
   document.body.append(entry);
 </script>
-<script src="./arcade.js?v=46"></script>
+<script src="./arcade.js?v=50"></script>
 <script src="./beaver.js?v=43"></script>
 </body>
 </html>

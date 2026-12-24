@@ -782,7 +782,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       <p>Answer to unlock each wave. Time your skills and rebuild the village.</p>
       <button type="button" class="go38" data-h38="vale">${icon('play',18)} Play adventure</button></div>
       </section>
-      <section class="gate41 tower41"><div><small>Real-time strategy</small><h2>Lantern Keep</h2><p>Solve a question at each wave. Defend for ten waves or try Endless.</p>
+      <section class="gate41 tower41"><div><small>Real-time strategy</small><h2>Lantern Keep</h2><p>Answer a question before each wave. Defend for 25 waves in Classic or try Endless.</p>
       ${btn('defend',icon('play',16)+' Tower defence','go38')}</div><div class="scout41" aria-hidden="true">${companion(player.wear)}</div></section>`)+`<h2 class="quizhead38">Quiz games</h2>`+settingRow()+intro+`
       <section class="gate41 rally41"><div><small>Quiz autobattler</small><h2>Rune Rally</h2><p>Answer to charge your team. Choose a spell, then watch the battle unfold.</p>
       ${btn('rally',icon('play',16)+' Play autobattler','go38',!available)}</div><i class="v38-actor hero6" aria-hidden="true"></i></section>
