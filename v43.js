@@ -165,7 +165,7 @@ const studio43=(()=>{
    const heading=cap('Daily challenge · '+new Date().toLocaleDateString('en-CA',{month:'short',day:'numeric'}),i>=5?'Your result':'Question '+(i+1)+' of 5');
    if(i>=5){
      const d=dialog43('Daily result',heading+`<div class="body43"><div class="note43 yes43"><h3>${day.score}/5 correct</h3>${day.bonus?'You earned 75 bonus coins!':'Score 4/5 tomorrow to earn 75 bonus coins.'}</div>
-       <p>New questions arrive at local midnight.</p>${questions.map((row,j)=>`<details><summary>${row.answer===row.options[day.picks[j]]?'✓':'×'} ${esc(row.prompt)}</summary><p>You chose ${esc(row.options[day.picks[j]]||'—')}</p>${explain(row,row.answer===row.options[day.picks[j]])}</details>`).join('')}<div class="line43">${btn('tutor','Practise a weak skill')}${btn('close','Done','quiet43')}</div></div>`);
+       <p>New questions arrive at local midnight.</p>${questions.map((row,j)=>`<details><summary>${row.answer===row.options[day.picks[j]]?'✓':'×'} ${esc(row.prompt)}</summary><p>You chose ${esc(row.options[day.picks[j]]||'—')}</p>${explain(row,row.answer===row.options[day.picks[j]])}</details>`).join('')}<div class="line43">${btn('tutor','Practice a weak skill')}${btn('close','Done','quiet43')}</div></div>`);
      d.onkeydown=null;return;
    }
    const sel=day.picks[i];
@@ -333,11 +333,11 @@ const studio43=(()=>{
  }
  const skills={
    linear:['Linear equations','Undo operations in the right order.'],
-   factor:['Factoring quadratics','Practise signed factor pairs and the zero-product rule.'],
+   factor:['Factoring quadratics','Practice signed factor pairs and the zero-product rule.'],
    percent:['Percentages','Distinguish the discount from the price paid.'],
    speed:['Speed & units','Convert minutes to seconds before dividing.'],
    force:['Forces','Sketch the opposing forces before finding acceleration.'],
-   energy:['Kinetic energy','Practise squaring the speed before multiplying.'],
+   energy:['Kinetic energy','Practice squaring the speed before multiplying.'],
    thesis:['Thesis statements','Take a position and state a precise reason.'],
    paragraph:['Evidence paragraphs','Link each detail back to your claim.'],
    essay:['Short essays','Plan an argument, an objection and a conclusion.']
@@ -357,7 +357,7 @@ const studio43=(()=>{
     ${tutorLink(p)}</section>`;
  }
  function tutorLink(p=profile()){
-   return `<button class="learn43" type="button" data-act43="tutor"><span class="sigil43">${companion(p.owned.includes(p.guide33)?p.guide33:ETERNAL)}</span><span><strong>Study tutor</strong><small>Math, physics & writing · ${esc(insight(p))}</small></span><b>Practise ${icon('next',16)}</b></button>`;
+   return `<button class="learn43" type="button" data-act43="tutor"><span class="sigil43">${companion(p.owned.includes(p.guide33)?p.guide33:ETERNAL)}</span><span><strong>Study tutor</strong><small>Math, physics & writing · ${esc(insight(p))}</small></span><b>Practice ${icon('next',16)}</b></button>`;
  }
  const guide=p=>`<button type="button" class="pb-action33" data-act43="tutor">Study tutor · ${esc(insight(p))}</button>`;
  document.addEventListener('click',e=>{

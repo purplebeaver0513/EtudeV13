@@ -254,7 +254,7 @@ const companions41=(()=>{
    };
    const tools=()=>btn('speed',speed+'×','speed41','aria-label="Toggle speed"')+btn('pause',icon('pause',15)+' Pause');
    const cover=()=>`<div class="veil41" hidden><div><h2>Paused</h2>${btn('pause','Resume','gold41')}${btn('exit','Leave game')}</div></div>`;
-   return {start,stop,act,tools,cover,pause,paused:()=>paused,speed:()=>speed,setSpeed:n=>{speed=n===2?2:1}};
+   return {start,stop,reset(){stop();paused=false;ui.d.classList.remove('paused41')},act,tools,cover,pause,paused:()=>paused,speed:()=>speed,setSpeed:n=>{speed=n===2?2:1}};
  }
  function showHit(layer,source,target,kind,id,n){
    if(!layer||!source||!target||reduced())return;
@@ -441,16 +441,370 @@ const companions41=(()=>{
    {name:'Flare',cost:90,range:120,damage:41,period:1.35,tone:'#ff957d',text:'Splash damage',info:'Burns groups of enemies in a blast around the target.'},
    {name:'Ramsey',cost:80,range:129,damage:19,period:1.14,tone:'#65f9cd',text:'Push back',info:'A gust drives one enemy back along the road. Bosses resist pushes.',guest:-1,push:92},
    {name:'Tumble',cost:115,range:111,damage:26,period:1.84,tone:'#c9a9ff',text:'Group push',info:'A hammer strike sends a whole group backwards. Bosses resist pushes.',guest:-4,push:60},
-   {name:'Mica',cost:85,range:0,damage:0,period:0,tone:'#ffdb70',text:'+18 per wave',info:'Earns gold after every full wave on the board. Does not attack. Limit of three.',guest:-2},
+   {name:'Mica',cost:85,range:0,damage:0,period:0,tone:'#ffdb70',text:'+18 per wave',info:'Earns gold after each full wave. Attacks at level 5. Limit of three.',guest:-2},
    {name:'Buzzby',cost:75,range:148,damage:10,period:.78,tone:'#ffb663',text:'+4 per mark',info:'Marks a foe for bonus gold on any KO. Only the strongest mark counts.',guest:-3}
  ];
- const upgradeCost=t=>Math.round(kits[t.type].cost*(t.level===1?.86:1.35));
+ // Lantern Keep · Each hero keeps the same signature across weapon choices.
+ // Character, move, illustrated projectile, choreography, targets, effect, recharge.
+ const catalog48=[
+   ['Pip','Dam Break','drop','tide','row','push',6],
+   ['Purple Beaver','Violet Eclipse','star','eclipse','sky','rift',9],
+   ['Ramsey','Gale Rush','gust','charge','line','launch',7],
+   ['Tumble','Fault Line','hammer','quake','pack','launch',8],
+   ['Mica','Treasure Shower','coin','rain','bank','mint',10],
+   ['Buzzby','Honey Heist','honey','swarm','chain','treasure',7],
+   // Willow Woods
+   ['Saffron','Foxfire Chase','fire','twins','pair','finish',6],
+   ['Fern','Lily Lock','lily','bloom','ring','bind',7],
+   ['Peach','Petal Pounce','flower','hop','near','quick',5],
+   ['Bran','Midnight Hunt','feather','dive','prey','expose',6],
+   ['Clover','Briar Roll','leaf','wheel','row','sunder',6],
+   ['Sol','Forest Coronation','crown','rise','field','rally',8],
+   ['Hazel','Acorn Avalanche','nut','rain','pack','push',6],
+   ['Brook','Otter Slide','drop','skip','line','chill',5],
+   ['Morel','Spore Cloud','cap','bloom','ring','expose',7],
+   ['Bramble','Thorn Volley','thorn','fan','fan','retort',5],
+   ['Turnip','Root Harvest','root','rise','pack','bind',7],
+   ['Wick','Candle Tunnel','fire','rise','trail','first',5],
+   ['Rowan','Timber Drill','feather','charge','solo','sunder',5],
+   ['Nectar','Hummingbird Waltz','flower','swarm','chain','rally',7],
+   ['Alder','Emerald Maul','claw','slash','heavy','bind',7],
+   // Cosmic Reef
+   ['Drift','Bubble Lift','bubble','rise','twin','push',5],
+   ['Coral','Star Reef','star','bloom','ring','first',6],
+   ['Wisp','Moon Veil','moon','spiral','field','chill',7],
+   ['Nova','Comet Claws','claw','dive','prey','finish',6],
+   ['Frost','Ice Floe','ice','tide','row','chill',6],
+   ['Aurora','Dragonlight','star','beam','line','giant',7],
+   ['Lyra','Constellation','star','chain','chain','expose',7],
+   ['Bubbles','Foam Trail','bubble','skip','trail','chill',5],
+   ['Orbit','Eightfold Coil','moon','wheel','solo','bind',6],
+   ['Prism','Prism Split','gem','fan','fan','sunder',6],
+   ['Tide','Lunar Current','moon','tide','near','push',6],
+   ['Nebula','Nebula Clasp','claw','twins','pair','bind',6],
+   ['Sail','Chart the Stars','star','rain','pack','bounty',7],
+   ['Opal','Oracle Pulse','gem','spiral','field','expose',7],
+   ['Triton','Deepwater Breach','wave','hop','heavy','push',6],
+   // Ember Peaks
+   ['Pebble','Boulder Bounce','rock','skip','chain','push',6],
+   ['Cinder','Coal Spark','fire','bolt','twin','sunder',5],
+   ['Summit','Cliff Kick','hoof','hop','solo','push',5],
+   ['Flint','Anvil Sparks','hammer','slash','pack','sunder',7],
+   ['Caldera','Magma Shell','rock','bloom','ring','giant',8],
+   ['Solstice','Phoenix Dive','fire','dive','fan','rally',8],
+   ['Maple','Lantern Burst','lantern','bloom','near','expose',6],
+   ['Coal','Cinder Dash','fire','charge','line','finish',5],
+   ['Crag','Rockfall','rock','rain','row','bind',6],
+   ['Nugget','Gold Rush','coin','skip','pair','bounty',6],
+   ['Gale','Thermal Spiral','feather','spiral','pack','quick',6],
+   ['Kindle','Wildfire Run','fire','tide','row','first',6],
+   ['Magma','Lava Ram','hoof','charge','heavy','sunder',6],
+   ['Talon','Red Sky Rake','claw','rain','trail','finish',6],
+   ['Helio','Solar Roar','sun','rise','field','giant',8],
+   // Frostlight Fjord
+   ['Ripple','Seal Splash','drop','hop','twin','chill',5],
+   ['Skipper','Arctic Dive','wave','dive','solo','first',5],
+   ['Flurry','Snowfall','ice','rain','pack','chill',6],
+   ['Boreal','North Wind','gust','tide','fan','push',6],
+   ['Glacier','Crystal Cage','ice','rise','heavy','expose',7],
+   ['Polaris','Polar Lights','ice','beam','line','bind',7],
+   ['Fjord','Tusk Toss','thorn','hop','pair','push',6],
+   ['Birch','Frost Burrow','leaf','rise','trail','bind',5],
+   ['Snowcap','Winter Plumage','feather','fan','fan','chill',6],
+   ['Aspen','Glacial Arrow','arrow','beam','solo','chill',5],
+   ['Halo','Snow Halo','ice','wheel','ring','chill',7],
+   ['Harbour','Tidal Lance','thorn','tide','line','sunder',6],
+   ['Shiver','Glacier Fangs','ice','slash','prey','chill',5],
+   ['Tundra','Antler Sweep','thorn','slash','near','bind',6],
+   ['Vesper','Midnight Howl','moon','swarm','chain','chill',7],
+   // Clockwork City
+   ['Tick','Alarm Call','gear','rise','near','rally',6],
+   ['Socket','Socket Wrench','gear','wheel','twin','quick',5],
+   ['Sprig','Springboard','bolt','hop','pair','quick',5],
+   ['Pendulum','Time Stop','clock','twins','field','bind',8],
+   ['Rivet','Iron Charge','gear','charge','line','push',6],
+   ['Aurelis','Golden Talons','claw','bolt','heavy','giant',7],
+   ['Aero','Air Mail','feather','twins','pair','first',5],
+   ['Cog','Flying Gears','gear','fan','fan','quick',5],
+   ['Key','Windup Whirl','key','spiral','ring','quick',6],
+   ['Parcel','Special Delivery','mail','dive','solo','bounty',5],
+   ['Torque','Torque Twist','gear','spiral','prey','sunder',6],
+   ['Tempo','Second Hand','clock','wheel','ring','rally',7],
+   ['Rotor','Rotor Wash','gust','wheel','ring','push',7],
+   ['Bolt','Live Wire','bolt','bolt','chain','sunder',6],
+   ['Argos','Brass Stampede','hoof','quake','row','giant',7],
+   // Blossom Festival
+   ['Petal','Sakura Gust','flower','tide','row','rally',6],
+   ['Taiko','Thunder Drum','drum','quake','field','push',8],
+   ['Momo','Lantern Parade','lantern','twins','pair','expose',6],
+   ['Yuzu','Citrus Spin','fruit','wheel','ring','finish',7],
+   ['Tsuru','Crane Dance','feather','swarm','chain','first',6],
+   ['Hikari','Nine Lanterns','lantern','swarm','field','finish',8],
+   ['Hana','Petal Trail','flower','skip','trail','rally',5],
+   ['Ren','Silk Fan','leaf','fan','fan','expose',6],
+   ['Sakura','Cherry Rain','flower','rain','pack','rally',7],
+   ['Usagi','Moon Hop','lantern','hop','near','bounty',6],
+   ['Marigold','Parasol Spin','flower','wheel','ring','bounty',7],
+   ['Kohaku','Ribbon Current','wave','twins','pair','chill',6],
+   ['Bamboo','Reed Whistle','leaf','chain','chain','bind',7],
+   ['Lotus','Swan Lake','lily','spiral','field','first',7],
+   ['Hibiki','Festival Finale','drum','rise','pack','giant',8],
+   // Sunlit Dunes
+   ['Atlas','Compass Point','star','wheel','solo','expose',6],
+   ['Oasis','Desert Spring','drop','rise','near','chill',6],
+   ['Jasper','Scarab Swarm','gem','swarm','chain','bounty',7],
+   ['Reed','Golden Script','feather','slash','trail','expose',5],
+   ['Zahra','Wishing Stars','star','twins','twin','rally',6],
+   ['Aten','Sun Spear','sun','beam','solo','giant',7],
+   ['Scout','Lookout Signal','sun','bolt','solo','rally',5],
+   ['Sirocco','Sandstorm','gust','spiral','field','sunder',7],
+   ['Mirage','Phantom Paws','claw','skip','trail','quick',5],
+   ['Dash','Dune Sprint','feather','tide','row','quick',5],
+   ['Topaz','Scorpion Sting','gem','charge','solo','finish',5],
+   ['Dorado','Coin Roll','coin','wheel','row','bounty',6],
+   ['Sahara','Gilded Horns','thorn','twins','pair','giant',7],
+   ['Lapis','Cobra Strike','gem','bolt','prey','first',5],
+   ['Raia','Sunset Swoop','sun','dive','prey','giant',6],
+   // Fossil Valley
+   ['Pollen','Seed Shower','nut','fan','fan','first',6],
+   ['Briar','Triceratops Rush','thorn','charge','trail','push',6],
+   ['Amber','Amber Trap','gem','rise','pair','sunder',6],
+   ['Zephyr','Wing Shear','gust','slash','fan','finish',6],
+   ['Indigo','Raptor Pursuit','claw','charge','prey','quick',5],
+   ['Regent','Royal Bite','crown','slash','heavy','finish',7],
+   ['Chalk','Buried Cache','rock','rise','trail','bounty',6],
+   ['Moss','Marsh Snap','leaf','twins','twin','finish',5],
+   ['Ammon','Ammonite Coil','gem','wheel','twin','bind',6],
+   ['Echo','Echo Call','wave','chain','chain','quick',6],
+   ['Woolly','Mammoth Quake','rock','quake','heavy','chill',6],
+   ['Thorn','Tail Mace','hammer','wheel','ring','sunder',7],
+   ['Fizz','Catalyst Fizz','bubble','bloom','pack','expose',7],
+   ['Delta','River Ambush','wave','rise','heavy','first',6],
+   ['Sabre','Fossil Blades','claw','fan','fan','giant',7]
+ ];
+
+ const cap48=5,windTime48=.48,impactTime48=.6;
+ const patterns48={
+   solo:[1,230,'One target'],
+   twin:[2,157,'Target and closest neighbour'],
+   pair:[2,154,'Target and strongest other foe in range'],
+   near:[3,116,'Target and two closest to the tower'],
+   row:[4,102,'Four foes along the road'],
+   line:[5,106,'Five foes in a straight line'],
+   ring:[6,87,'Six foes around the target'],
+   pack:[4,113,'Four foes in a tight group'],
+   field:[7,80,'Seven foes in tower range'],
+   chain:[5,91,'Five foes in a chain'],
+   trail:[4,111,'Target and three trailing foes'],
+   fan:[5,98,'Five foes in a cone'],
+   prey:[2,165,'Target and weakest other foe in range'],
+   heavy:[3,125,'Target and two toughest nearby foes'],
+   sky:[9,120,'Nine foes anywhere on the road'],
+   bank:[3,68,'Three leading foes anywhere on the road']
+ };
+ const effects48={
+   chill:'Slows for 4s. Ice enemies resist.',
+   bind:'Roots for 1.4s, or 0.4s on bosses.',
+   push:'Pushes back 2 tiles. Bosses resist.',
+   launch:'Pushes back 4 tiles. Bosses resist.',
+   sunder:'Deals double damage to shields and armour.',
+   finish:'Deals double damage below half health.',
+   first:'Deals double damage above 75% health.',
+   expose:'Targets take 30% more damage for 4s.',
+   giant:'Deals double damage to bosses.',
+   retort:'Deals double damage to dashing or enraged foes.',
+   bounty:'Marks targets for 6 bonus gold per KO.',
+   treasure:'Marks targets for 24 bonus gold per KO.',
+   quick:'Doubles normal firing speed for 4s.',
+   rally:'Nearby fighters fire 50% faster for 4s.',
+   rift:'Stops time for 1s and cracks shields for double damage.',
+   mint:'Adds 4 gold for each enemy hit.'
+ };
+ const byHero48=new Map(catalog48.map(([hero,name,glyph,flight,pattern,effect,seconds])=>{
+   const [limit,power,area]=patterns48[pattern];
+   return [hero,{hero,name,glyph,flight,pattern,effect,seconds,limit,power,area,detail:effects48[effect]}];
+ }));
+ const move48=id=>byHero48.get(id<0?kits.find(k=>k.guest===id)?.name:crew[id]?.[0]);
+ const spellPower48=(a,id,p)=>Math.round(a.power*(id<0?1:power(p,id)));
+ const active48=t=>t.level===cap48;
+ // Preview, gameplay and checkpoints share targeting, timing and charge rules.
+ function aim48(t,mobs){
+   let target=null;
+   const pos=pads[t.slot],reach=radius(t);
+   for(const m of mobs){
+     if(m.hp<=0||(t.type!==5&&dist(pos,m.pos)>reach))continue;
+     if(t.wind48&&m.id===t.lock48)return m;
+     if(!target||(t.strong?m.hp+m.shield>target.hp+target.shield:m.travel>target.travel))target=m;
+   }
+   return target;
+ }
+ function targets48(a,src,reach,main,mobs){
+   const list=[main];
+   if(a.limit===1)return list;
+   const left=mobs.filter(m=>m!==main&&m.hp>0);
+   const closest=(a,b)=>dist(main.pos,a.pos)-dist(main.pos,b.pos);
+   const lead=(a,b)=>b.travel-a.travel;
+   const heavy=(a,b)=>b.hp+b.shield-a.hp-a.shield;
+   const local=m=>dist(src,m.pos)<=reach;
+   const line=m=>{
+     const x=main.pos[0]-src[0],y=main.pos[1]-src[1],u=m.pos[0]-src[0],v=m.pos[1]-src[1],d=Math.hypot(x,y)||1;
+     const ahead=(x*u+y*v)/d,across=Math.abs(x*v-y*u)/d;
+     return ahead>0&&ahead<=reach+96&&across<=(a.pattern==='fan'?ahead*.78+10:32);
+   };
+   const pick=(filter,sort)=>list.concat(left.filter(filter).sort(sort).slice(0,a.limit-1));
+   switch(a.pattern){
+     case 'bank':case 'sky':return pick(()=>true,lead);
+     case 'pair':return pick(local,heavy);
+     case 'prey':return pick(local,(a,b)=>heavy(b,a));
+     case 'near':return pick(local,(a,b)=>dist(src,a.pos)-dist(src,b.pos));
+     case 'heavy':return pick(m=>dist(main.pos,m.pos)<=155,heavy);
+     case 'field':return pick(local,lead);
+     case 'twin':return pick(m=>dist(main.pos,m.pos)<=190,closest);
+     case 'trail':return pick(m=>main.travel>=m.travel&&main.travel-m.travel<=215,lead);
+     case 'row':return pick(m=>Math.abs(m.travel-main.travel)<=155,lead);
+     case 'pack':case 'ring':return pick(m=>dist(main.pos,m.pos)<=(a.pattern==='pack'?88:135),closest);
+     case 'line':case 'fan':return pick(line,lead);
+     case 'chain':
+       while(left.length&&list.length<a.limit){
+         const last=list.at(-1);
+         left.sort((a,b)=>dist(last.pos,a.pos)-dist(last.pos,b.pos));
+         if(dist(last.pos,left[0].pos)>145)break;
+         list.push(left.shift());
+       }
+       return list;
+   }
+ }
+ function signatureHit48(a,m){
+   switch(a.effect){
+     case 'sunder':return m.shield>0||m.k===2||m.k===5?2:1;
+     case 'finish':return m.hp<m.max*.5?2:1;
+     case 'first':return m.hp>m.max*.75?2:1;
+     case 'giant':return m.k===3?2:1;
+     case 'retort':return m.rush?2:1;
+     case 'rift':return m.shield>0?2:1;
+     default:return 1;
+   }
+ }
+ function moveStats48(t,p){
+   const a=move48(t.id);
+   return {...a,damage:spellPower48(a,t.id,p)};
+ }
+ function validCharge48(t){
+   if(t.haste48!=null&&(!Number.isFinite(t.haste48)||t.haste48<0||t.haste48>4))return false;
+   if(!active48(t))return !t.rest48&&!t.wind48&&!t.lock48;
+   const a=move48(t.id);
+   return !!a&&Number.isFinite(t.rest48??0)&&(t.rest48??0)>=0&&(t.rest48??0)<=a.seconds&&
+      Number.isFinite(t.wind48??0)&&(t.wind48??0)>=0&&(t.wind48??0)<=windTime48&&(!t.wind48||(!t.rest48&&Number.isSafeInteger(t.lock48)&&t.lock48>0));
+ }
+
+ const upgradeCost=t=>Math.round(kits[t.type].cost*[.86,1.35,1.85,2.45,0][t.level-1]);
  const radius=t=>!kits[t.type].range?0:kits[t.type].range+12*(t.level-1)+(t.id>=0&&role(t.id)===1?18:0);
- const payout44=t=>[18,34,56][t.level-1],mark44=t=>[4,7,10][t.level-1],hasFighter44=s=>s.towers.some(t=>t&&t.type!==5);
+ const payout44=t=>[18,34,56,78,103][t.level-1],mark44=t=>[4,7,10,13,16][t.level-1],hasFighter44=s=>s.towers.some(t=>t&&t.type!==5);
  const bankers44=s=>s.towers.filter(t=>t&&t.type===5).length;
- const damage44=(t,p)=>Math.round(kits[t.type].damage*[1,1.78,2.95][t.level-1]*(t.id<0?1:power(p,t.id)*(role(t.id)===0?1.08:1)));
+ const damage44=(t,p)=>Math.round(kits[t.type].damage*[1,1.78,2.95,4.1,5.35][t.level-1]*(t.id<0?1:power(p,t.id)*(role(t.id)===0?1.08:1)));
 
  const gifts43=['River · +1 gold per KO','Willow · roots on hit','Moon · every fourth shot doubles','Ember · splashes nearby foes','Frost · slows every target','Brass · 15% faster','Lotus · heals every third wave','Sun · +25% vs bosses','Fossil · +40% vs armour','Eternal · every fifth shot triples'];
+ // Lantern Keep. The three original mobs keep their sprite and save IDs.
+ // ID 3 represents a boss, whose species depends on its wave or raid level.
+ const gateHP47=25;
+ const roster47=[
+  {name:'Moss Scout',hp:1,speed:119,harm:1,loot:5,skill:'swarm',note:'Travels in groups. Flare can hit several at once.',cost:1,count:2,tag:'Two scouts'},
+  {name:'Duskwing',hp:.75,speed:168,harm:1,loot:5,skill:'flight',note:'Fast but fragile. Cover long stretches with Arrow.',cost:2,count:2,tag:'Two fast fliers'},
+  {name:'Oak Sentinel',hp:1.9,speed:99,harm:2,loot:9,skill:'armour',note:'Resists pushes. Fossil defenders deal extra damage.',cost:2,count:1,tag:'Resists pushes'},
+  null,
+  {name:'Bolt Hare',hp:.83,speed:139,harm:1,loot:6,skill:'dash',note:'Dashes every three seconds. Use Frost to slow it.',cost:2,count:1,tag:'Dashes forward'},
+  {name:'Crystalback',hp:1.45,speed:104,harm:2,loot:9,skill:'shell',note:'A crystal shield absorbs the first hits. Fossil defenders break through faster.',cost:3,count:1,tag:'Crystal shield'},
+  {name:'Heartmoth',hp:.93,speed:114,harm:1,loot:7,skill:'heal',note:'Heals nearby allies every four seconds. Use Flare to catch it in the group.',cost:3,count:1,tag:'Heals allies'},
+  {name:'Snowfang',hp:1.13,speed:144,harm:2,loot:7,skill:'ice',note:'Resists slow effects. Use Ramsey to push it back.',cost:2,count:1,tag:'Resists slows'}
+ ];
+ const bosses47=[
+  {name:'Brass Tusk',hp:4.3,speed:96,skill:'dash',note:'Charges every three seconds. Slow it before the long turns.'},
+  {name:'Sapphire King',hp:4.5,speed:88,skill:'shell',note:'Starts with a crystal shield. Aim your strongest towers at it.'},
+  {name:'Bloom Stag',hp:5.35,speed:100,skill:'heal',note:'Restores health to itself and nearby allies. Concentrate fire to beat the healing.'},
+  {name:'Rimewing',hp:5.9,speed:114,skill:'ice',note:'Shrugs off most of the cold. Use Arrow and Flare along its route.'},
+  {name:'Cinder Crown',hp:6.7,speed:108,skill:'rage',note:'Below half health it charges and ignores pushes. Save firepower for the final turns.'}
+ ];
+ const level47=wave=>Math.min(5,Math.max(1,Math.ceil(wave/2)));
+ const boss47=wave=>(Math.max(1,Math.ceil(wave/2))-1)%5;
+ // Endless previews use the next actual encounter, including on odd waves.
+ const previewWave47=(wave,i)=>{
+   const first=2*i+2;
+   return first+10*Math.max(0,Math.ceil((wave-first)/10));
+ };
+ const levelTones47=['#a0f3bc','#86e8ff','#c5adff','#ffc978','#ff9a96'];
+ const species47=(k,boss)=>k===3?bosses47[boss]:roster47[k];
+ const art47=(k,boss=0)=>{
+   if(k<3)return monster(k);
+   const tile=k===3?4+boss:k-4;
+   return '<i aria-hidden="true" class="v38-actor beast47" style="background-position:'+tile%3*50+'% '+Math.floor(tile/3)*50+'%"></i>';
+ };
+ const damage47=(k,level)=>k===3?2+level:roster47[k].harm+(level>=4?1:0);
+ const slow47=skill=>skill==='ice'?.85:.55;
+ const health47=(wave,level,spec,raid)=>Math.round((40+8*wave+wave**2)*(1+.20*(level-1))*spec.hp*(raid?1.85:1));
+ // Keep 0–3 (road) and 4–7 (rival) from V46. Bit 2 always marks a rival.
+ const code47=(k,raid=false)=>k+(k>=4?4:0)+(raid?4:0);
+ const kind47=n=>n%4+(n>=8?4:0);
+ const formation47=[
+   [0,0,1,0,0,1,0],
+   [0,1,0,2,0,1,0,0],
+   [4,0,0,1,2,4,0,1,0],
+   [2,1,5,0,0,1,4,0,1,0],
+   [0,2,6,0,1,1,5,4,0,2,0],
+   [4,1,7,0,2,6,0,0,5,7,1,0],
+   [5,6,2,0,1,4,7,7,1,4,0,2,0],
+   [7,7,4,1,0,5,6,2,1,4,5,0,7,1],
+   [4,1,7,4,1,0,5,6,2,2,0,5,6,7,0],
+   [5,2,6,0,4,1,7,4,0,7,2,6,5,4,1,0]
+ ];
+ function wave47(w){
+   const pattern=formation47[Math.min(w,10)-1],train=[];
+   for(let i=0;i<6+Math.min(w,38);i++){
+     const idx=w<=10?i:(i+Math.floor(i/pattern.length)*3+w)%pattern.length;
+     train.push(code47(pattern[idx]));
+   }
+   // The boss arrives with escorts so that support abilities have targets.
+   if(w%2===0)train.splice(train.length-3,0,3);
+   return train;
+ }
+ function spawn47(code,wave,raidLevel){
+   const k=kind47(code),raid=!!(code&4),level=raid?raidLevel:level47(wave);
+   const boss=k===3?(raid?level-1:boss47(wave)):0;
+   const spec=species47(k,boss),max=health47(wave,level,spec,raid);
+   const v=(spec.speed+Math.min(70,1.15*wave)+3*(level-1))*(raid?1.18:1);
+   return {k,raid,level,boss,max,hp:max,v,travel:0,pos:point(0),slow:0,hit:0,back:0,immune:0,mark:0,
+     age:0,shield:spec.skill==='shell'?Math.round(.34*max):0,pulse:0,rush:false};
+ }
+ function powers47(m,mobs,dt,notify){
+   const skill=species47(m.k,m.boss).skill;
+   const last=m.age;m.age+=dt;m.pulse=Math.max(0,m.pulse-dt);
+   if(skill==='heal'&&Math.floor(last/4)<Math.floor(m.age/4)){
+     let didHeal=false;
+     for(const ally of mobs){
+       if(ally.hp<=0||ally.hp>=ally.max||(m===ally&&m.k!==3)||dist(m.pos,ally.pos)>168)continue;
+       ally.hp=Math.min(ally.max,ally.hp+Math.ceil(ally.max*(m.k===3?.04:.045)));
+       ally.pulse=.5;didHeal=true;
+     }
+     if(didHeal)notify('mend',m);
+   }
+   m.rush=(skill==='dash'&&m.age%3>=2.4)||(skill==='rage'&&m.hp<=m.max*.5);
+   const pace=m.rush?(skill==='rage'?1.48:1.86):1;
+   return pace*(m.root>0?0:m.slow>0?slow47(skill):1);
+ }
+ function absorb47(m,damage,notify){
+   const stopped=Math.min(m.shield,damage);
+   if(stopped){
+     m.shield-=stopped;
+     if(!m.shield)notify('shatter',m);
+   }
+   m.hp=Math.max(0,m.hp-(damage-stopped));
+ }
+ function recoil47(m){
+   if(m.k===3)return m.rush&&m.boss===4?0:.28;
+   return m.k===2||m.k===5?.65:1;
+ }
+ // Carry the number of hits taken across the 10 to 25 HP upgrade, once.
+ const restoredHP47=raw=>raw.lives+(raw.gateMax==null?gateHP47-10:0);
+
  // V45. The three checkpoints use the same device/account scope as campaign saves.
  const files45=[1,2,3],keepKey45=n=>'arcade26:quest:lantern45:'+n;
  const read45=n=>portable.read(keepKey45(n),null);
@@ -467,20 +821,24 @@ const companions41=(()=>{
    const list=(a,n)=>Array.isArray(a)&&a.length<=n;
    const pointOk=a=>list(a,2)&&a.length===2&&finite(...a);
    const {mode,lives,wave,won,kills,gold,serial,towers,pending,mobs,bolts}=raw;
-   if(!int(lives,10)||lives<1||!int(won)||!int(wave,endless?undefined:10)||(!endless&&won>=10)||
+   const legacy=raw.gateMax==null;
+   if((!legacy&&raw.gateMax!==gateHP47)||!int(lives,legacy?10:gateHP47)||lives<1||!int(won)||!int(wave,endless?undefined:10)||(!endless&&won>=10)||
       wave!==won+(mode==='attack'?1:0)||!int(kills)||!int(gold)||!int(serial)||!finite(raw.time,raw.spawn)||raw.time<0||
-      !list(towers,pads.length)||!list(pending,45)||!pending.every(k=>int(k,3))||!list(mobs,45)||!list(bolts,pads.length*3))return null;
-   if(!towers.every((t,i)=>t===null||t&&t.slot===i&&int(t.type,kits.length-1)&&int(t.level,3)&&t.level>=1&&
-     (t.type<3?int(t.id)&&!!crew[t.id]:kits[t.type].guest===t.id)&&int(t.cost)&&finite(t.cd)&&int(t.shots??0)&&int(t.pay??0)))return null;
+      !list(towers,pads.length)||!list(pending,45)||!pending.every(k=>int(k,legacy?3:11)&&!(k&4))||!list(mobs,45)||!list(bolts,pads.length*3))return null;
+   if(!towers.every((t,i)=>t===null||t&&t.slot===i&&int(t.type,kits.length-1)&&int(t.level,cap48)&&t.level>=1&&
+     (t.type<3?int(t.id)&&!!crew[t.id]:kits[t.type].guest===t.id)&&int(t.cost)&&finite(t.cd)&&int(t.shots??0)&&int(t.pay??0)&&validCharge48(t)))return null;
    if(mode==='ready'?(mobs.length||bolts.length||pending.length):(!mobs.length&&!pending.length))return null;
    const byId=new Map();
    for(const m of mobs){
-     if(!m||!int(m.id,serial)||byId.has(m.id)||!int(m.k,3)||!finite(m.hp,m.max,m.travel,m.v,m.slow,m.hit,m.back,m.immune,m.mark)||
+     if(!m||!int(m.id,serial)||byId.has(m.id)||!int(m.k,legacy?3:7)||m.raid||!finite(m.hp,m.max,m.travel,m.v,m.slow,m.hit,m.back,m.immune,m.mark)||
         m.hp<=0||m.hp>m.max||m.travel<0||m.travel>=length.at(-1)||!pointOk(m.pos)||(m.back>0&&!finite(m.push)))return null;
-     byId.set(m.id,{...m,pos:point(m.travel),node:null});
+     const item=legacy?{...m,level:level47(wave),boss:m.k===3?boss47(wave):0,age:0,shield:0,pulse:0,rush:false}:m;
+     if(!finite(item.exposed48??0,item.root??0)||(item.exposed48??0)<0||(item.exposed48??0)>4||!int(item.level,5)||item.level<1||!int(item.boss,4)||!finite(item.age,item.shield,item.pulse)||
+        item.age<0||item.shield<0||item.shield>item.max||item.pulse<0||typeof item.rush!=='boolean')return null;
+     byId.set(m.id,{...item,pos:point(m.travel),node:null});
    }
    if(!bolts.every(b=>b&&int(b.type,kits.length-1)&&int(b.id,serial)&&byId.has(b.targetId)&&pointOk(b.pos)&&finite(b.damage,b.push,b.mark)))return null;
-   return {lives,gold,wave,won,kills,towers:towers.map(t=>t&&{...t}),pending:pending.slice(),mobs:[...byId.values()],
+   return {lives:restoredHP47(raw),gateMax:gateHP47,gold,wave,won,kills,towers:towers.map(t=>t&&{...t}),pending:pending.slice(),mobs:[...byId.values()],
      bolts:bolts.map(({targetId,...b})=>({...b,trail:[],target:byId.get(targetId)})),time:raw.time,spawn:raw.spawn,mode,bonus:int(raw.bonus)?raw.bonus:0};
  }
  function file45(n){
@@ -499,7 +857,7 @@ const companions41=(()=>{
  }
  function fortress(p,notify=()=>{},endless=false,saved=null){
    let serial=0;
-   const s={lives:10,gold:160,wave:0,won:0,kills:0,towers:[],mobs:[],pending:[],bolts:[],time:0,spawn:0,mode:'ready'};
+   const s={lives:gateHP47,gateMax:gateHP47,gold:160,wave:0,won:0,kills:0,towers:[],mobs:[],pending:[],bolts:[],time:0,spawn:0,mode:'ready'};
    if(saved){
      const loaded=decode45(saved,endless);
      if(!loaded)throw Error('Could not restore this game.');
@@ -516,60 +874,128 @@ const companions41=(()=>{
        if(t.type!==5&&s.towers.filter(o=>o&&o.type!==5).length===1&&s.gold+Math.floor(.7*t.cost)<60)return false;
        delete s.towers[slot];s.gold+=Math.floor(.7*t.cost)}
      else if(cmd==='aim')t.strong=!t.strong;
-     else if(cmd==='upgrade'&&t.level<3&&s.gold>=upgradeCost(t)){
+     else if(cmd==='upgrade'&&t.level<cap48&&s.gold>=upgradeCost(t)){
        const n=upgradeCost(t);if(!hasFighter44(s)&&s.gold-n<60)return false;s.gold-=n;t.cost+=n;t.level++;
+       if(active48(t)){t.rest48=0;t.wind48=0;t.lock48=0}
      }else return false;
      return true;
    }
-   function launch(){
+   // All damage goes through one resolution path. Normal shots, splash
+   // and signatures can claim a KO and its bounty only once.
+   function strike48(other,amount,b){
+     if(other.hp<=0)return;
+     if(other.exposed48>0)amount=Math.round(amount*1.3);
+     absorb47(other,amount,notify);
+     if(b.trait===1)other.root=Math.max(other.root||0,other.k===3?.06:.17);
+     if(b.trait===4)other.slow=Math.max(other.slow,b.type===1?3:.95);
+     other.hit=.095;
+     if(b.type===1)other.slow=Math.max(other.slow,b.job===3?2.6:1.72);
+     if(b.mark)other.mark=Math.max(other.mark,b.mark);
+     if(other.hp&&b.push&&!other.immune&&other.travel>8&&recoil47(other)){
+       other.back=.32;other.immune=2.3;
+       other.push=Math.min(other.travel,b.push*recoil47(other));notify('push',other);
+     }
+     if(!other.hp){
+       other.loot=(b.trait===0?1:0)+(other.raid?2:other.k===3?15+5*other.level:roster47[other.k].loot)+other.mark;
+       s.kills++;s.gold+=other.loot;s.bonus+=other.mark;notify('kill',other);
+     }
+   }
+   function cast48(t,target){
+     const a=move48(t.id),src=pads[t.slot],effect=a.effect;
+     const victims=targets48(a,src,radius(t),target,s.mobs);
+     const hit=spellPower48(a,t.id,p);
+     const packet={trait:t.id<0?-1:element(t.id),type:t.type,job:t.id<0?-1:role(t.id),
+       mark:effect==='bounty'?6:effect==='treasure'?24:0,push:effect==='launch'?192:effect==='push'?96:0};
+     if(effect==='quick')t.haste48=4;
+     if(effect==='rally')for(const ally of s.towers){
+       if(ally&&ally.type!==5&&dist(src,pads[ally.slot])<=radius(t))ally.haste48=4;
+     }
+     const bonus=effect==='mint'?4*victims.length:0;
+     s.bonus+=bonus;s.gold+=bonus;
+     notify('special',{slot:t.slot,a,src,points:victims.map(m=>m.pos.slice()),bonus});
+     for(const m of victims){
+       const mult=signatureHit48(a,m);
+       if(effect==='chill')m.slow=Math.max(m.slow,4);
+       if(effect==='bind'||effect==='rift')m.root=Math.max(m.root||0,effect==='rift'?1:m.k===3?.4:1.4);
+       strike48(m,hit*mult,packet);
+       if(effect==='expose'&&m.hp>0)m.exposed48=4;
+     }
+     t.rest48=a.seconds;t.wind48=0;t.lock48=0;
+   }
+   function attack48(t,dt){
+     const master=active48(t),bank=t.type===5;
+     if(!master&&bank)return;
+     t.haste48=Math.max(0,(t.haste48||0)-dt);
+     const a=master?move48(t.id):null;
+     if(!bank)t.cd-=dt*(t.haste48>0?(a?.effect==='quick'?2:1.5):1);
+     if(master)t.rest48=Math.max(0,(t.rest48||0)-dt);
+     const ready=master&&!t.rest48;
+     if(!ready&&(bank||t.cd>0))return;
+     const target=aim48(t,s.mobs);
+     if(ready){
+       if(!target){t.wind48=0;t.lock48=0;return}
+       t.lock48=target.id;
+       t.wind48=Math.max(0,(t.wind48||windTime48)-dt);
+       if(!t.wind48)cast48(t,target);
+       return;
+     }
+     if(!target)return;
+     const kit=kits[t.type],pos=pads[t.slot];
+     const trait=t.id<0?-1:element(t.id),job=t.id<0?-1:role(t.id);t.shots=(t.shots||0)+1;
+     t.cd=kit.period*(job===2?.9:1)*(trait===5?.85:1);
+     const mult=trait===2&&t.shots%4===0?2:trait===9&&t.shots%5===0?3:trait===7&&target.k===3?1.25:trait===8&&(target.k===2||target.k===5||target.shield>0)?1.4:1;
+     s.bolts.push({id:++serial,pos:[...pos],target,trait,type:t.type,job,level:t.level,
+       damage:Math.round(mult*damage44(t,p)),push:(kit.push||0)*(1+.2*(t.level-1)),mark:t.type===6?mark44(t):0,trail:[]});
+     notify('shoot',t);
+   }
+
+   function launch(incoming=null){
      if(s.mode!=='ready'||!hasFighter44(s))return;
      s.mode='attack';s.wave++;s.spawn=0;const w=s.wave;
      for(const t of s.towers)if(t&&t.type===5)t.pay=payout44(t);
      s.bonus=0;
-     s.pending=Array.from({length:6+Math.min(38,w)},(_,i)=>w>=3&&i%5===4?2:w>=2&&i%3===1?1:0);
-     if(w%5===0)s.pending.push(3);
+     s.pending=wave47(w);
+     if(incoming){
+       // The two players use the same road. Packets are mixed into
+       // the regular wave in groups. A rival's attackers have a red pennant.
+       s.duel=true;
+       const train=[];
+       s.raidLevel=incoming[8]||level47(w);
+       incoming.slice(0,8).forEach((n,k)=>{for(let i=0;i<n*(roster47[k]?.count||1);i++)train.push(code47(k,true))});
+       const normal=s.pending;s.pending=[];
+       while(normal.length||train.length){
+         s.pending.push(...train.splice(0,2),...normal.splice(0,2));
+       }
+     }
    }
    function step(dt){
      if(s.mode!=='attack')return;
      s.spawn-=dt;s.time+=dt;
      if(s.spawn<=0&&s.pending.length){
-       const k=s.pending.shift();
-       const max=Math.round((39+s.wave*9+2.25*s.wave*s.wave)*[1,.75,1.9,5.4][k]);
-       s.mobs.push({id:++serial,k,hp:max,max,travel:0,pos:point(0),slow:0,hit:0,v:[119,168,99,86][k]+Math.min(85,s.wave*2),back:0,immune:0,mark:0});
-       s.spawn=k===2?1.27:Math.max(.31,1.09-s.wave*.047);
+       const m=spawn47(s.pending.shift(),s.wave,s.raidLevel);
+       m.id=++serial;s.mobs.push(m);
+       if(m.k===3)notify('boss',m);
+       s.spawn=m.raid?.38:m.k===2?1.22:Math.max(.34,1.09-s.wave*.047);
      }
      for(const m of s.mobs){
        if(m.hp<=0)continue;
        m.immune=Math.max(0,m.immune-dt);
+       if(m.exposed48)m.exposed48=Math.max(0,m.exposed48-dt);
+       const pace=powers47(m,s.mobs,dt,notify);
        if(m.back>0){
          // Ease out in path coordinates so a knockback follows every bend.
          const prev=m.back;
          m.back=Math.max(0,prev-dt);
          m.travel=Math.max(0,m.travel-m.push*(prev*prev-m.back*m.back)/(.32*.32));
-       }else m.travel+=m.v*dt*(m.root>0?0:m.slow>0?.55:1);
+       }else m.travel+=m.v*dt*pace;
        m.root=Math.max(0,(m.root||0)-dt);m.slow=Math.max(0,m.slow-dt);m.hit=Math.max(0,m.hit-dt);
        m.pos=point(m.travel);
        if(m.travel>=length.at(-1)-41){
-         m.hp=0;s.lives=Math.max(0,s.lives-[1,1,2,5][m.k]);notify('leak',m);
+         m.hp=0;s.lives=Math.max(0,s.lives-damage47(m.k,m.level));notify('leak',m);
          if(!s.lives){s.mode='end';return}
        }
      }
-     for(const t of s.towers){
-       if(!t||t.type===5||(t.cd-=dt)>0)continue;
-       const kit=kits[t.type],pos=pads[t.slot];
-       let target=null;
-       for(const m of s.mobs){
-         if(m.hp<=0||dist(pos,m.pos)>radius(t))continue;
-         if(!target||(t.strong?m.hp>target.hp:m.travel>target.travel))target=m;
-       }
-       if(!target)continue;
-       const trait=t.id<0?-1:element(t.id),job=t.id<0?-1:role(t.id);t.shots=(t.shots||0)+1;
-       t.cd=kit.period*(job===2?.9:1)*(trait===5?.85:1);
-       const mult=trait===2&&t.shots%4===0?2:trait===9&&t.shots%5===0?3:trait===7&&target.k===3?1.25:trait===8&&target.k===2?1.4:1;
-       s.bolts.push({id:++serial,pos:[...pos],target,trait,type:t.type,job,level:t.level,
-         damage:Math.round(mult*damage44(t,p)),push:(kit.push||0)*(1+.2*(t.level-1)),mark:t.type===6?mark44(t):0,trail:[]});
-       notify('shoot',t);
-     }
+     for(const t of s.towers)if(t)attack48(t,dt);
      s.bolts=s.bolts.filter(b=>{
        const m=b.target;if(m.hp<=0)return false;
        const distance=dist(b.pos,m.pos),step=dt*(b.type===4?505:670);
@@ -582,28 +1008,17 @@ const companions41=(()=>{
          if(other.hp<=0)continue;
          const nearby=other!==m,ember=b.trait===3,reach=b.type===4?91:b.type===2?(ember?110:87):ember?70:0;
          if(nearby&&(!reach||dist(other.pos,m.pos)>reach))continue;
-         other.hp=Math.max(0,other.hp-(nearby&&b.type!==2?Math.ceil(b.damage*.4):b.damage));
-         if(b.trait===1&&other===m)other.root=other.k===3?.06:.17;
-         if(b.trait===4)other.slow=Math.max(other.slow,b.type===1?3:.95);
-         other.hit=.095;
-         if(b.type===1)other.slow=Math.max(other.slow,b.job===3?2.6:1.72);
-         if(b.mark)other.mark=Math.max(other.mark,b.mark);
-         if(other.hp&&b.push&&!other.immune&&other.travel>8){
-           other.back=.32;other.immune=2.3;other.push=Math.min(other.travel,b.push*[1,1,.65,.28][other.k]);notify('push',other);
-         }
-         if(!other.hp){
-           other.loot=(b.trait===0?1:0)+[5,5,9,25][other.k]+other.mark;
-           s.kills++;s.gold+=other.loot;s.bonus+=other.mark;notify('kill',other);
-         }
+         strike48(other,nearby&&b.type!==2?Math.ceil(b.damage*.4):b.damage,nearby&&b.trait===1?{...b,trait:-1}:b);
        }
        return false;
      });
      s.mobs=s.mobs.filter(m=>m.hp>0);
      if(!s.mobs.length&&!s.pending.length){
-       if(s.wave%3===0&&s.towers.some(t=>t&&t.id>=0&&element(t.id)===6))s.lives=Math.min(10,s.lives+1);
+       if(!s.duel&&s.wave%3===0&&s.towers.some(t=>t&&t.id>=0&&element(t.id)===6))s.lives=Math.min(gateHP47,s.lives+1);
        for(const t of s.towers)if(t&&t.type===5&&t.pay){
          s.gold+=t.pay;s.bonus+=t.pay;notify('pay',t);t.pay=0;
        }
+       for(const t of s.towers)if(t&&active48(t)){t.wind48=0;t.lock48=0}
        s.won=s.wave;s.gold+=30;s.bolts=[];s.mode=!endless&&s.wave===10?'end':'ready';
      }
    }
@@ -677,6 +1092,180 @@ const companions41=(()=>{
  }
 
  // Paint the moving trails in world coordinates. Pausing stops simulation time.
+ // Hand-drawn projectile silhouettes, each in a 24-unit view box.
+ // Keep the marks in vector form so 4× map zoom and previews stay sharp.
+ const emblems48={
+  drop:['#38dfff','M12 1 Q8 7 5 11 A8 8 0 1 0 19 11 Z','M7 14 Q7 18 11 19'],
+  star:['#c99aff','M12 1 L15 8 23 8 17 14 19 22 12 18 5 22 7 14 1 8 9 8Z','M12 5 L13 10 19 10 13 12 12 17 11 12 6 10 11 10Z'],
+  gust:['#73ffd1','M1 8 Q11 9 15 3 Q23 1 20 8 Q19 10 12 11 L23 11 Q22 18 16 18 L13 21 L4 19 L12 16 L2 14 L8 12Z','M7 11 Q20 8 17 6 M6 14 L17 14'],
+  hammer:['#c89cff','M1 18 L11 8 7 4 10 1 22 13 18 17 14 13 5 23Z','M11 5 L19 13 M6 18 L11 13'],
+  coin:['#ffcb30','M12 1 A11 11 0 1 0 12 23 A11 11 0 1 0 12 1 Z','M12 4 L17 12 12 20 7 12Z M12 6 L12 18'],
+  honey:['#ffad22','M12 1 L22 6 22 18 12 23 2 18 2 6Z','M6 8 L12 5 18 8 18 15 12 19 6 15Z'],
+  fire:['#ff6529','M13 1 Q20 7 18 12 L22 8 Q24 23 12 23 Q-2 22 5 8 L8 13 Q13 8 13 1Z','M12 11 Q6 20 12 20 Q18 19 12 11Z'],
+  lily:['#4debba','M1 9 Q8 9 9 13 Q5 8 12 1 Q18 7 15 13 Q17 10 23 9 Q22 22 12 22 Q1 21 1 9Z','M12 6 L12 19 M6 13 L12 19 18 13'],
+  flower:['#ff82c4','M12 5 C19 -5 23 7 18 9 C29 11 22 21 16 16 C18 28 5 23 9 17 C-2 23 -2 10 6 11 C-4 2 10 0 12 5Z','M12 8 L16 12 12 16 8 12Z'],
+  feather:['#96d4ff','M2 22 L6 9 Q10 1 23 1 L19 9 14 10 18 12 Q14 19 6 18Z','M4 20 L18 5 M11 12 L11 8'],
+  leaf:['#8bf153','M2 20 Q-1 5 22 2 Q23 20 7 20 L2 23Z','M4 19 L17 7 M9 14 L9 9 M11 12 L17 12'],
+  crown:['#ffdc5f','M2 5 L8 11 12 2 16 11 23 5 20 20 4 20Z','M5 16 L19 16 M12 9 L12 13'],
+  nut:['#ffa341','M5 10 Q2 18 12 23 Q21 18 19 10Z M2 10 Q4 3 11 4 L12 1 16 2 14 4 Q22 5 22 10Z','M8 13 L9 17 M7 7 L12 7'],
+  cap:['#eb81ff','M9 13 L15 13 17 22 7 22Z M1 13 C1 -2 22 -3 23 13Z','M7 9 L8 8 M13 6 L14 6 M17 9 L18 10'],
+  thorn:['#baf874','M1 19 L7 11 3 9 12 8 23 1 17 13 16 21 13 17 6 23Z','M6 18 L17 8'],
+  root:['#f499ce','M10 7 L5 2 11 3 12 1 14 5 21 3 16 8 Q22 19 12 20 L9 23 9 20 Q1 18 5 10Z','M8 10 L14 10 M7 14 Q8 17 11 17'],
+  claw:['#ff9982','M1 17 Q3 7 15 1 Q8 6 6 15Z M6 21 Q11 7 21 4 Q15 8 11 20Z M13 23 Q17 12 23 10 L18 21Z'],
+  bubble:['#5ef3ff','M11 3 A10 10 0 1 0 11 23 A10 10 0 1 0 11 3Z M20 1 A3 3 0 1 0 20 7 A3 3 0 1 0 20 1Z','M5 12 Q6 7 11 7 M12 19 L15 17'],
+  moon:['#ab93ff','M19 3 A11 11 0 1 0 22 17 Q9 18 12 8 Q13 5 19 3Z','M6 10 Q3 15 10 19'],
+  ice:['#71eaff','M12 1 L16 9 23 7 18 13 22 19 14 18 12 23 9 17 2 19 6 13 1 7 9 9Z','M12 5 L12 19 M6 10 L18 16 M6 16 L18 10'],
+  gem:['#52eecc','M12 1 L21 7 19 15 12 23 4 15 2 7Z','M12 2 L8 10 12 22 16 10Z M3 8 L8 10 16 10 21 8'],
+  wave:['#4cacff','M1 19 C7 17 4 3 15 3 Q22 3 23 11 Q15 6 15 13 Q15 18 23 20Z','M5 19 Q12 5 14 7 M10 19 L16 19'],
+  rock:['#ee995d','M3 6 L14 1 21 7 23 16 15 22 3 19 1 14Z','M4 7 L10 11 16 7 M10 11 L9 18'],
+  hoof:['#ffbb7a','M2 5 L7 2 10 6 Q2 20 12 18 Q21 20 14 6 L17 2 22 5 Q28 24 12 23 Q-4 24 2 5Z','M5 8 L5 11 M19 8 L19 11 M11 21 L13 21'],
+  lantern:['#ff7863','M7 2 L17 2 17 5 Q26 11 17 18 L17 20 13 20 12 23 10 20 7 20 7 18 Q-2 11 7 5Z','M7 6 L17 6 M8 17 L16 17 M12 9 L12 14'],
+  sun:['#ffbd25','M12 0 L15 6 21 3 18 9 24 12 18 15 21 21 15 18 12 24 9 18 3 21 6 15 0 12 6 9 3 3 9 6Z','M12 7 A5 5 0 1 1 12 17 A5 5 0 1 1 12 7Z'],
+  arrow:['#90f6ff','M1 8 L10 8 10 3 23 12 10 21 10 16 1 16 4 12Z','M6 12 L17 12'],
+  gear:['#ffb54e','M9 1 H15 L16 5 21 4 23 10 20 12 23 15 20 20 16 19 14 23 9 23 8 19 3 20 1 14 4 12 1 9 4 4 8 5Z','M12 7 A5 5 0 1 0 12 17 A5 5 0 1 0 12 7Z'],
+  bolt:['#fff05c','M13 1 L22 1 14 10 21 10 6 23 10 14 3 14Z'],
+  clock:['#ffd884','M12 1 A11 11 0 1 0 12 23 A11 11 0 1 0 12 1Z','M12 4 L12 12 18 15 M5 12 L6 12'],
+  key:['#ffca4a','M8 1 A7 7 0 1 0 10 15 L18 23 23 18 20 15 17 18 16 16 18 14 14 10 Q16 2 8 1Z','M8 5 A3 3 0 1 0 8 11 A3 3 0 1 0 8 5Z'],
+  mail:['#a9dbff','M1 4 H23 V20 H1Z','M2 6 L12 14 22 6 M2 19 L8 13 M22 19 L16 13'],
+  drum:['#fa7481','M1 8 Q12 -2 23 8 V17 Q12 26 1 17Z','M2 8 Q12 15 22 8 M4 13 L8 19 12 13 16 19 20 13'],
+  fruit:['#ffba26','M13 5 Q22 -1 22 4 L17 7 A9 9 0 1 1 12 5 L9 1Z','M6 12 Q6 9 10 8']
+ };
+
+ // Shared choreography for the arena and level 5 move gallery. Time comes
+ // from the simulation in a wave, so pausing and 2× speed work on spells too.
+ const shapes48=new Map();
+ function emblem48(ctx,glyph,x,y,size,turn=0){
+   const [color,path,detail]=emblems48[glyph];
+   if(!shapes48.has(glyph))shapes48.set(glyph,[new Path2D(path),detail?new Path2D(detail):null]);
+   const [shape,shine]=shapes48.get(glyph);
+   ctx.save();ctx.translate(x,y);ctx.rotate(turn);ctx.scale(size/24,size/24);ctx.translate(-12,-12);
+   ctx.lineWidth=3.8;ctx.strokeStyle='#251d48';ctx.stroke(shape);
+   const gloss=ctx.createLinearGradient(0,1,5,23);
+   gloss.addColorStop(0,'#fffedd');gloss.addColorStop(.32,color);gloss.addColorStop(.83,color);gloss.addColorStop(1,'#7f539c');
+   ctx.fillStyle=gloss;ctx.fill(shape);
+   ctx.lineWidth=1.45;ctx.strokeStyle='#fffce0';ctx.stroke(shape);
+   if(shine){ctx.lineWidth=2.15;ctx.strokeStyle='#3825528c';ctx.stroke(shine);ctx.translate(0,-.7);ctx.lineWidth=1.3;ctx.strokeStyle='#fffbe9';ctx.stroke(shine)}
+   ctx.restore();
+ }
+ const pi48=Math.PI,tau48=2*Math.PI;
+ function line48(ctx,points,width,tone){
+   ctx.beginPath();ctx.moveTo(...points[0]);
+   for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);
+   ctx.strokeStyle=tone;ctx.lineWidth=width;ctx.stroke();
+ }
+ function circle48(ctx,x,y,r,tone,width=0,start=0,end=tau48){
+   ctx.beginPath();ctx.arc(x,y,r,start,end);
+   if(width){ctx.lineWidth=width;ctx.strokeStyle=tone;ctx.stroke()}
+   else{ctx.fillStyle=tone;ctx.fill()}
+ }
+ function spark48(ctx,x,y,r,color){
+   ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.27,y-r*.24);ctx.lineTo(x+r*.84,y);
+   ctx.lineTo(x+r*.27,y+r*.22);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.25,y+r*.23);
+   ctx.lineTo(x-r*.84,y);ctx.lineTo(x-r*.25,y-r*.2);ctx.closePath();ctx.fillStyle=color;ctx.fill();
+ }
+ function halo48(ctx,x,y,r,tone){
+   const glow=ctx.createRadialGradient(x,y,1,x,y,r);
+   glow.addColorStop(0,'#fff8d7df');glow.addColorStop(.35,tone+'ae');glow.addColorStop(1,tone+'00');
+   ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,2*r,2*r);
+ }
+ // Coordinates are world pixels. Trajectories meet the target on the final frame.
+ function trajectory48(mode,p,i,n,x,y,u,v){
+   const d=u-x,h=v-y,a=x+d*p,b=y+h*p;
+   const phase=tau48*(i/n+p),s=Math.sin(pi48*p),j=i-(n-1)/2;
+   switch(mode){
+     case 'bloom':return [u+Math.cos(phase)*50*(1-p),v+Math.sin(phase)*50*(1-p)+8*(1-p)];
+     case 'twins':return [a,b+j*75*s];
+     case 'tide':return [a,b-23*s+(i-1)*14*s+17*Math.sin(p*tau48)*s];
+     case 'skip':return [a,b-Math.abs(Math.sin(p*pi48*3))*(46-28*p)];
+     case 'hop':return [a,b-200*p*(1-p)];
+     case 'charge':return [x+d*p*p,y+h*p*p+j*9*s];
+     case 'rain':return [u+j*24*(1-p)+19*(1-p),v-(1-p)*(92+13*(i%2))];
+     case 'spiral':return [a+Math.cos(phase*1.5)*s*31,b+Math.sin(phase*1.5)*s*35];
+     case 'swarm':return [a+Math.cos(phase)*s*37,b+s*(Math.sin(phase)*38-12)];
+     case 'fan':return [a-j*h*s*.09,b+j*d*s*.17];
+     case 'dive':return [x+d*(1-(1-p)**2),b-70*s];
+     case 'wheel':return [a+Math.cos(phase)*22*s,b+Math.sin(phase)*22*s];
+     case 'rise':return [u+j*20*(1-p),v+66*(1-p)*(1-p)-19*s];
+     case 'slash':return [u+((i%2)?1:-1)*60*(1-p),v-(1-p)*51+12*j*s];
+     case 'quake':return [a,b-8-18*Math.sin(p*pi48*3)*s+8*p];
+     case 'bolt':return [a,b+Math.sin(15*p)*s*15];
+     case 'chain':return [a,b+Math.sin(p*tau48+i*pi48)*s*18];
+     case 'beam':return [a,b];
+     case 'eclipse':return [u+Math.cos(phase)*72*(1-p),v+Math.sin(phase)*54*(1-p)];
+   }
+ }
+ const counts48={bloom:5,twins:2,tide:3,charge:3,rain:5,spiral:2,swarm:6,fan:5,wheel:4,rise:3,slash:2,chain:2,eclipse:8};
+ function flight48(ctx,a,source,point,p){
+   const [x,y]=source,[u,v]=point,kind=a.flight,color=emblems48[a.glyph][0];
+   const t=Math.min(1,Math.max(0,(p-.13)/.87)),count=counts48[kind]||1;
+   ctx.save();ctx.lineCap=ctx.lineJoin='round';
+   const wind=Math.sin(pi48*p),alpha=.68+.32*wind;
+   ctx.globalAlpha=alpha;
+   halo48(ctx,x,y,44,color);
+   for(let i=0;i<3;i++){
+     const r=tau48*i/3+4*t;
+     circle48(ctx,x,y,23+4*wind,color,3,r,r+1.6);
+     spark48(ctx,x+Math.cos(r)*26,y+Math.sin(r)*26,5,'#fffbe1');
+   }
+   if(kind==='eclipse'){
+     const r=12+32*wind;
+     halo48(ctx,u,v,2.5*r,color);
+     circle48(ctx,u,v,r,'#261055e6');circle48(ctx,u,v,r,'#ffd492',3);
+     circle48(ctx,u+7,v-6,r*.89,'#502189');
+     circle48(ctx,u+3,v+2,r+8,'#fff8ff',1.5,t*8,t*8+3.5);
+   }else if(kind==='beam'||kind==='bolt'||kind==='quake'){
+     const track=[];
+     for(let i=0;i<=12;i++){
+       const f=t*i/12,skew=i&&i<12?(kind==='bolt'?Math.sin(i*3.6+Math.floor(8*t))*14:kind==='quake'?i%2?7:-7:0):0;
+       track.push([x+(u-x)*f,y+(v-y)*f+skew]);
+     }
+     line48(ctx,track,kind==='beam'?17:11,color+'80');line48(ctx,track,6,color);
+     line48(ctx,track,kind==='quake'?3:2.5,kind==='quake'?'#4a2849':'#ffffff');
+   }else if(['rise','rain','slash'].includes(kind)){
+     circle48(ctx,u,v,12+28*(1-t),color,3);
+     circle48(ctx,u,v,20+28*(1-t),'#fff4cf',1.8,6*t,6*t+4);
+   }
+   for(let i=0;i<count;i++){
+     const f=Math.max(0,(t-.045*i)/(1-.045*i)),path=[];
+     for(let j=0;j<=7;j++)path.push(trajectory48(kind,Math.max(0,f-.043*(7-j)),i,count,x,y,u,v));
+     const [cx,cy]=path.at(-1),main=i===Math.floor(count/2);
+     line48(ctx,path,main?12:7,color+'68');line48(ctx,path,main?5:3,color);line48(ctx,path,1.7,'#fffef5');
+     const spin=['wheel','spiral','hop','skip'].includes(kind)?f*6.28:kind==='beam'?Math.atan2(v-y,u-x):Math.sin(5*f+i)*.32;
+     const size=(main&&count<6?32:17)*(.5+.5*Math.min(1,p*5));
+     halo48(ctx,cx,cy,size*1.2,color);emblem48(ctx,a.glyph,cx,cy,size,spin);
+     if(f>.1)for(let k=1;k<=3;k++)spark48(ctx,path[k][0]+Math.sin(i*11+k)*8,path[k][1]+Math.cos(k*4+i)*11,2+k,'#fff6d5');
+   }
+   ctx.restore();
+ }
+ function impact48(ctx,a,source,points,t){
+   const [u,v]=points[0],tone=emblems48[a.glyph][0],z=1-(1-t)**3;
+   ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.globalAlpha=1-t*t;
+   const size=a.pattern==='sky'?72:a.effect==='launch'?65:48;
+   if(a.flight==='eclipse'){circle48(ctx,u,v,size*(1-t),'#3b147acc');circle48(ctx,u,v,size*(1-t),'#ffdf8e',3)}
+   if(a.effect==='rally'||a.effect==='quick')circle48(ctx,...source,17+65*z,tone,3*(1-t)+1);
+   for(let i=1;i<points.length;i++){
+     const start=a.pattern==='chain'?points[i-1]:a.pattern==='fan'||a.pattern==='pair'?source:points[0],end=points[i];
+     const path=[start,[(start[0]+end[0])*.5,(start[1]+end[1])*.5-12*(1-t)],end];
+     line48(ctx,path,6*(1-t)+1,tone+'de');line48(ctx,path,2,'white');
+     circle48(ctx,...end,11+12*z,tone,3.4*(1-t)+1);
+     spark48(ctx,...end,14*(1-t)+4,'#fffbe3');
+   }
+   halo48(ctx,u,v,30+size*.55*z,tone);
+   for(let i=0;i<3;i++){
+     const a0=i*tau48/3+2*z;
+     circle48(ctx,u,v,10+z*size,tone,1+5*(1-t),a0,a0+1.72);
+     circle48(ctx,u,v,7+z*size,'#fffbdc',1.8,a0+.14,a0+1.6);
+   }
+   for(let i=0;i<13;i++){
+     const r=z*size*(.54+i%5*.157),ph=2.4*i+t*.44;
+     const x=u+r*Math.cos(ph),y=v+r*Math.sin(ph)+14*t*t;
+     if(i%4===0)emblem48(ctx,a.glyph,x,y,15-5*t,ph*.24+t*.64);
+     else spark48(ctx,x,y,(6+i%4)*(1-t)+2,i%2?'#fff5d2':tone);
+   }
+   if(t<.72)emblem48(ctx,a.glyph,u,v,(1-t)*36+5,-.32+.7*t);
+   ctx.restore();
+ }
+
  function paint44(canvas,s,fx,quiet){
    if(!canvas)return;
    const ctx=canvas.getContext('2d');
@@ -704,11 +1293,17 @@ const companions41=(()=>{
      ctx.restore();
    }
    if(quiet)return;
+   for(const t of s.towers){
+     if(!t?.wind48)continue;
+     const target=s.mobs.find(m=>m.id===t.lock48);
+     if(target)flight48(ctx,move48(t.id),pads[t.slot],target.pos,1-t.wind48/windTime48);
+   }
    for(let i=fx.length-1;i>=0;i--){
      const f=fx[i],t=Math.min(1,(s.time-f.time)/f.life);
      if(t>=1){fx.splice(i,1);continue}
      const z=1-(1-t)**3;
      ctx.globalAlpha=1-t*t;
+     if(f.signature48){impact48(ctx,f.a,f.src,f.points,t);continue}
      if(f.text){
        ctx.font='900 26px system-ui';ctx.textAlign='center';ctx.strokeStyle='#372936';ctx.fillStyle=f.tone;ctx.lineWidth=6;
        ctx.strokeText(f.text,f.x,f.y-z*45-12);ctx.fillText(f.text,f.x,f.y-z*45-12);
@@ -736,20 +1331,518 @@ const companions41=(()=>{
    const gear=i=>kits[i].guest??id;
    const guest=t=>t.id<0;
    const current=()=>s.towers[slot];
-   const powerText=t=>guest(t)?kits[t.type].info:towerGifts[role(t.id)]+' · '+gifts43[element(t.id)];
+   const powerText=t=>guest(t)?t.type===5&&active48(t)?'Earns gold every full wave. Coin attacks can reach the whole road.':kits[t.type].info:towerGifts[role(t.id)]+' · '+gifts43[element(t.id)];
    const actionLabel=()=>s.mode==='ready'?(hasFighter44(s)?'Answer for wave '+(s.wave+1):'Build a fighter first'):'Wave '+s.wave+' in progress';
-   const modeText=()=>endless?'Endless':'Classic';
+   // Friendly duels have independent tab checkpoints. Only a six-digit room
+   // code is shared. The secret seat key and the board stay on this device.
+   const roomKey=portable.prefix+'keep47:tab';
+   const drafts=()=>{try{return JSON.parse(sessionStorage.getItem(roomKey))}catch{return null}};
+   const clearSeat=()=>{try{sessionStorage.removeItem(roomKey)}catch{}};
+   const freshKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+   // A duel party is eight counts followed by its shared level. Squad
+   // upgrades use the same energy as buying reinforcements.
+   const squad46=roster47.map(m=>m||{name:'Boss',cost:5,count:1});
+   const budget=round=>Math.min(10,round+2);
+   const spent=a=>squad46.reduce((v,unit,k)=>v+a[k]*unit.cost,a[8]-1);
+   const label46=a=>'Lv. '+a[8]+' · '+squad46.map((unit,k)=>a[k]?a[k]*unit.count+' × '+(k===3?bosses47[a[8]-1].name:unit.name):'').filter(Boolean).join(' · ');
+   let duel=null,choosing46=null,opening46=false,ticket46=0;
+   function stash46(){
+     if(!duel?.room)return;
+     if(s&&s.mode==='ready')duel.board={id,kit,save:game.snapshot()};
+     const {token,code,board,request,order}=duel;
+     try{sessionStorage.setItem(roomKey,JSON.stringify({token,code,board,request,order,at:Date.now()}))}catch{}
+   }
+   function stop46(){
+     ticket46++;clearTimeout(duel?.timer);
+     if(choosing46){choosing46.close();choosing46.remove();choosing46=null}
+     duel=null;
+   }
+   ui.cleanup(stop46);
+   async function send46(token,code,action,fields={}){
+     const control=new AbortController(),timeout=setTimeout(()=>control.abort(),9500);
+     try{
+       const res=await fetch('https://etude-sky-arena.frontk.chatgpt.site/api/duel',{
+        method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',referrerPolicy:'no-referrer',
+        body:JSON.stringify({action,token,code,...fields,rules:47}),signal:control.signal});
+       const json=await res.json();
+       if(!res.ok)throw Object.assign(Error(json.error||'The duel is unavailable.'),{status:res.status});
+       if(!json.phase)throw Error('Invalid room');
+       if(json.rules!==47||json.maxHealth!==gateHP47)throw Object.assign(Error('Refresh the game and create a new duel.'),{status:409});
+       return json;
+     }finally{clearTimeout(timeout)}
+   }
+   function lobby46(){
+     stop46();opening46=false;
+     const old=drafts(),canReturn=old&&Date.now()-old.at<5400000;
+     d.classList.remove('play44','dueling46','attacking44','paused41');d.classList.add('files45');
+     d.innerHTML=`<header><h2>Lantern Keep · Duel</h2>${closeBtn()}</header>
+      <section class="duelLobby46"><div class="sky46"><div><small>ONLINE &nbsp; / &nbsp; 1 VS 1</small><h3>Defend your gate</h3>
+       <p>Both gates start with 25 HP. Pick a squad and its level, then answer a question to attack. The last gate standing wins.</p></div>
+       <div class="clash46">${atlas44(8)}<b>VS</b>${art47(3,4)}</div></div>
+       <div class="lobbyBody46">
+        ${canReturn?`<div class="return46">${btn('resume46','Return to duel '+esc(String(old.code)),'gold41')}<small>Starting another duel will replace this tab’s checkpoint.</small></div>`:''}
+        <div class="duo46"><section><h3>Host a duel</h3><p>Give your friend a private, six-digit code.</p>${btn('host46','Create duel','gold41')}</section>
+         <form id="join46"><h3>Join a friend</h3><label for="code46">Enter their duel code</label>
+          <div><input id="code46" type="text" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" required><button type="submit">Join duel</button></div></form></div>
+        <p id="signal46" role="status">Each player uses their own question set. Your solo saves stay separate.</p>${btn('files46','Back to solo games','sub45')}
+       </div></section>`;
+     d.scrollTop=0;
+     sel('#join46').onsubmit=e=>{
+       e.preventDefault();const code=sel('#code46').value.replace(/\s/g,'');
+       if(!/^\d{6}$/.test(code)){sel('#signal46').textContent='Enter all six digits.';sel('#code46').focus();return}
+       connect46('join',code);
+     };
+     find(canReturn?'resume46':'host46').focus({preventScroll:true});
+   }
+   async function connect46(action,code,old){
+     if(opening46||duel)return;
+     const ticket=++ticket46;opening46=true;
+     const token=old?.token||freshKey();
+     const note=sel('#signal46');
+     note.textContent='Connecting to your duel…';
+     try{
+       const state=await send46(token,code,action);
+       if(!d.open||ticket!==ticket46)return;
+       duel={token,code:state.code,room:state,board:old?.board,request:old?.request,order:old?.order};
+       update46(state);
+     }catch(e){
+       if(ticket!==ticket46)return;
+       note.textContent=e.status?e.message:'Duels need an internet connection. Open Étude on the hosted site and try again.';
+       if(old&&[403,404].includes(e.status))clearSeat();
+     }finally{if(ticket===ticket46)opening46=false}
+   }
+   function waiting46(){
+     d.innerHTML=`<header><h2>Lantern Keep · Duel</h2>${closeBtn()}</header><section class="waiting46">
+       <small>INVITE A FRIEND</small><h3>Share this duel code</h3>
+       <strong class="roomCode46">${duel.code}</strong>
+       ${btn('copy46','Copy code','gold41')}<p>Open Lantern Keep on another device, choose <b>Duel</b>, then enter the code under <b>Join a friend</b>.</p>
+       <span id="signal46" role="status">Waiting for your opponent…</span>${btn('leave46','Cancel duel','sub45')}</section>`;
+     d.scrollTop=0;
+   }
+   function queue46(action,data={}){
+     if(!duel)return;
+     duel.request={action,round:duel.room.round,...data};stash46();sync46();
+   }
+   function schedule46(match,ms=1500){
+     clearTimeout(match.timer);
+     if(match===duel&&d.open)match.timer=setTimeout(sync46,ms);
+   }
+   async function sync46(){
+     const m=duel;if(!m||m.busy||!d.open)return;
+     clearTimeout(m.timer);
+     if(guard||asking||choosing46)return schedule46(m);
+     m.busy=true;
+     const request=m.request,action=request?.action||'state';
+     try{
+       const state=await send46(m.token,m.code,action,request);
+       if(m!==duel||!d.open)return;
+       if(request===m.request)m.request=null;
+       m.error='';
+       if(guard||asking||choosing46)return schedule46(m,400);
+       update46(state);
+     }catch(e){
+       if(m!==duel)return;
+       if(e.status===404||e.status===403){
+         end46({winner:-1,reason:'expired',round:m.room.round,health:s?.lives,opponent:m.room.opponent});return;
+       }
+       if(e.status===400||e.status===409){m.request=null;m.error=e.message}
+       else m.error='Reconnecting… Your move will retry.';
+       if(sel('#signal46'))sel('#signal46').textContent=m.error;
+       status46();schedule46(m,2600);
+     }finally{m.busy=false}
+   }
+   function status46(){
+     const r=duel?.room;if(!r||!s||!sel('#keepStatus45'))return;
+     const pending=duel.request?.action,wait=r.locked||pending;
+     sel('#keepStatus45').textContent=duel.error||('Duel '+r.code+' · '+(r.phase==='battle'?'In battle':r.rivalLocked?'Rival ready':'Planning'));
+     const show46=(q,value)=>{const e=sel(q);if(e&&e.textContent!==value)e.textContent=value};
+     show46('#wave41','Wave '+r.round);
+     show46('#hits41','Rival ♥ '+r.opponent);
+     const launch=find('launch');if(!launch)return;
+     const claim=r.locked&&!pending&&r.remaining===0;
+     const clock=r.remaining==null?'':' · '+Math.ceil(r.remaining/1000)+'s';
+     const msg=claim?'Claim victory':pending?(duel.error?'Reconnecting…':'Sending…'):r.locked?'Waiting for rival'+clock:
+       s.mode==='attack'?'Defend your gate':!hasFighter44(s)?'Build a fighter first':'Plan attack · '+budget(r.round)+' energy';
+     if(launch.textContent!==msg)launch.textContent=msg;
+     launch.disabled=!!(!claim&&(asking||wait||s.mode!=='ready'||!hasFighter44(s)));
+     launch.dataset.claim=claim?'yes':'no';
+   }
+   function update46(r){
+     const m=duel,prev=m.room;
+     m.room=r;
+     if(r.phase==='ended'){end46(r);return}
+     if(r.phase==='lobby'){
+       if(!sel('.roomCode46'))waiting46();else sel('#signal46').textContent='Waiting for your opponent…';
+     }else{
+       if(!s){
+         endless=true;issue='';fileNo=0;
+         const old=m.board;
+         if(!old&&r.round>1){end46({...r,winner:-1,reason:'expired'});return}
+         id=p.owned.includes(old?.id)?old.id:p.wear;
+         d.classList.add('dueling46');begin(old);
+         say('Select a defender and build on the grass. Then plan your attack.');
+       }
+       if(r.phase==='battle'&&!r.locked&&s.mode==='ready'&&s.wave===r.round-1&&!m.request){
+         stash46();
+         game.launch(r.incoming);
+         slot=-1;rosterOpen=false;menu();c.start();
+         say('Incoming · '+label46(r.incoming)+'   /   Sent · '+label46(r.own));
+       }else if(r.phase==='plan'&&!r.locked&&r.round>s.wave&&prev.phase==='battle'){
+         m.order=null;slot=-1;rosterOpen=false;menu();
+         say('Wave '+s.won+' clear! +30 gold. Build or upgrade, then choose another attack.');
+       }else if(r.phase==='plan'&&r.locked){
+         say('Attack ready · '+label46(r.own)+'. Waiting for the other player.');
+       }else if(r.phase==='battle'&&r.locked){
+         say('Wave complete. Waiting for your opponent’s result.');
+       }else if(r.phase==='plan'&&r.rivalLocked&&r.remaining!==null){
+         say('Your rival is ready. Lock in within '+Math.ceil(r.remaining/1000)+' seconds.');
+       }
+       status46();
+     }
+     stash46();
+     schedule46(m,m.request?80:s?.mode==='attack'?2800:1450);
+   }
+   // The guide uses the same stat functions and portraits as the board.
+   // Show the upcoming rotation in Endless and the incoming boss during a duel.
+   const moveIDs48=[0,-1,-4,-2,-3,ETERNAL,...crew.map((_,i)=>i).filter(i=>i&&i!==ETERNAL)];
+   const shade48=a=>emblems48[a.glyph][0];
+   function crest48(a){
+     const [tone,shape,detail]=emblems48[a.glyph];
+     return '<svg viewBox="-2 -2 28 28" width="27" height="27" aria-hidden="true" stroke-linejoin="round"><path d="'+shape+'" stroke="#fff3da" stroke-width="1.3" fill="'+tone+'"/>'+
+       (detail?'<path d="'+detail+'" fill="none" stroke="#302044" stroke-width="1.6" stroke-linecap="round"/>':'')+'</svg>';
+   }
+   function gallery48(start){
+     if(guard||choosing46)return;
+     const resume=s?.mode==='attack'&&!c.paused();
+     if(resume)c.pause();
+     const box=guard=document.createElement('dialog');
+     box.className='game41 keep41 gallery48';box.setAttribute('aria-labelledby','moveTitle48');
+     box.innerHTML='<header><h2 id="moveTitle48">Level 5 moves</h2>'+closeBtn()+'</header>'+
+      '<div class="lesson48"><div class="browse48"><input type="search" placeholder="Find a hero or move" aria-label="Find a hero or move" autocomplete="off"><div class="names48" role="group" aria-label="Defenders"></div></div>'+
+      '<section class="show48"></section></div>';
+     const names=box.querySelector('.names48'),search=box.querySelector('input'),panel=box.querySelector('.show48');
+     const access=n=>n<0||p.owned.includes(n);
+     const sort=moveIDs48.slice().sort((a,b)=>Number(access(b))-Number(access(a)));
+     let selected=start,frame=0,play=()=>{};
+     function renderNames(){
+       const q=search.value.trim().toLowerCase();
+       const pool=sort.filter(n=>{
+         const a=move48(n);return (a.hero+' '+a.name+' '+(n<0?'Specialist':crew[n][1])).toLowerCase().includes(q);
+       });
+       names.innerHTML=pool.map(n=>{
+         const a=move48(n);
+         return btn('view48',face44(n)+'<span><b>'+esc(a.hero)+'</b><small>'+esc(a.name)+'</small></span>','',
+           'data-hero="'+n+'" aria-label="'+esc(a.hero+' · '+a.name)+'" aria-pressed="'+(selected===n)+'"');
+       }).join('')||'<small role="status">No matches. Try another name.</small>';
+       names.scrollTop=names.scrollLeft=0;
+       if(q&&pool.length&&!pool.includes(selected))show(pool[0]);
+     }
+     function show(n){
+       selected=n;cancelAnimationFrame(frame);
+       for(const button of names.querySelectorAll('button'))button.setAttribute('aria-pressed',String(+button.dataset.hero===n));
+       const a=move48(n),power=spellPower48(a,n,p),tone=shade48(a);
+       panel.style.setProperty('--move',tone);
+       const status=n<0?'Specialist':access(n)?'In your collection':n===ETERNAL?'Eternal companion':journalCatalog[journalIndex(n)].title;
+       const targetCount=Math.min(3,a.limit);
+       const src=[70,107],points=[[288,106],[348,82],[337,137]].slice(0,targetCount);
+       panel.innerHTML='<div class="name48" aria-live="polite"><div>'+crest48(a)+'</div><div><small>'+esc(a.hero)+' · '+esc(status)+'</small><h3>'+esc(a.name)+'</h3></div></div>'+
+        '<div class="scene48" aria-hidden="true"><div class="caster48">'+face44(n)+'</div>'+
+        points.map(([x,y],j)=>'<div class="dummy48" style="left:'+x/4+'%;top:'+y/1.8+'%">'+art47([5,4,7][j])+'</div>').join('')+
+        '<canvas width="1000" height="450"></canvas></div>'+
+        '<div class="facts48"><b>'+power+' damage</b><b>'+a.seconds+'s recharge</b><b>'+a.limit+(a.limit===1?' target':' targets max')+'</b></div>'+
+        '<p>'+a.area+'. '+a.detail+'</p><div class="foot48"><small>Upgrade '+esc(a.hero)+' to level 5. The move fires automatically when ready.</small>'+
+        (reduced()?'':btn('replay48','Replay','gold41'))+'</div>';
+       const surface=panel.querySelector('canvas'),context=surface.getContext('2d');
+       const caster=panel.querySelector('.caster48'),foes=panel.querySelectorAll('.dummy48');
+       context.setTransform(2.5,0,0,2.5,0,0);
+       function draw(f){
+         context.clearRect(0,0,400,180);
+         if(f<=1)flight48(context,a,src,points[0],f);
+         else impact48(context,a,src,points,Math.min(1,f-1));
+       }
+       play=()=>{
+         cancelAnimationFrame(frame);
+         if(reduced()){draw(.7);return}
+         const start=performance.now();
+         function tick(now){
+           if(!box.open)return;
+           const t=Math.max(0,(now-start)/880);
+           if(t>=2.35){draw(.72);return}
+           if(t<=2)draw(t);
+           else context.clearRect(0,0,400,180);
+           caster.style.transform='translateY('+(-11*Math.sin(Math.min(1,t)*pi48))+'%) rotate('+(-9*Math.sin(Math.min(1,t*1.3)*tau48))+'deg)';
+           for(const foe of foes){
+             const hit=Math.sin(pi48*Math.min(1,Math.max(0,(t-1)*2)));
+             foe.style.transform='translateX('+hit*16+'%) rotate('+hit*9+'deg)';
+             foe.style.filter='brightness('+(1+hit*1.2)+')';
+           }
+           frame=requestAnimationFrame(tick);
+         }
+         frame=requestAnimationFrame(tick);
+       };
+       play();
+     }
+     function close(){
+       cancelAnimationFrame(frame);box.close();box.remove();guard=null;
+       if(resume&&c.paused()&&!document.hidden)c.pause();
+     }
+     box.onkeydown=e=>e.stopPropagation();
+     box.oncancel=e=>{e.preventDefault();close()};
+     box.onclick=e=>{
+       const b=e.target.closest('[data-go]');if(!b)return;
+       if(b.dataset.go==='exit')return close();
+       if(b.dataset.go==='view48')return show(+b.dataset.hero);
+       if(b.dataset.go==='replay48')play();
+     };
+     search.oninput=renderNames;
+     document.body.append(box);renderNames();show(start);
+     box.showModal();
+     const selectedButton=names.querySelector('[aria-pressed=true]');
+     selectedButton?.focus({preventScroll:true});
+     selectedButton?.scrollIntoView({block:'nearest',inline:'nearest'});
+   }
+   function moveButton48(t){
+     const a=move48(t.id),max=active48(t);
+     return btn('gallery48','<span class="sigArt48">'+crest48(a)+'</span><span><small>'+(max?'Signature move':'Unlocks at level 5')+'</small><strong>'+esc(a.name)+'</strong></span><span class="watch48">Preview</span>',
+       'sig48','style="--move:'+shade48(a)+'" aria-label="Preview '+esc(a.name)+'"');
+   }
+   function movePanel48(t){
+     const a=moveStats48(t,p),max=active48(t);
+     return '<div class="movePanel48" style="--move:'+shade48(a)+'">'+moveButton48(t)+
+       (max?'<div class="status48"><span>Auto</span><b id="rest48">Ready</b></div><div class="cool48"><i></i></div>':'')+
+       '<small>'+a.damage+' damage · '+a.seconds+'s recharge</small><p>'+a.area+'. '+a.detail+'</p></div>';
+   }
+   function charge48(){
+     const selected=current(),label=sel('#rest48');
+     for(const t of s.towers){
+       if(!t||!active48(t))continue;
+       const left=Math.ceil((t.rest48||0)*10),b=tiles[t.slot];
+       const pct=100-Math.ceil(100*left/(move48(t.id).seconds*10));
+       if(b.dataset.charge!==String(pct)){
+         b.dataset.charge=String(pct);b.style.setProperty('--charge',pct+'%');
+       }
+       b.classList.toggle('winding48',!!t.wind48);
+       b.classList.toggle('boosted48',t.haste48>0);
+       if(t===selected&&label){
+         const text=t.wind48?'Casting':left?(left/10).toFixed(1)+'s':'Ready';
+         if(label.textContent!==text)label.textContent=text;
+         const bar=label.parentNode.nextElementSibling.firstElementChild;
+         if(bar.style.width!==pct+'%')bar.style.width=pct+'%';
+       }
+     }
+   }
+
+   function fieldGuide47(){
+     if(guard||choosing46)return;
+     const wave=s?Math.max(1,s.wave+(s.mode==='ready'?1:0)):1;
+     const resume=s?.mode==='attack'&&!c.paused();
+     if(resume)c.pause();
+     const rival=s?.mode==='attack'&&duel&&(s.mobs.some(m=>m.raid&&m.k===3&&m.hp>0)||s.pending.includes(code47(3,true)));
+     const initial=rival?s.raidLevel-1:boss47(wave);
+     const tabText=i=>wave>10?'W. '+previewWave47(wave,i):'Lv. '+(i+1);
+     const tabLabel=i=>wave>10?'Wave '+previewWave47(wave,i)+', level 5':'Level '+(i+1);
+     const box=guard=document.createElement('dialog');
+     box.className='game41 codex47';box.setAttribute('aria-labelledby','guideTitle47');
+     box.innerHTML=`<header><h2 id="guideTitle47">Enemy guide</h2>${closeBtn()}</header>
+       <div class="book47">
+       <div class="foeTabs47" role="group" aria-label="Preview each boss level">
+          ${bosses47.map((b,i)=>btn('level'+i,art47(3,i)+'<span>'+tabText(i)+'</span>','','aria-label="'+tabLabel(i)+', '+b.name+'"')).join('')}
+       </div><div id="page47" aria-live="polite"></div>
+       <p class="foot47">Each gate starts with 25 HP. Every second wave brings a boss. After wave 10, bosses rotate at level 5 and enemy health keeps rising. Rival squads have red flags.</p>
+       </div>`;
+     const tabs=Array.from(box.querySelectorAll('.foeTabs47 button'));
+     function show(i){
+       const raid=!!rival&&initial===i,boss=bosses47[i];
+       const stage=raid?wave:wave>10?previewWave47(wave,i):2*i+2;
+       const tier=raid?s.raidLevel:level47(stage);
+       const stats=(k,z)=>{
+         const hp=health47(stage,tier,z,raid);
+         return '<span class="foeStats47"><b>'+num(hp)+' HP</b>'+(z.skill==='shell'?'<b class="shieldText47">+'+num(Math.round(hp*.34))+' shield</b>':'')+'<b>−'+damage47(k,tier)+' gate HP</b></span>';
+       };
+       tabs.forEach((tab,j)=>tab.setAttribute('aria-pressed',i===j?'true':'false'));
+       box.querySelector('#page47').innerHTML=`<div class="bigBad47" style="--tier:${levelTones47[tier-1]}">${art47(3,i)}<div>
+         <small>${raid?'RIVAL · ':''}WAVE ${stage} &nbsp; / &nbsp; LEVEL ${tier} BOSS</small><h3>${boss.name}</h3>
+         ${stats(3,boss)}<p>${boss.note}</p></div></div>
+         <div class="family47"><h3>${raid?'Rival squad':'Regular mobs'}</h3><span>Level ${tier} · Wave ${stage} stats</span></div>
+         <div class="bestiary47">${roster47.map((mob,k)=>mob?`<article>${art47(k)}<div><strong>${mob.name}</strong>${stats(k,mob)}<p>${mob.note}</p></div></article>`:'').join('')}</div>`;
+     }
+     function close(){
+       box.close();box.remove();guard=null;
+       if(resume&&c.paused()&&!document.hidden)c.pause();
+     }
+     box.oncancel=e=>{e.preventDefault();close()};
+     box.onkeydown=e=>e.stopPropagation();
+     box.onclick=e=>{
+       const button=e.target.closest('button');if(!button)return;
+       if(button.dataset.go==='exit')return close();
+       if(tabs.includes(button))show(tabs.indexOf(button));
+     };
+     document.body.append(box);show(initial);box.showModal();
+     tabs[initial].focus({preventScroll:true});
+   }
+   let lastThreat47='',threatChip47,lastBossHP47;
+   function threat47(){
+     const chip=threatChip47;if(!chip)return;
+     const active=s.mode==='attack',wave=Math.max(1,s.wave+(s.mode==='ready'?1:0));
+     const liveBoss=active?s.mobs.find(x=>x.k===3&&x.hp>0):null;
+     const soon=active?s.pending.find(n=>kind47(n)===3):(wave%2?null:3);
+     const boss=!!liveBoss||soon!=null,raid=liveBoss?liveBoss.raid:!!(soon&4);
+     const tier=liveBoss?.level||(raid?s.raidLevel:level47(wave));
+     const species=liveBoss?.boss??(raid?tier-1:boss47(wave));
+     const key=[wave,active,tier,species,boss,raid,liveBoss?.id].join();
+     const hp=liveBoss?liveBoss.hp+liveBoss.shield:0;
+     if(lastThreat47===key&&lastBossHP47===hp)return;
+     lastBossHP47=hp;
+     if(lastThreat47!==key){
+       lastThreat47=key;
+       const face=boss?3:kind47(wave47(wave)[0]);
+       const line=boss?bosses47[species].name:active?'On the road':'Wave '+wave;
+       chip.style.setProperty('--tier',levelTones47[tier-1]);
+       chip.classList.toggle('warn47',boss);
+       chip.innerHTML=art47(face,species)+'<span><strong>Lv. '+tier+' · '+line+'</strong><small>'+(boss?(raid?'Rival boss':'Boss')+' · ':'')+'Enemy guide</small></span>';
+       chip.setAttribute('aria-label','Enemy guide. '+(boss?'Boss '+line+'. ':'')+'Level '+tier+'. Wave '+wave+'.');
+     }
+     if(liveBoss){
+       const cap=liveBoss.max+Math.round(species===1?liveBoss.max*.34:0);
+       chip.style.setProperty('--hp',Math.min(100,100*hp/cap)+'%');
+       const title=(raid?'Rival ':'')+'Boss · '+num(hp)+' HP';
+       const label=chip.querySelector('small');if(label.textContent!==title)label.textContent=title;
+     }else chip.style.setProperty('--hp','0%');
+   }
+
+   function choose46(){
+     const m=duel,r=m.room,limit=budget(r.round),order=m.order?.length===9?m.order.slice():[0,0,0,0,0,0,0,0,1];
+     const box=choosing46=document.createElement('dialog');
+     box.className='game41 raid46 planBox47';box.setAttribute('aria-labelledby','raidTitle46');
+     box.innerHTML=`<header><h2 id="raidTitle46">Plan your attack</h2>${closeBtn()}</header>
+       <div class="plan46"><div class="planTop46"><div><small>WAVE ${r.round}</small><b>Rival gate · ${r.opponent} / ${gateHP47} HP</b></div>
+       <div class="energy46" aria-live="polite"></div></div>
+       <div class="armyLevel47"><div><strong>Squad level</strong><small>Each level adds 20% base HP for 1 extra energy.</small></div>
+         <div role="group" aria-label="Squad level">${bosses47.map((_,i)=>btn('up'+i,String(i+1),'','aria-label="Squad level '+(i+1)+'"')).join('')}</div>
+       </div>
+       <div class="squads46">${[0,1,2,4,5,6,7,3].map(i=>`<div class="unit46 u${i}"><span class="pic46">${art47(i)}</span>
+         <div><strong>${squad46[i].name}</strong><span class="price46">${squad46[i].cost} ⚡</span><small></small></div>
+         <div class="stepper46">${btn('less'+i,'−','',`aria-label="Remove ${squad46[i].name}"`)}<b id="count46-${i}">0</b>${btn('more'+i,'+','',`aria-label="Add ${squad46[i].name}"`)}</div></div>`).join('')}</div>
+       <div class="footer47"><p class="army46" role="status"></p>
+       <div class="send46">${btn('undo46','Clear')+btn('send46','Answer to attack','gold41')}</div></div></div>`;
+     const query=x=>box.querySelector(x),key=x=>query('[data-go="'+x+'"]');
+     function refresh(){
+       const tier=order[8],left=limit-spent(order),empty=!order.slice(0,8).some(Boolean);
+       query('.energy46').textContent=left+' / '+limit+' energy';
+       query('.army46').textContent=!empty?'Sending · '+label46(order):'Add at least one squad. Energy refills every wave.';
+       key('send46').disabled=empty;
+       key('undo46').disabled=left===limit;
+       bosses47.forEach((b,i)=>{
+         const button=key('up'+i),cost=i-(tier-1);
+         button.setAttribute('aria-pressed',tier===i+1?'true':'false');
+         button.disabled=left-cost<(empty?1:0);button.title='Level '+(i+1)+' · '+b.name;
+       });
+       squad46.forEach((unit,i)=>{
+         const row=query('.unit46.u'+i);
+         if(i===3){
+           row.querySelector('.pic46').innerHTML=art47(3,tier-1);
+           row.querySelector('strong').textContent=bosses47[tier-1].name;
+         }
+         row.classList.toggle('sent47',order[i]>0);
+         const hp=health47(r.round,tier,species47(i,tier-1),true);
+         row.querySelector('small').textContent=(i===3?'Boss':unit.tag)+' · '+damage47(i,tier)+' dmg'+(unit.count>1?' each':'');
+         row.title=(i===3?bosses47[tier-1]:unit).note+' '+num(hp)+' HP each.';
+         query('#count46-'+i).textContent=order[i];
+         key('less'+i).disabled=order[i]===0;
+         key('more'+i).disabled=left<unit.cost||order[i]>=8;
+       });
+     }
+     function hide(){m.order=order;box.close();box.remove();choosing46=null;stash46()}
+     box.onkeydown=e=>e.stopPropagation();box.oncancel=e=>{e.preventDefault();hide()};
+     box.onclick=e=>{
+       const b=e.target.closest('[data-go]');if(!b||b.disabled)return;
+       const a=b.dataset.go;
+       if(a==='exit'){hide();return}
+       if(a==='send46'){
+         hide();asking=true;status46();
+         return studio43.gate('Duel · Wave '+r.round,deck,bonus=>{
+           asking=false;if(!d.open||duel!==m)return;
+           if(bonus)s.gold+=15;
+           queue46('lock',{order});menu();stats();status46();
+           say((bonus?'First try! +15 gold. ':'')+'Sending your attack…');
+         },()=>{asking=false;status46();sync46()});
+       }
+       if(a==='undo46'){order.fill(0);order[8]=1}
+       else if(a.startsWith('up'))order[8]=Number(a.at(-1))+1;
+       else order[Number(a.at(-1))]+=a.startsWith('more')?1:-1;
+       refresh();
+     };
+     document.body.append(box);refresh();box.showModal();key('more0').focus({preventScroll:true});
+   }
+   function end46(r){
+     const won=duel?.room.side===r.winner,draw=r.winner===-1,expired=r.reason==='expired';
+     const title=expired?'Duel unavailable':draw?'Both gates fell':won?'Victory!':'Your gate fell';
+     const result=expired?'The room expired or your tab lost its checkpoint. Host a new duel to play again.':
+       r.reason==='left'?'Your opponent left the duel.':r.reason==='timeout'?'The waiting period ended.':
+       draw?'Both gates fell in the same wave. It’s a draw.':won?'Your attack broke through. Your gate held.':'Your opponent defended their gate.';
+     c.reset();clearSeat();stop46();s=game=null;runningSave=false;
+     d.classList.remove('play44','attacking44','paused41','dueling46');d.classList.add('files45');
+     d.innerHTML=`<header><h2>Lantern Keep · Duel</h2>${closeBtn()}</header><section class="waiting46 end46">
+       ${atlas44(won?4:8)}<small>WAVE ${r.round}</small><h3>${r.reason==='timeout'&&!won?'Time’s up':title}</h3><p>${result}</p>
+       ${expired?'':`<div class="score46"><span>You <b>♥ ${r.health}</b></span><span>Rival <b>♥ ${r.opponent}</b></span></div>`}
+       <div>${btn('duel46','New duel','gold41')} ${btn('again','Solo games')}</div></section>`;
+     d.scrollTop=0;find('duel46').focus({preventScroll:true});
+   }
+   function exit46(){
+     const match=duel;
+     function leave(){
+       const lobby=match.room.phase==='lobby';
+       c.stop();clearSeat();stop46();
+       send46(match.token,match.code,'leave').catch(()=>{});
+       if(lobby)lobby46();else ui.close(true);
+     }
+     if(match.room.phase==='lobby'){leave();return true}
+     const resume=s?.mode==='attack'&&!c.paused();
+     if(resume)c.pause();
+     const stay=()=>{if(resume&&c.paused()&&!document.hidden)c.pause()};
+     prompt45('Leave this duel?','Leaving ends the match and gives your opponent the win. Your solo files will stay unchanged.',[
+       ['stay','Keep playing','',stay],['leave','Leave duel','danger45',leave]
+     ],stay);
+     return true;
+   }
+   function command46(cmd){
+     if(cmd==='duel46'){s=game=null;lobby46();return true}
+     if(cmd==='files46'){stop46();selectMode();return true}
+     if(cmd==='resume46'){const m=drafts();if(m)connect46('state',m.code,m);return true}
+     if(cmd==='host46'){connect46('host');return true}
+     if(!duel)return false;
+     if(cmd==='copy46'){
+       const code=duel.code;
+       Promise.resolve().then(()=>navigator.clipboard.writeText(code)).then(()=>{if(find('copy46'))find('copy46').textContent='Code copied'}).catch(()=>{if(find('copy46'))find('copy46').textContent='Select the code above to copy it'});
+       return true;
+     }
+     if(cmd==='leave46'){exit46();return true}
+     if(!s)return true;
+     if(cmd==='launch'&&find('launch')?.dataset.claim==='yes'){queue46('claim');return true}
+     if(duel.request||duel.room.locked||s.mode==='end')return true;
+     if(cmd==='launch'){
+       if(s.mode==='ready'&&hasFighter44(s)&&duel.room.phase==='plan')choose46();
+       return true;
+     }
+     return false;
+   }
+
+   const modeText=()=>duel?'Duel':endless?'Endless':'Classic';
    const c=clock(ui,dt=>{
      game.step(dt);
      if(s.mode!=='attack'){
        c.stop();fx=[];redraw();
+       if(duel){
+         queue46('finish',{hp:s.lives});
+         menu();status46();say('Wave complete. Checking your opponent’s gate…');return;
+       }
        if(endless&&s.won>0){
          const user=read();
          if((user.endless43||0)<s.won){user.endless43=s.won;try{put(user)}catch{}}
        }
        if(s.mode==='end')finish();else{
          persist();menu();stats();
-         say('Wave '+s.won+' clear! +30 gold'+(s.bonus?' · +'+s.bonus+' bonus gold':'')+((s.wave+1)%5===0?' · Boss next!':''));
+         say('Wave '+s.won+' clear! +30 gold'+(s.bonus?' · +'+s.bonus+' bonus gold':'')+((s.wave+1)%2===0?' · '+bosses47[boss47(s.wave+1)].name+' next!':''));
          if(!quiet)sel('#wave41').animate([{scale:1},{scale:1.25,color:'#ffefab'},{scale:1}],570);
        }
      }
@@ -764,6 +1857,7 @@ const companions41=(()=>{
      label.title=issue||'Saved on this device. '+portable.message();
    }
    function persist(){
+     if(duel){stash46();return true}
      if(!live())return true;
      try{
        rev=store45(fileNo,rev,{endless,id,kit,speed:c.speed(),save:game.snapshot()});
@@ -803,6 +1897,7 @@ const companions41=(()=>{
    }
    d.beforeExit=()=>{
      if(guard)return true;
+     if(duel)return exit46();
      if(!live())return false;
      const resume=s.mode==='attack'&&!c.paused();
      if(resume)c.pause();
@@ -838,7 +1933,7 @@ const companions41=(()=>{
      const old=f.data&&!f.data.done;
      const detail=f.broken?'This file can’t be read. Starting a new game replaces it.':old?
        `This file holds a ${f.data.endless?'Endless':'Classic'} game at wave ${f.data.save.wave}. Pick a mode to permanently replace it.`:
-       'Build defenders on the grass and protect the gate. Answer a question to start each wave. A correct first try earns 15 extra gold.';
+       'Protect 25 gate HP. A boss attacks every second wave. Answer a question before each wave and earn 15 extra gold for a correct first try.';
      const choice=mode=>{
        if(!old&&!f.broken)return use45(f,false,mode);
        prompt45('Replace file '+f.n+'?',`The previous game will be lost. Start a new ${mode?'Endless':'Classic'} game in file ${f.n}?`,[
@@ -851,7 +1946,7 @@ const companions41=(()=>{
    }
    function begin(saved){
      stored=false;slot=hover=-1;kit=kits[saved?.kit]?saved.kit:0;cursor=1;seen='';fx=[];zoom=1;quiet=reduced();rosterOpen=false;
-     game=fortress(p,notify,endless,saved?.save);s=game.s;runningSave=true;
+     lastThreat47='';game=fortress(p,notify,endless,saved?.save);s=game.s;runningSave=!duel;
      d.classList.remove('files45');d.classList.add('play44');
      d.innerHTML=`<header><h2>${atlas44(8)}<span>Lantern Keep<small id="keepStatus45"></small></span></h2><div class="counters44">
        <b id="wave41"></b><b id="lives41"></b><b id="gold41"></b><b id="hits41"></b></div><div id="actions41"></div></header>
@@ -863,12 +1958,13 @@ const companions41=(()=>{
           </div><div class="units44"></div><canvas width="1600" height="960" aria-hidden="true"></canvas>
          </div>
         </div>
-        <div class="bottom44"><span id="hint44" role="status">Choose a card and tap a grass square to build.</span>
+        <div class="bottom44">${btn('guide47','','dangerChip47','title="Open the enemy guide"')}<span id="hint44" role="status">Choose a card and tap a grass square to build.</span>
           <div>${btn('minus','−','','aria-label="Zoom out"')}${btn('fit','Fit','','aria-label="Fit map"')}${btn('plus','+','','aria-label="Zoom in"')}</div>
         </div></div>
         <div class="shelf44"><div id="picker44"></div><div id="waveAction44"></div></div>
        </div>${c.cover()}`;
      tiles=Array.from(d.querySelectorAll('.tile44'));boardEl=sel('.map44');scroll=sel('.pan44');
+     threatChip47=find('guide47');
      layer=sel('.units44');canvas=sel('canvas');range=sel('.reach44');
      const grid=sel('.grid44');
      const which=e=>Number(e.target.closest('.tile44')?.dataset.go.slice(4));
@@ -889,7 +1985,7 @@ const companions41=(()=>{
      });
      s.towers.forEach((t,i)=>{if(t)tile(i)});
      setZoom(1);menu();redraw();d.scrollTop=0;
-     if(saved)message45();else persist();
+     if(duel)status46();else if(saved)message45();else persist();
      if(s.mode==='attack'){
        say('Wave '+s.wave+' restored. You can build or upgrade during the wave.');
        c.start();c.pause();
@@ -914,17 +2010,17 @@ const companions41=(()=>{
      const text=(q,v)=>{const e=sel(q);if(e&&e.textContent!==v)e.textContent=v};
      const k=[s.mode,s.wave,s.lives,s.gold,s.kills].join();
      if(k===seen)return;seen=k;
-     text('#wave41','Wave '+s.wave+(endless?' / ∞':' / 10'));
-     text('#lives41','♥ '+s.lives+' / 10');
+     text('#wave41',duel?'Wave '+duel.room.round:'Wave '+s.wave+(endless?' / ∞':' / 10'));
+     text('#lives41','♥ '+s.lives+' / '+gateHP47);
      text('#gold41','◆ '+s.gold+' gold');
-     text('#hits41',s.kills+(s.kills===1?' KO':' KOs'));
+     if(!duel)text('#hits41',s.kills+(s.kills===1?' KO':' KOs'));
      const u=find('upgrade'),t=current();
-     if(u&&t)u.disabled=t.level>=3||s.gold<upgradeCost(t)||(!hasFighter44(s)&&s.gold-upgradeCost(t)<60);
+     if(u&&t)u.disabled=active48(t)||s.gold<upgradeCost(t)||(!hasFighter44(s)&&s.gold-upgradeCost(t)<60);
      if(t&&find('sell'))find('sell').disabled=t.type!==5&&s.towers.filter(o=>o&&o.type!==5).length===1&&s.gold+Math.floor(.7*t.cost)<60;
      kits.forEach((spec,i)=>find('kit-'+i)?.classList.toggle('poor44',s.gold<spec.cost));
      if(find('launch')){
        find('launch').disabled=asking||s.mode!=='ready'||!hasFighter44(s);
-       text('[data-go="launch"]',actionLabel());
+       if(duel)status46();else text('[data-go="launch"]',actionLabel());
      }
    }
    function preview(i){
@@ -939,7 +2035,11 @@ const companions41=(()=>{
    function tile(i){
      const t=s.towers[i],b=tiles[i];
      b.classList.toggle('built44',!!t);
-     b.setAttribute('aria-label',t?name(t)+' level '+t.level+' at '+coord44(i)+'. Manage':'Build at '+coord44(i));
+     b.classList.toggle('max48',!!t&&active48(t));
+     b.classList.remove('winding48','boosted48');delete b.dataset.charge;
+     if(t&&active48(t))b.style.setProperty('--move',shade48(move48(t.id)));
+     else{b.style.removeProperty('--move');b.style.removeProperty('--charge')}
+     b.setAttribute('aria-label',t?name(t)+' level '+t.level+' at '+coord44(i)+(active48(t)?'. '+move48(t.id).name:'')+'. Manage':'Build at '+coord44(i));
      b.style.setProperty('--tone',t?kits[t.type].tone:'#ecffbb');
      b.innerHTML=t?face44(t.id)+`<b>${['➶','❄','✹','➤','✦','◆','✧'][t.type]}${t.level}</b>`:'';
    }
@@ -956,15 +2056,18 @@ const companions41=(()=>{
        list.innerHTML=`<div class="title44">${back}<strong>Companion</strong></div>
         <div class="picks44">${p.owned.filter(k=>crew[k]).map(k=>btn('pick-'+k,face44(k)+`<span>${esc(crew[k][0])}</span><small>${families[element(k)]} · ${['Guard','Ranger','Mystic','Healer'][role(k)]}</small>`,'',`aria-pressed="${id===k}" title="${esc(towerGifts[role(k)]+' · '+gifts43[element(k)])}"`)).join('')}</div>`;
      }else if(t){
-       const k=kits[t.type],up=upgradeCost(t),r=radius(t);
+       const k=kits[t.type],up=upgradeCost(t),r=radius(t),max=active48(t),next=t.level+1;
        const details=z=>z.type===5?'+'+payout44(z)+' gold per wave':damage44(z,p)+' damage · '+num44(radius(z)/48)+' tiles'+(k.push?' · '+num44(k.push*(1+.2*(z.level-1))/48)+' push':z.type===6?' · +'+mark44(z)+' gold':'');
        list.innerHTML=`<div class="title44">${back}<strong>Tile ${coord44(slot)}</strong></div>
          <div class="manage44" style="--tone:${k.tone}"><div class="hero44">${face44(t.id)}
-         <div><strong>${esc(name(t))}</strong><small>Level ${t.level} / 3</small></div></div>
+         <div><strong>${esc(name(t))}</strong><small>Level ${t.level} / 5</small>
+           <div class="steps48" aria-hidden="true">${Array.from({length:5},(_,i)=>'<i class="'+(t.level>i?'lit':'')+'"></i>').join('')}</div>
+         </div></div>
          <p>${esc(powerText(t))}</p>
-         <b>${details(t)}</b>${t.level<3?`<small>Next · ${details({...t,level:t.level+1})}</small>`:''}
-         <div class="edit44">${btn('upgrade',t.level===3?'Max level':'Upgrade'+coin(up),'gold41',t.level===3?'disabled':'')}
-         ${r?btn('aim','Target · '+(t.strong?'Strongest':'First')):''}${btn('sell','Sell +'+Math.floor(.7*t.cost)+' gold','sell44')}</div>
+         <b>${details(t)}</b>${t.level<cap48?`<small>Next · ${details({...t,level:t.level+1})}</small>`:''}
+         ${max?'':btn('upgrade','Upgrade to Lv. '+next+coin(up),'gold41 up48','aria-label="Upgrade to level '+next+' for '+up+' gold"')}
+         ${movePanel48(t)}
+         <div class="edit44">${r?btn('aim','Target · '+(t.strong?'Strongest':'First')):''}${btn('sell','Sell +'+Math.floor(.7*t.cost)+' gold','sell44')}</div>
          </div>`;
      }else{
        const k=kits[kit];
@@ -974,18 +2077,39 @@ const companions41=(()=>{
           <strong>${z.name}</strong><small>${z.text}</small>`,
           'card44 kind'+i,`aria-label="${z.name}, ${z.cost} gold, ${z.text}" aria-pressed="${kit===i}" title="${z.info}" style="--tone:${z.tone}"`)).join('')}
           ${btn('swap',`<span class="face44">${face44(id)}</span><strong>${esc(crew[id][0])}</strong><small>Swap hero</small>`,'card44 swap44','aria-label="Swap companion for Arrow, Frost and Flare"')}</div>
-         <div class="info44">${esc(kit<3?powerText({id,type:kit}):k.info)}</div>`;
+         <div class="info44">${esc(kit<3?powerText({id,type:kit}):k.info)}</div>
+         ${moveButton48({id:gear(kit),type:kit,level:1})}`;
      }
      list.scrollTop=restore?oldTop:0;
      if(!find('launch'))action.innerHTML=btn('launch',actionLabel(),'start41');
      sel('.chosen44')?.classList.remove('chosen44');
      if(t)tiles[slot].classList.add('chosen44');
-     preview(hover);seen='';stats();
-     if(restore)find(restore)?.focus({preventScroll:true});
+     preview(hover);seen='';stats();charge48();
+     if(restore){
+       const el=find(restore);
+       el?.focus({preventScroll:true});
+       if(el&&el.disabled)find('gallery48')?.focus({preventScroll:true});
+     }
    }
 
    function notify(kind,x){
      if(quiet)return;
+     if(kind==='special'){
+       fx.push({signature48:true,...x,time:s.time,life:impactTime48});
+       if(x.bonus)fx.push({x:x.src[0],y:x.src[1],text:'+'+x.bonus+' gold',tone:'#ffea75',time:s.time,life:.93});
+       const actor=tiles[x.slot]?.firstElementChild;
+       actor?.animate([{scale:1.18,translate:'0 -12%'},{scale:.94,translate:'0 4%',offset:.55},{scale:1,translate:'0 0'}],270);
+       return;
+     }
+     if(kind==='boss'){
+       sel('#wave41')?.animate([{color:'#ffe39c'},{color:'#ff8d8d',scale:1.1},{scale:1}],620);
+       return;
+     }
+     if(kind==='mend'||kind==='shatter'){
+       const heal=kind==='mend';
+       if(fx.length<190)fx.push({x:x.pos[0],y:x.pos[1],time:s.time,life:heal?.62:.38,tone:heal?'#91ffb0':'#7edbff',size:heal?88:48,count:heal?8:13});
+       return;
+     }
      if(kind==='shoot'){
        const face=tiles[x.slot]?.firstElementChild;
        face?.animate([{translate:'0 0'},{translate:'0 -18%',rotate:'-10deg',scale:1.18,offset:.42},{translate:'0 0'}],265);
@@ -1002,18 +2126,24 @@ const companions41=(()=>{
      if(kind==='push')return;
      const kill=kind==='kill',leak=kind==='leak';
      if(fx.length<190)fx.push({x:u,y:v,time:s.time,life:kill?.79:.38,tone:kill?'#ffe86e':leak?'#ff776c':kits[x.type].tone,
-       text:kill?'+'+x.loot:leak?'−'+[1,1,2,5][x.k]+' ♥':'',size:sz[x.type],type:x.type,count:x.type===0?5:13});
+       text:kill?'+'+x.loot:leak?'−'+damage47(x.k,x.level)+' ♥':'',size:sz[x.type],type:x.type,count:x.type===0?5:13});
    }
    function redraw(){
-     stats();const dead=new Set(layer.children);
+     stats();threat47();charge48();const dead=new Set(layer.children);
      for(const m of s.mobs){
        if(!m.node){
-         const e=m.node=document.createElement('div');e.className='mob41 mob'+m.k;
-         e.innerHTML=bar(m.hp,m.max)+monster(m.k);e.setAttribute('aria-hidden','true');layer.append(e);
+         const e=m.node=document.createElement('div');e.className='mob41 mob'+m.k+(m.raid?' raidMob46':'');
+         const tier=levelTones47[m.level-1];e.style.setProperty('--tier',tier);
+         e.innerHTML=bar(m.hp,m.max)+'<b class="rank47">'+m.level+'</b>'+art47(m.k,m.boss);
+         e.setAttribute('aria-hidden','true');layer.append(e);
        }
        const e=m.node;dead.delete(e);
        e.style.left=m.pos[0]/12+'%';e.style.top=m.pos[1]/7.2+'%';
        e.firstChild.firstChild.style.width=100*m.hp/m.max+'%';
+       e.classList.toggle('exposed48',m.exposed48>0);
+       e.classList.toggle('guarded47',m.shield>0);
+       e.classList.toggle('healed47',m.pulse>0);
+       e.classList.toggle('rushing47',m.rush);
        e.classList.toggle('marked44',m.mark>0);e.classList.toggle('push44',m.back>0);
        e.style.filter=m.hit?'brightness(1.8)':m.slow?'drop-shadow(0 0 6px #99ffff) hue-rotate(72deg)':'';
        if(m.lastX!==undefined&&m.lastX!==m.pos[0])e.lastElementChild.style.scale=m.lastX>m.pos[0]?'1 1':'-1 1';
@@ -1039,6 +2169,9 @@ const companions41=(()=>{
    }
    d.action=cmd=>{
      if(guard||asking)return;
+     if(cmd==='guide47')return fieldGuide47();
+     if(cmd==='gallery48')return gallery48(s?(current()?.id??gear(kit)):p.wear);
+     if(command46(cmd))return;
      if(c.act(cmd)){if(cmd==='pause'||cmd==='speed')persist();return}
      if(cmd==='again'){selectMode();return}
      if(!runningSave&&/^(new|load)-[123]$/.test(cmd)){
@@ -1079,7 +2212,13 @@ const companions41=(()=>{
        const t=current(),at=slot;
        if(!game.manage(at,a))return;
        if(a==='sell'){slot=-1;say('Sold for '+Math.floor(.7*t.cost)+' gold.')}else if(a==='upgrade')say(name(t)+' reached level '+t.level+'.');
-       tile(at);menu(a==='sell'?'kit-'+kit:cmd);persist();return;
+       const unlock=a==='upgrade'&&active48(t);
+       tile(at);menu(a==='sell'?'kit-'+kit:unlock?'gallery48':cmd);persist();
+       if(unlock){
+         say(move48(t.id).name+' unlocked! It fires automatically.');
+         if(!quiet)tiles[at].animate([{scale:1},{scale:1.48,filter:'brightness(1.65)',offset:.37},{scale:1}],510);
+       }
+       return;
      }
      if(a==='launch'&&s.mode==='ready'&&hasFighter44(s)){
        asking=true;
@@ -1087,12 +2226,12 @@ const companions41=(()=>{
          asking=false;if(!d.open||s.mode!=='ready')return;
          if(bonus)s.gold+=15;
          game.launch();if(s.mode==='attack')c.start();slot=-1;rosterOpen=false;menu();persist();
-         say((bonus?'First try! +15 gold. ':'')+(s.wave%5===0?'Boss incoming! Protect the gate.':'You can build or upgrade during the wave.'));
+         say((bonus?'First try! +15 gold. ':'')+(s.wave%2===0?bosses47[boss47(s.wave)].name+' incoming!':'You can build or upgrade during the wave.'));
        },()=>{asking=false});
      }
    };
    d.addEventListener('keydown',e=>{
-     if(!live()||guard||asking||e.altKey||e.metaKey||e.ctrlKey||e.repeat||d.classList.contains('paused41'))return;
+     if((!live()&&(!duel||!s))||guard||asking||e.altKey||e.metaKey||e.ctrlKey||e.repeat||d.classList.contains('paused41'))return;
      if(/^[1-7]$/.test(e.key)){e.preventDefault();d.action('kit-'+(+e.key-1));focusCell(cursor,true)}
    });
    function selectMode(warning=''){
@@ -1104,7 +2243,7 @@ const companions41=(()=>{
        const state=broken?'Unavailable':!data?'Empty':done?(data.win?'Victory':'Game over'):saved.mode==='attack'?'In wave':'Building';
        const title=active?mode+' · Wave '+saved.wave:done?mode+' · '+data.won+' cleared':broken?'Unreadable save':'New adventure';
        const count=active?saved.towers.filter(Boolean).length:0;
-       const desc=active?`<span>♥ ${saved.lives} lives</span><span>◆ ${num(saved.gold)} gold</span><span>${count} tower${count===1?'':'s'}</span>`:done?
+       const desc=active?`<span>♥ ${restoredHP47(saved)} / ${gateHP47} HP</span><span>◆ ${num(saved.gold)} gold</span><span>${count} tower${count===1?'':'s'}</span>`:done?
          `${num(data.kills)} KOs · ${data.win?'Gate defended':'Gate fell'}`:broken?'Choose a different file or start over.':'Classic or Endless';
        return `<article class="${active?'used45':''}" aria-label="File ${n}">
         <div class="tag45"><strong>File ${n}</strong><span>${state}</span></div>
@@ -1115,9 +2254,15 @@ const companions41=(()=>{
         ${btn('new-'+n,active||broken?'Start over':'New game',active?'sub45':'','aria-label="'+(active||broken?'Start over in file ':'New game in file ')+n+'"')}</div>
        </article>`;
      }
-     d.innerHTML=`<header><h2>Lantern Keep</h2>${closeBtn()}</header>
-      <section class="choose45"><div class="head45"><div><small>Tower defence</small><h3>Choose a save file</h3></div><b>Best endless wave · ${num(read().endless43)}</b></div>
-        <p>${portable.active?'Autosaves on this device and syncs with your account.':'Guest saves stay in this browser on this device.'} Each wave uses your current question set.</p>
+     d.innerHTML=`<header><h2>Lantern Keep</h2><div>${btn('gallery48',crest48(move48(ETERNAL))+'Level 5 moves','help47 moves48')}${btn('guide47',art47(4)+'Enemy guide','help47')}${closeBtn()}</div></header>
+      <section class="choose45">
+        <button class="duelEntry46" type="button" data-go="duel46">
+          <span class="clash46">${atlas44(8)}<b>VS</b>${art47(3,4)}</span>
+          <span><strong>Duel <em>1 vs 1</em></strong><small>Send attackers to a friend’s gate and defend your own.</small></span>
+          <span class="enter46">${drafts()?'Return or play':'Host or join'}</span>
+        </button>
+        <div class="head45"><div><small>Tower defence</small><h3>Choose a save file</h3></div><b>Best endless wave · ${num(read().endless43)}</b></div>
+        <p>${portable.active?'Autosaves on this device and syncs with your account.':'Guest saves stay in this browser on this device.'} You have 25 HP. A boss attacks every second wave.</p>
         ${warning?'<p role="alert">'+esc(warning)+'</p>':''}
         <div class="slots45">${files.map(card45).join('')}</div>
         <div class="keys45"><span>1–7 &nbsp; Defenders</span><span>Arrows &nbsp; Move</span><span>Enter &nbsp; Build</span><span>P &nbsp; Pause</span></div>

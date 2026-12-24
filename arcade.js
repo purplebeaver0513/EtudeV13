@@ -528,7 +528,7 @@ const studyGuide=(()=>{
     return rank(map);
   }
   const encoded=x=>encodeURIComponent(x.code);
-  function drillButton(row,label='Practise this topic'){
+  function drillButton(row,label='Practice this topic'){
     return button('drill33:'+encoded(row),icon('play',16)+label,'pb-drill33');
   }
   function tile(row,high){
@@ -557,7 +557,7 @@ const studyGuide=(()=>{
       ${results.rows.length?`<label class="pb-filter33">Find a topic<input id="pb-filter33" type="search" placeholder="Subject or topic"></label>
        <div class="pb-rows33">${results.rows.map(row=>`<div class="pb-line33"><div><strong>${esc(row.label)}</strong><small>${esc(row.subject)}</small></div>
          <div><b>${row.pc}%</b> · ${row.h}/${row.n}<meter min="0" max="100" value="${row.pc}" aria-label="Accuracy"></meter></div>
-         ${drillButton(row,'Practise')}</div>`).join('')}</div><p id="pb-empty33" hidden>No matching topics.</p>`:
+         ${drillButton(row,'Practice')}</div>`).join('')}</div><p id="pb-empty33" hidden>No matching topics.</p>`:
         '<p>Play a quiz to get your first breakdown.</p>'}</div>
       ${totals(true).total?highlights(totals(true),'Everything Quiz',false):''}
       </div>`;
@@ -565,7 +565,7 @@ const studyGuide=(()=>{
   function practice(code){
     const [cat,title]=JSON.parse(decodeURIComponent(code));
     const group=studyCatalog.byID.get(cat);
-    if(!group)return notice('Choose another topic to practise.');
+    if(!group)return notice('Choose another topic to practice.');
     const available=group.cards.filter(q=>(q.topic===title||title==='All topics')&&q.options?.includes(q.answer));
     if(!available.length)return notice('Open this subject to see its current topics.');
     const selected=shuffle(available).sort((a,b)=>Number(!!record(b).review)-Number(!!record(a).review)||Number(!!record(a).known)-Number(!!record(b).known)).slice(0,5);
@@ -1157,7 +1157,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
   function feedback(){
     const q=r.q,ok=r.ok;
     return `<div id="ar-feedback" tabindex="-1" role="status" class="ar-feedback ${ok?'ar-yes':'ar-no'}">
-      <b>${r.timedOut?'Time’s up':r.kind==='echo'?ok?'Explained':'Keep practising':ok?'Correct!':'Try this again later'} · ${esc(q.answer)}</b>
+      <b>${r.timedOut?'Time’s up':r.kind==='echo'?ok?'Explained':'Keep practicing':ok?'Correct!':'Try this again later'} · ${esc(q.answer)}</b>
       <p>${esc(r.effect)}</p>${q.explanation?'<p>'+esc(q.explanation)+'</p>':''}${source(q)}</div>
       ${r.party&&r.history.length<r.limit?'<div class="ar-row ar-reactions">Send a cheer '+quips.map((s,i)=>btn('cheer-'+i,s,'ar-plain',false,'aria-pressed="'+(r.reaction===s)+'"')).join('')+'</div>':''}
       <div class="ar-advance"><small>Enter, Right arrow or Space to continue</small>${btn('next',controlText(),'ar-main')}</div>`;
@@ -1220,7 +1220,7 @@ const arcade=document.body?.classList?.contains?.('room-shell')?null:(()=>{
       ${quest?pill('stars',num(wins())+(wins()===1?' battle cleared':' battles cleared'))+'<span class="won40">'+crownIcon+crownLabel(crownCount())+'</span>':r.kind==='vault'?pill('grid',r.presses+' moves'):''}</div>
       ${!r.party?gem('+'+(r.banked||0)+' coins'):''}${r.newBest?'<b>New personal best · '+r.team[0].points+' points</b>':''}
       ${arena?ranks():''}
-      <p>${miss.length?'Practise next · '+weakest:quest&&r.won?'A perfect run. Try to beat your record of '+num(player.bestBattle40||0)+' next time.':'A clean round. Try a higher starting difficulty.'}</p>
+      <p>${miss.length?'Practice next · '+weakest:quest&&r.won?'A perfect run. Try to beat your record of '+num(player.bestBattle40||0)+' next time.':'A clean round. Try a higher starting difficulty.'}</p>
       <div class="ar-row">${miss.length&&!r.party?btn('retry','Retry missed','ar-main'):''}
       ${r.kind!=='retry'?btn('again','Play again',miss.length&&!r.party?'':'ar-main'):''}${btn('home','All games','ar-plain')}${btn('dashboard','Dashboard','ar-plain')}</div>
       <details class="ar-review"${miss.length?' open':''}><summary>${arena?'Review all answers':miss.length?(miss.length<total-right?'Review recent mistakes':'Review mistakes'):r.earlier40?'Review the last '+r.history.length+' answers':'Review answers'}</summary>

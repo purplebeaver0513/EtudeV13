@@ -11,6 +11,33 @@ const studyRoom45=(()=>{
  const memories=new Map();
  const clean=n=>Math.round(n*1000000)/1000000;
  const num=(title,teach,ask,answer,unit,hint,proof)=>({title,teach,ask,answer:clean(answer),unit,hint,proof});
+ // One entry per transition, including the final result. Use the same facts
+ // and completion flags as the exercise so a hint never advances the math.
+ function equation46(id,r,i,passed){
+   const [a,b,c,x,y]=r.facts||[], n=v=>String(clean(v)).replace(/^-/,'−');
+   const term=v=>v<0?'− '+Math.abs(v):'+ '+v;
+   let lines;
+   if(id==='linear'){
+     const group='x '+term(c);
+     lines=[`${a}(${group}) + ${b} = ${n(y)}`,`${a}(${group}) = ${n(y-b)}`,`${group} = ${n(x+c)}`,`x = ${n(x)}`];
+   }else if(id==='factor'){
+     const high=Math.max(a,b),low=Math.min(a,b);
+     const f=root=>'x '+term(-root);
+     lines=[`x² ${term(-c)}x ${term(x)} = 0`,`p + q = ${n(-c)}   ·   pq = ${n(x)}`,
+       `(${f(high)})(${f(low)}) = 0`,`x = ${n(low)}   or   ${f(high)} = 0`,`Larger root    x = ${n(high)}`];
+   }else if(id==='percent'){
+     lines=[`Rate = ${b} ÷ 100`,`Discount = $${a} × ${n(b/100)}`,`Price = $${a} − $${c}`,`Price = $${r.answer}`];
+   }else if(id==='speed'){
+     lines=['1 min = ? s',`Time = ${a} × 60 s`,`Speed = ${b} m ÷ ${a*60} s`,`Speed = ${n(r.answer)} m/s`];
+   }else if(id==='force'){
+     lines=[`Friction = ±${b} N`,`Net force = ${c} N − ${b} N`,`a = ${c-b} N ÷ ${a} kg`,`a = ${n(r.answer)} m/s² to the right`];
+   }else if(id==='energy'){
+     lines=[`Eₖ = ½ × ${a} × ${b}²`,`Eₖ = ½ × ${a} × ${b*b}`,`Eₖ = ${n(a/2)} × ${b*b}`,`Eₖ = ${n(r.answer)} J`];
+   }
+   if(!lines)return null;
+   return lines[Math.min(lines.length-1,i+(passed?1:0))];
+ }
+
  function tasks(id,r){
    const v=r.facts||[];
    if(id==='factor'){
@@ -121,7 +148,7 @@ const studyRoom45=(()=>{
    ];
    const count=list().filter(k=>record(p,k).n).length;
    document.title='Study room · Étude';
-   app.innerHTML=`<section class="room45 hub45"><div class="roomTitle45"><h1>Study room</h1><span>${count} of 9 skills practised</span></div>
+   app.innerHTML=`<section class="room45 hub45"><div class="roomTitle45"><h1>Study room</h1><span>${count} of 9 skills practiced</span></div>
    <div class="roomHero45"><div><span class="kicker45">Study tutor &nbsp; / &nbsp; ${last?'Continue lesson':'Recommended lesson'}</span>
    <h2>${names(id)}</h2><p>${last?position(last)+' · ':''}${summary(id)}</p>${openLesson(id,last?'Resume lesson':read(id)?.done?'Review lesson':'Start lesson')}</div></div>
    <h2 class="roomSection45">Study tools</h2><nav aria-label="Study tools" class="roomTools45">${tools.map(([name,copy,i,href,target])=>`<a href="${href}" ${target?`data-target45="${target}"`:''}>${picture(i)}<span><b>${name}</b><small>${copy}</small></span>${arrow()}</a>`).join('')}</nav>
@@ -176,7 +203,13 @@ const studyRoom45=(()=>{
    const plain=(a,t,c='lite45',extra='')=>`<button type="button" data-step45="${a}" class="${c}" ${extra}>${t}</button>`;
    const next=(label='Next step')=>plain('next',label+' '+arrow(),'go45');
    const guide=()=>`<span class="mentor45" aria-hidden="true">${companion(p.owned.includes(p.guide33)?p.guide33:ETERNAL)}</span>`;
-   const problem=()=>`<div class="question45"><span class="kicker45">${r.writing?'Writing prompt':'Your problem'}</span><h2>${esc(r.q)}</h2>${r.context?`<p>${esc(r.context)}</p>`:''}</div>`;
+   const problem=()=>{
+     const line=!r.writing&&equation46(id,r,l.i,!!l.passed[l.i]);
+     if(!line)return `<div class="question45"><span class="kicker45">${r.writing?'Writing prompt':'Your problem'}</span><h2>${esc(r.q)}</h2>${r.context?`<p>${esc(r.context)}</p>`:''}</div>`;
+     const solved=l.passed[l.i]&&l.i===total-1;
+     return `<div class="question45 math46" aria-live="polite" aria-atomic="true"><span class="kicker45">${solved?'Solution':l.passed[l.i]?'Updated equation':'Current equation'}</span>
+      <h2>${esc(line)}</h2><p><b>Original problem</b> ${esc(r.q)}</p></div>`;
+   };
    const status=()=>`<div class="track45" aria-label="Lesson steps">${steps.map((s,i)=>`<button type="button" data-jump45="${i}" aria-label="Step ${i+1}, ${esc(s.title)}" ${i!==l.i&&!l.passed[i]&&!l.passed[i-1]?'disabled':''} ${i===l.i?'aria-current="step"':''} class="${l.passed[i]?'past45':''}"><b>${l.passed[i]?'✓':i+1}</b><span>${esc(s.title)}</span></button>`).join('')}</div>`;
    function show(move=true){
      saveNow();
