@@ -21,7 +21,7 @@
   // Direct visits go through the dashboard. Planner and workspace links stay intact.
   if(!location.hash&&(!location.search||location.search==='?app=study'))location.replace('./index.html?app=study-room');
 </script>
-<link rel="stylesheet" href="./v46.css?v=48">
+<link rel="stylesheet" href="./v46.css?v=51">
 </head>
   <body class="room-shell">
     <script src="./workspace39.js?v=45"></script>
@@ -40,7 +40,7 @@
 <script src="./Upload-1/study/bridge.js"></script>
 <script>
   const entry=document.createElement('script');
-  if(location.protocol==='file:')entry.src='./room-v13-local.js?v=50';
+  if(location.protocol==='file:')entry.src='./room-v13-local.js?v=51';
   else {entry.type='module';entry.src='./room-v13.js?v=46';}
   entry.onerror=()=>{document.querySelector('#root p').textContent='Could not open Study room. Check that you extracted the complete ZIP, including the assets folder.';};
   document.body.append(entry);

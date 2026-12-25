@@ -1357,9 +1357,31 @@ const companions41=(()=>{
    ctx.globalAlpha=1;
  }
 
+ // Only collected heroes and the four built-in specialists can be placed.
+ function selection51(p,hero,id,kit){
+   if(!Number.isInteger(hero))return null;
+   if(hero<0){
+     const type=kits.findIndex(k=>k.guest===hero);
+     return type<0?null:{id,kit:type};
+   }
+   if(!crew[hero]||!p.owned.includes(hero))return null;
+   return {id:hero,kit:kits[kit]&&!kits[kit].guest?kit:0};
+ }
+ function choices51(p,selected){
+   const all=[...new Set([selected,...p.owned,...kits.filter(k=>k.guest).map(k=>k.guest)])];
+   return all.filter(hero=>selection51(p,hero,0,0)).map(hero=>{
+     const special=hero<0?kits.find(k=>k.guest===hero):null;
+     const name=move48(hero).hero;
+     const skill=special?'Specialist · '+special.cost+' gold':towerGifts[role(hero)];
+     const bonus=special?special.text:gifts43[element(hero)];
+     const tone=special?special.tone:color(hero);
+     const search=[name,skill,bonus,move48(hero).name,special?special.info:crew[hero][1]].join(' ').toLowerCase();
+     return {hero,name,skill,bonus,tone,search};
+   });
+ }
  function tower(deck){
    const ui=modal('Lantern Keep · Tower defence','keep41'),{d,sel}=ui,p=read();
-   let endless=false,asking=false,game,s,id=p.wear,slot=-1,kit=0,stored=false,cursor=1,zoom=1,rosterOpen=false;
+   let endless=false,asking=false,game,s,id=p.wear,slot=-1,kit=0,stored=false,cursor=1,zoom=1;
    let tiles,scroll,boardEl,layer,canvas,range,quiet,fx=[],seen='',hover=-1;
    const find=a=>sel('[data-go="'+a+'"]'),say=text=>{sel('#hint44').textContent=text};
    const name=t=>t.id<0?kits[t.type].name:crew[t.id][0]+' · '+kits[t.type].name;
@@ -1521,10 +1543,10 @@ const companions41=(()=>{
        if(r.phase==='battle'&&!r.locked&&s.mode==='ready'&&s.wave===r.round-1&&!m.request){
          stash46();
          game.launch(r.incoming);
-         slot=-1;rosterOpen=false;menu();c.start();
+         slot=-1;menu();c.start();
          say('Incoming · '+label46(r.incoming)+'   /   Sent · '+label46(r.own));
        }else if(r.phase==='plan'&&!r.locked&&r.round>s.wave&&prev.phase==='battle'){
-         m.order=null;slot=-1;rosterOpen=false;menu();
+         m.order=null;slot=-1;menu();
          say('Wave '+s.won+' clear! +30 gold. Build or upgrade, then choose another attack.');
        }else if(r.phase==='plan'&&r.locked){
          say('Attack ready · '+label46(r.own)+'. Waiting for the other player.');
@@ -1546,6 +1568,64 @@ const companions41=(()=>{
      const [tone,shape,detail]=emblems48[a.glyph];
      return '<svg viewBox="-2 -2 28 28" width="27" height="27" aria-hidden="true" stroke-linejoin="round"><path d="'+shape+'" stroke="#fff3da" stroke-width="1.3" fill="'+tone+'"/>'+
        (detail?'<path d="'+detail+'" fill="none" stroke="#302044" stroke-width="1.6" stroke-linecap="round"/>':'')+'</svg>';
+   }
+   // The build selection belongs to the next tower, independently of the
+   // shop avatar and of the hero already assigned to each occupied tile.
+   function selectHero51(hero){
+     const next=selection51(p,hero,id,kit);
+     if(!next)return;
+     ({id,kit}=next);slot=hover=-1;
+     menu();persist();
+     find('swap')?.focus({preventScroll:true});
+     say(name({id:gear(kit),type:kit})+'. Tap a grass square to build.');
+   }
+   function heroes51(){
+     if(guard||choosing46)return;
+     const resume=s.mode==='attack'&&!c.paused();
+     if(resume)c.pause();
+     const box=guard=document.createElement('dialog');
+     box.className='game41 keep41 heroes51';
+     box.setAttribute('aria-labelledby','chooseTitle51');
+     box.setAttribute('aria-describedby','chooseHelp51');
+     const selected=gear(kit);
+     const entries=choices51(p,selected);
+     box.innerHTML=`<header><h2 id="chooseTitle51">Choose a hero</h2>${closeBtn()}</header>
+       <div class="filter51">
+         <p id="chooseHelp51">Your hero leads new Arrow, Frost and Flare towers. Specialists have their own towers.</p>
+         <label>${icon('search',18)}<input type="search" aria-label="Search heroes and specialists" autocomplete="off" placeholder="Search by name or ability"></label>
+       </div><div class="roster51" role="group" aria-label="Available defenders"></div>`;
+     const search=box.querySelector('input'),list=box.querySelector('.roster51');
+     function render(){
+       const q=search.value.trim().toLowerCase();
+       const matches=entries.filter(e=>e.search.includes(q));
+       list.innerHTML=matches.map(e=>{
+         const active=e.hero===selected;
+         return btn('choose',`<span class="face51" aria-hidden="true">${face44(e.hero)}</span>
+           <span class="detail51"><strong>${esc(e.name)}</strong><small>${esc(e.skill)}</small>
+           <small>${esc(e.bonus)}</small></span>
+           ${active?'<b class="check51" aria-hidden="true">✓</b>':''}`,
+           'option51','data-hero="'+e.hero+'" aria-pressed="'+active+'" style="--tint:'+e.tone+'"');
+       }).join('')||'<p class="empty51" role="status">No matches. Try another name or ability.</p>';
+       if(!q&&p.owned.length===1)list.insertAdjacentHTML('beforeend','<p class="empty51">Open journals in the shop to add more heroes.</p>');
+       list.scrollTop=0;
+     }
+     function close(hero){
+       box.close();box.remove();guard=null;
+       if(hero!==undefined)selectHero51(hero);
+       else find('swap')?.focus({preventScroll:true});
+       if(resume&&c.paused()&&!document.hidden)c.pause();
+     }
+     box.oncancel=e=>{e.preventDefault();close()};
+     box.onkeydown=e=>e.stopPropagation();
+     box.onclick=e=>{
+       const button=e.target.closest('button');if(!button)return;
+       if(button.dataset.go==='exit')close();
+       else if(button.dataset.go==='choose')close(Number(button.dataset.hero));
+     };
+     search.oninput=render;
+     document.body.append(box);render();box.showModal();
+     // Keep the keyboard off the roster until the search field is tapped.
+     list.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
    }
    function gallery48(start){
      if(guard||choosing46)return;
@@ -1588,6 +1668,9 @@ const companions41=(()=>{
         '<div class="facts48"><b>'+power+' damage</b><b>'+a.seconds+'s recharge</b><b>'+a.limit+(a.limit===1?' target':' targets max')+'</b></div>'+
         '<p>'+a.area+'. '+a.detail+'</p><div class="foot48"><small>Upgrade '+esc(a.hero)+' to level 5. The move fires automatically when ready.</small>'+
         (reduced()?'':btn('replay48','Replay','gold41'))+'</div>';
+       if(s&&access(n)){
+         panel.insertAdjacentHTML('beforeend',btn('use51','Use '+esc(a.hero)+' for new towers','gold41 use51'));
+       }
        const surface=panel.querySelector('canvas'),context=surface.getContext('2d');
        const caster=panel.querySelector('.caster48'),foes=panel.querySelectorAll('.dummy48');
        context.setTransform(2.5,0,0,2.5,0,0);
@@ -1628,6 +1711,7 @@ const companions41=(()=>{
        const b=e.target.closest('[data-go]');if(!b)return;
        if(b.dataset.go==='exit')return close();
        if(b.dataset.go==='view48')return show(+b.dataset.hero);
+       if(b.dataset.go==='use51'&&s&&access(selected)){close();selectHero51(selected);return}
        if(b.dataset.go==='replay48')play();
      };
      search.oninput=renderNames;
@@ -2003,7 +2087,7 @@ const companions41=(()=>{
      ]);
    }
    function begin(saved){
-     stored=false;slot=hover=-1;kit=kits[saved?.kit]?saved.kit:0;cursor=1;seen='';fx=[];zoom=1;quiet=reduced();rosterOpen=false;
+     stored=false;slot=hover=-1;kit=kits[saved?.kit]?saved.kit:0;cursor=1;seen='';fx=[];zoom=1;quiet=reduced();
      lastThreat47='';game=fortress(p,notify,endless,saved?.save);s=game.s;runningSave=!duel;
      d.classList.remove('files45');d.classList.add('play44');
      d.innerHTML=`<header><h2>${atlas44(8)}<span>Lantern Keep<small id="keepStatus45"></small></span></h2><div class="counters44">
@@ -2019,7 +2103,7 @@ const companions41=(()=>{
         <div class="bottom44">${btn('guide47','','dangerChip47','title="Open the enemy guide"')}<span id="hint44" role="status">Choose a card and tap a grass square to build.</span>
           <div>${btn('minus','−','','aria-label="Zoom out"')}${btn('fit','Fit','','aria-label="Fit map"')}${btn('plus','+','','aria-label="Zoom in"')}</div>
         </div></div>
-        <div class="shelf44"><div id="picker44"></div><div id="waveAction44"></div></div>
+        <div class="shelf44"><div class="rack51"><div id="switch51"></div><div id="picker44" aria-label="Tower controls" role="group"></div><div id="waveAction44"></div></div></div>
        </div>${c.cover()}`;
      tiles=Array.from(d.querySelectorAll('.tile44'));boardEl=sel('.map44');scroll=sel('.pan44');
      threatChip47=find('guide47');
@@ -2083,7 +2167,7 @@ const companions41=(()=>{
    }
    function preview(i){
      hover=i;
-     if(!pads[i]||rosterOpen)i=slot;
+     if(!pads[i])i=slot;
      if(!pads[i]){range.hidden=true;return}
      const t=s.towers[i]||{type:kit,id:gear(kit),level:1},r=radius(t),col=kits[t.type].tone;
      range.hidden=false;range.classList.toggle('ghost44',!s.towers[i]);
@@ -2110,14 +2194,12 @@ const companions41=(()=>{
      d.classList.toggle('attacking44',s.mode==='attack');
      const oldTop=list.scrollTop;
      const back=btn('backcards','Defenders','return44');
-     if(rosterOpen){
-       list.innerHTML=`<div class="title44">${back}<strong>Companion</strong></div>
-        <div class="picks44">${p.owned.filter(k=>crew[k]).map(k=>btn('pick-'+k,face44(k)+`<span>${esc(crew[k][0])}</span><small>${families[element(k)]} · ${['Guard','Ranger','Mystic','Healer'][role(k)]}</small>`,'',`aria-pressed="${id===k}" title="${esc(towerGifts[role(k)]+' · '+gifts43[element(k)])}"`)).join('')}</div>`;
-     }else if(t){
+     const strip=sel('#switch51');
+     if(t){
+       strip.innerHTML=`<div class="title44">${back}<strong>Tile ${coord44(slot)}</strong></div>`;
        const k=kits[t.type],up=upgradeCost(t),r=radius(t),max=active48(t),next=t.level+1;
        const details=z=>z.type===5?'+'+payout44(z)+' gold per wave':damage44(z,p)+' damage · '+num44(radius(z)/48)+' tiles'+(k.push?' · '+num44(k.push*(1+.2*(z.level-1))/48)+' push':z.type===6?' · +'+mark44(z)+' gold':'');
-       list.innerHTML=`<div class="title44">${back}<strong>Tile ${coord44(slot)}</strong></div>
-         <div class="manage44" style="--tone:${k.tone}"><div class="hero44">${face44(t.id)}
+       list.innerHTML=`<div class="manage44" style="--tone:${k.tone}"><div class="hero44">${face44(t.id)}
          <div><strong>${esc(name(t))}</strong><small>Level ${t.level} / 5</small>
            <div class="steps48" aria-hidden="true">${Array.from({length:5},(_,i)=>'<i class="'+(t.level>i?'lit':'')+'"></i>').join('')}</div>
          </div></div>
@@ -2128,17 +2210,23 @@ const companions41=(()=>{
          <div class="edit44">${r?btn('aim','Target · '+(t.strong?'Strongest':'First')):''}${btn('sell','Sell +'+Math.floor(.7*t.cost)+' gold','sell44')}</div>
          </div>`;
      }else{
-       const k=kits[kit];
-       list.innerHTML=`<div class="title44"><strong>Defenders</strong><small>Pick &amp; place</small></div>
-         <div class="cards44">${kits.map((z,i)=>btn('kit-'+i,
+       const k=kits[kit],hero=gear(kit),move=move48(hero);
+       strip.innerHTML=btn('swap',`<span class="face51" aria-hidden="true">${face44(hero)}</span>
+         <span class="label51"><strong>${esc(move.hero)}</strong><small>${k.guest?'Specialist':k.name+' tower'}</small></span>
+         <b>Change hero</b>`,'swap51','aria-haspopup="dialog" aria-label="Change hero, currently '+esc(move.hero)+'"');
+       list.innerHTML=`<div class="cards44">${kits.map((z,i)=>btn('kit-'+i,
           `<span class="price44">${coin(z.cost)}</span><span class="face44">${face44(gear(i))}</span>
           <strong>${z.name}</strong><small>${z.text}</small>`,
-          'card44 kind'+i,`aria-label="${z.name}, ${z.cost} gold, ${z.text}" aria-pressed="${kit===i}" title="${z.info}" style="--tone:${z.tone}"`)).join('')}
-          ${btn('swap',`<span class="face44">${face44(id)}</span><strong>${esc(crew[id][0])}</strong><small>Swap hero</small>`,'card44 swap44','aria-label="Swap companion for Arrow, Frost and Flare"')}</div>
-         <div class="info44">${esc(kit<3?powerText({id,type:kit}):k.info)}</div>
-         ${moveButton48({id:gear(kit),type:kit,level:1})}`;
+          'card44 kind'+i,`aria-label="${z.name}, ${z.cost} gold, ${z.text}${z.guest?'':', '+esc(crew[id][0])}" aria-pressed="${kit===i}" title="${z.info}" style="--tone:${z.tone}"`)).join('')}
+          ${btn('gallery48',crest48(move)+'<strong>Moves</strong><small>Level 5</small>','card44 moves51','aria-label="Preview '+esc(move.name)+' and level 5 moves" aria-haspopup="dialog"')}</div>
+         <div class="info44">${esc(k.guest?k.info:powerText({id,type:kit}))}</div>`;
      }
      list.scrollTop=restore?oldTop:0;
+     if(restore?.startsWith('kit-')){
+       const card=find(restore),rect=card.getBoundingClientRect(),area=list.getBoundingClientRect();
+       if(rect.top<area.top)list.scrollTop-=area.top-rect.top;
+       else if(rect.bottom>area.bottom)list.scrollTop+=rect.bottom-area.bottom;
+     }
      if(!find('launch'))action.innerHTML=btn('launch',actionLabel(),'start41');
      sel('.chosen44')?.classList.remove('chosen44');
      if(t)tiles[slot].classList.add('chosen44');
@@ -2240,15 +2328,18 @@ const companions41=(()=>{
      }
      if(!s||s.mode==='end')return;
      const [a,n]=cmd.split('-'),i=+n;
-     if(a==='plus'||a==='minus'||a==='fit'){setZoom(a==='fit'?1:zoom+(a==='plus'?.5:-.5));return}
+     if(a==='plus'||a==='minus'||a==='fit'){
+       const step=scroll.clientWidth<590?1:.5;
+       setZoom(a==='fit'?1:zoom+(a==='plus'?step:-step));return;
+     }
      if(a==='pad'){
        focusCell(i,false);
        if(s.towers[i]){
-         slot=slot===i?-1:i;rosterOpen=false;menu();
+         slot=slot===i?-1:i;menu();
          say(slot<0?'Choose a grass square to build.':'Manage this defender or choose another tower.');
          return;
        }
-       if(current()||rosterOpen){slot=-1;rosterOpen=false;menu();say('Pick a defender, then tap a grass square.');return}
+       if(current()){slot=-1;menu();say('Pick a defender, then tap a grass square.');return}
        const spec=kits[kit];
        if(!game.build(i,kit,gear(kit))){
          say(s.gold<spec.cost?'Need '+(spec.cost-s.gold)+' more gold for '+spec.name+'.':bankers44(s)>=3?'Three Micas is the limit.':'Keep 60 gold for your first fighter.');return;
@@ -2259,13 +2350,13 @@ const companions41=(()=>{
        return;
      }
      if(a==='kit'&&kits[i]){
-       kit=i;slot=-1;rosterOpen=false;menu(cmd);
-       say(kits[i].name+' · '+kits[i].cost+' gold. Tap a grass square to build.');return;
+       kit=i;slot=-1;menu(cmd);persist();
+       say(name({id:gear(i),type:i})+' · '+kits[i].cost+' gold. Tap the grass to build.');return;
      }
-     if(a==='swap'){rosterOpen=true;slot=-1;menu();say('Pick a companion for Arrow, Frost and Flare.');find('pick-'+id)?.focus();return}
-     if(a==='pick'&&p.owned.includes(i)){id=i;if(kit>=3)kit=0}
-     if(a==='pick'||a==='backcards'){
-       rosterOpen=false;slot=-1;menu('kit-'+kit);say('Select a grass square to place '+kits[kit].name+'.');return;
+     if(a==='swap')return heroes51();
+     if(a==='backcards'){
+       slot=-1;menu();find('kit-'+kit)?.focus({preventScroll:true});
+       say('Select a grass square to place '+kits[kit].name+'.');return;
      }
      if(['aim','upgrade','sell'].includes(a)&&current()){
        const t=current(),at=slot;
@@ -2284,7 +2375,7 @@ const companions41=(()=>{
        return studio43.gate('Lantern Keep · Wave '+(s.wave+1),deck,bonus=>{
          asking=false;if(!d.open||s.mode!=='ready')return;
          if(bonus)s.gold+=15;
-         game.launch();if(s.mode==='attack')c.start();slot=-1;rosterOpen=false;menu();persist();
+         game.launch();if(s.mode==='attack')c.start();slot=-1;menu();persist();
          say((bonus?'First try! +15 gold. ':'')+(s.wave%2===0?bosses47[boss47(s.wave)].name+' incoming!':'You can build or upgrade during the wave.'));
        },()=>{asking=false});
      }

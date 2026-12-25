@@ -284,3 +284,223 @@ html[data-theme=dark] body.room-shell .newPack46{background:#1b273e;border-color
  .game41.keep41.gallery48>header h2{font-size:1.24rem}
  .gallery48 .name48>div:first-child{width:41px}
 }
+
+/* V51 • Keep the hero and wave actions outside the scrolling card list. */
+.game41.play44 .rack51{
+ position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+ grid-template-columns:minmax(0,1fr);min-height:0;min-width:0;
+}
+.game41.keep41.play44 #picker44{
+ position:static;max-height:none;min-height:0;overflow:auto;overscroll-behavior:contain;
+ padding:8px;gap:8px;scroll-padding:6px;touch-action:pan-y pinch-zoom;
+}
+.game41.keep41.play44 #waveAction44{position:static;padding:6px 8px 9px}
+.game41.keep41.play44 #waveAction44 button{min-height:44px;width:100%;padding:5px 7px;overflow-wrap:anywhere}
+.game41.play44 #switch51{padding:7px 8px 0;min-width:0}
+.game41.play44 .swap51{
+ display:flex;width:100%;text-align:left;gap:9px;justify-content:flex-start;min-height:50px;
+ background:linear-gradient(110deg,#433477,#293560);border:1px solid #927ad0;
+ border-radius:13px;color:white;padding:5px 7px;touch-action:manipulation;
+}
+.game41 .face51{display:block;flex:none;width:38px;aspect-ratio:1;pointer-events:none}
+.game41 .face51 :is(.portrait30,.atlas44){display:block;aspect-ratio:1;width:100%;height:auto;margin:0}
+.game41.play44 .label51{flex:auto;min-width:0}
+.game41.play44 .label51 strong{display:block;overflow-wrap:anywhere;font-size:16px;line-height:1.1;color:white}
+.game41.play44 .label51 small{font-weight:650;font-size:13px;color:#ddd6fc;margin-top:2px}
+.game41.play44 .swap51 b{
+ display:grid;place-items:center;flex:none;min-height:34px;padding:5px 10px;border-radius:9px;
+ font-size:14px;line-height:1.1;background:#e4d9ff;color:#362159;white-space:nowrap;
+}
+.game41.play44 .cards44{flex:none}
+.game41.play44 .cards44 .card44 strong{color:#fff}
+.game41.play44 .cards44 .moves51{
+ --tone:#d9c6ff;border:1px dashed #b59ce9;background:linear-gradient(145deg,#463669,#2c3059);
+ padding-top:5px;color:#e4d4ff
+}
+.game41.play44 .moves51 svg{width:32px;height:32px;margin-bottom:3px;filter:drop-shadow(0 3px 4px #181134)}
+.game41 .use51{min-height:44px}
+.game41.keep41.heroes51[open]{
+ display:flex;flex-direction:column;width:min(660px,calc(100% - 16px));max-height:94vh;max-height:94dvh;
+ border-radius:20px;border:1px solid #74699e;background:#141b34;overflow:hidden;isolation:isolate;
+}
+.game41.heroes51>header{flex:none;padding:10px 14px 4px;border:0;background:transparent}
+.game41.heroes51 h2{font-size:1.38rem;color:white}
+.game41.heroes51 .close41{width:44px;min-height:44px}
+.game41.heroes51 .filter51{padding:0 14px 11px;display:grid;gap:10px;border-bottom:1px solid #41486b}
+.game41.heroes51 .filter51 p,.game41.heroes51 .empty51{font-size:.94rem;color:#d5dcf6;line-height:1.35}
+.game41.heroes51 .filter51 label{margin:0;display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid #626f99;background:#222c4b;border-radius:12px;color:#c5d0f2}
+.game41.heroes51 .filter51 label:focus-within{outline:2px solid #ddc2ff}
+.game41.heroes51 .filter51 input{
+ margin:0;flex:1;min-width:0;min-height:44px;border-radius:0;box-shadow:none;outline:0;border:0;background:transparent;
+ width:100%;color:white;padding:5px 0;font:inherit;font-size:max(16px,1rem)
+}
+.game41.heroes51 input::placeholder{color:#bfcae6;opacity:1}
+.game41.heroes51 .roster51{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:8px;
+ grid-auto-rows:max-content;align-content:start;
+ min-height:0;overflow:auto;touch-action:pan-y pinch-zoom;overscroll-behavior:contain;
+ padding:12px 14px max(14px,env(safe-area-inset-bottom));scrollbar-width:thin;scroll-padding:8px;
+}
+.game41.heroes51 .empty51{grid-column:1/-1;padding:8px 3px;text-align:center}
+.game41.heroes51 .option51{
+ display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:10px;border-radius:15px;
+ min-height:80px;height:auto;min-width:0;text-align:left;border:1px solid #404e76;background:#222e4d;color:white;
+ background:radial-gradient(ellipse at 0 35%,color-mix(in srgb,var(--tint) 13%,#222e4d),#1d2744 80%);
+}
+.game41.heroes51 .option51[aria-pressed=true]{border-color:#ffdf8e;box-shadow:inset 0 0 0 1px #ffde90;background:linear-gradient(115deg,#624997,#382f58)}
+.game41.heroes51 .option51 .face51{width:49px;filter:drop-shadow(0 3px 4px #121635)}
+.game41.heroes51 .detail51{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.game41.heroes51 .detail51 strong{color:white;font-size:1.04rem}
+.game41.heroes51 .detail51 small{font-size:.875rem;font-weight:650;color:#e3e9ff;line-height:1.23}
+.game41.heroes51 .detail51 small:last-child{color:var(--tint)}
+.game41.heroes51 .check51{flex:none;margin-left:auto;border-radius:50%;display:grid;place-items:center;width:23px;height:23px;color:#30254a;background:#ffe193;font-size:15px}
+@media(max-height:460px){
+ .game41.keep41.heroes51[open]{max-height:98dvh;border-radius:14px}
+ .game41.heroes51>header{padding:3px 8px 3px 12px}
+ .game41.heroes51 .filter51{display:flex;gap:12px;align-items:center;padding:0 12px 7px}
+ .game41.heroes51 .filter51 label{flex:1;min-width:0}
+ .game41.heroes51 .filter51 p{width:47%;font-size:14px}
+ .game41.heroes51 .roster51{padding:8px;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+}
+@media(max-height:460px) and (max-width:520px){
+ .game41.heroes51 .filter51 p{display:none}
+}
+
+/* Fill the available phone viewport. Keep the map, roster and wave button
+   independent so scrolling a collection never hides the map actions. */
+@media(max-width:900px) and (orientation:portrait),(max-width:945px) and (orientation:landscape),(orientation:landscape) and (max-height:565px){
+ .game41.keep41.play44[open]{
+  display:flex;flex-direction:column;max-height:100vh;max-height:100dvh;height:100vh;height:100dvh;
+  width:100%;max-width:100%;border:0;border-radius:0;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow:hidden
+ }
+ .game41.keep41.play44>header{flex:none;gap:4px;min-height:0;padding:4px 8px}
+ .game41.keep41.play44>header h2{min-width:0;white-space:normal;font-size:17px}
+ .game41.keep41.play44 #keepStatus45{line-height:1.18;overflow-wrap:anywhere}
+ .game41.keep41.play44 #actions41{flex:none;gap:4px}
+ .game41.keep41.play44 #actions41 button{min-width:42px;min-height:42px;padding:5px}
+ .game41.keep41.play44 .layout44{flex:1 1 0;min-height:0;min-width:0}
+ .game41.keep41.play44 .bottom44{padding:4px 8px;gap:4px 7px;min-height:0;flex-wrap:wrap}
+ .game41.keep41.play44 .bottom44>div{gap:5px}
+ .game41.keep41.play44 .bottom44 button{min-height:42px;min-width:42px;touch-action:manipulation}
+ .game41.keep41.play44 .bottom44 button[data-go=fit]{min-width:44px}
+ .game41.keep41.play44 #hint44{flex:0 0 100%;order:3;font-size:14px;max-height:2.6em;overflow:auto;line-height:1.25}
+ .game41.keep41.play44 .shelf44{min-width:0;min-height:0}
+ .game41.keep41.play44 .cards44{gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .game41.keep41.play44 .cards44 .card44{min-height:0;gap:2px;padding:18px 1px 6px;border-radius:12px}
+ .game41.keep41.play44 .cards44 .face44{width:36px;margin:1px 0}
+ .game41.keep41.play44 .card44 .price44{font-size:12px;top:2px;right:3px;padding:1px 4px}
+ .game41.keep41.play44 .cards44 button[aria-pressed=true]:before{width:13px;height:13px;left:3px;top:3px;font-size:10px}
+ .game41.keep41.play44 .card44 strong{font-size:14px}
+ .game41.keep41.play44 .card44 small{font-size:12px}
+ .game41.keep41.play44 .cards44 .moves51{padding-top:6px}
+ .game41.keep41.play44 .title44 .return44,.game41.keep41.play44 .manage44 button{min-height:44px}
+ .game41.keep41.play44 .cards44 .card44:hover{translate:none}
+}
+@media(max-width:900px) and (orientation:portrait){
+ .game41.keep41.play44>header{flex-wrap:wrap}
+ .game41.keep41.play44 .layout44{display:flex;flex-direction:column}
+ .game41.keep41.play44 .left44{flex:none}
+ .game41.keep41.play44 .shelf44{flex:1}
+ .game41.keep41.play44 .pan44{width:min(100%,max(225px,calc(166.66dvh - 580px)));margin:auto}
+ .game41.keep41.play44 .counters44{flex:0 0 100%;justify-content:space-between;font-size:clamp(12px,3.54vw,15px);gap:4px;padding:0 2px 2px}
+ .game41.keep41.play44 .bottom44 .dangerChip47{min-width:0;flex:0 1 auto;max-width:calc(100% - 145px);padding:3px 6px;white-space:normal}
+ .game41.keep41.play44 .swap51{padding:4px 9px}
+}
+@media(max-width:900px) and (orientation:portrait) and (max-height:730px),(max-width:360px){
+ .game41.keep41.play44 #picker44{padding:5px 6px;gap:5px}
+ .game41.keep41.play44 #switch51{padding:4px 6px 0}
+ .game41.keep41.play44 #waveAction44{padding:4px 6px 7px}
+ .game41.keep41.play44 .swap51{min-height:46px}
+ .game41.keep41.play44 .swap51 .face51{width:34px}
+ .game41.keep41.play44 .cards44{gap:5px}
+ .game41.keep41.play44 .cards44 .card44{padding:4px 1px;gap:2px}
+ .game41.keep41.play44 .cards44 .card44 small{display:none}
+ .game41.keep41.play44 .cards44 .card44 .face44{width:30px;margin:0}
+ .game41.keep41.play44 .cards44 .card44 .face44:after{height:14px;width:14px;font-size:11px}
+ .game41.keep41.play44 .cards44 .card44 .price44{position:static;order:3;font-size:12px}
+ .game41.keep41.play44 .cards44 .moves51 small{display:block}
+ .game41.keep41.play44 .cards44 .moves51 svg{width:27px;height:27px;margin-bottom:0}
+ .game41.keep41.play44 .bottom44{gap:3px;padding:3px 7px}
+ .game41.keep41.play44 #hint44{font-size:13px}
+}
+@media(orientation:landscape) and (max-width:945px),(orientation:landscape) and (max-height:565px){
+ .game41.keep41.play44[open]{--shelf:clamp(196px,38vw,390px)}
+ .game41.keep41.play44>header{flex-wrap:nowrap;padding:2px 6px}
+ .game41.keep41.play44 .counters44{order:0;width:auto;font-size:14px;gap:clamp(6px,1.4vw,14px)}
+ .game41.keep41.play44 .layout44{display:grid;grid-template-columns:minmax(0,1fr) var(--shelf);grid-template-rows:minmax(0,1fr)}
+ .game41.keep41.play44 .left44{display:flex;flex-direction:column;min-height:0;background:#111932}
+ .game41.keep41.play44 .pan44{width:min(100%,max(180px,calc(166.66dvh - 230px)));flex:none;margin:auto}
+ .game41.keep41.play44 .shelf44{border-left:1px solid #435177}
+ .game41.keep41.play44 .bottom44{gap:3px;padding:3px 5px}
+ .game41.keep41.play44 #hint44{font-size:13px;min-height:1.25em}
+ .game41.keep41.play44 #picker44{padding:5px;gap:6px}
+ .game41.keep41.play44 #switch51{padding:4px 5px 0}
+ .game41.keep41.play44 #waveAction44{padding:4px 5px 7px}
+ .game41.keep41.play44 #waveAction44 button{font-size:14px}
+ .game41.keep41.play44 .cards44{grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:5px}
+ .game41.keep41.play44 .cards44 .card44{padding:4px 1px;gap:1px}
+ .game41.keep41.play44 .cards44 .card44 .price44{position:static;order:3;font-size:12px}
+ .game41.keep41.play44 .cards44 .card44 .face44{width:29px;margin:0}
+ .game41.keep41.play44 .cards44 .card44 .face44:after{width:14px;height:14px;font-size:11px}
+ .game41.keep41.play44 .cards44 .card44:not(.moves51) small{display:none}
+ .game41.keep41.play44 .swap51{min-height:44px;padding:3px 5px;gap:5px}
+ .game41.keep41.play44 .swap51 b{padding-inline:6px}
+ .game41.keep41.play44 .swap51 .face51{width:32px}
+ .game41.keep41.play44 .label51 strong{font-size:14px}
+}
+@media(orientation:landscape) and (max-width:740px){
+ .game41.keep41.play44 .counters44{font-size:13px;gap:6px}
+ .game41.keep41.play44 h2 .atlas44,.game41.keep41.play44 #actions41 button[data-go=pause] svg{display:none}
+ .game41.keep41.play44 .swap51 .face51{display:none}
+ .game41.keep41.play44 .pan44{width:min(100%,max(180px,calc(166.66dvh - 235px)))}
+}
+@media(orientation:landscape) and (min-width:630px) and (max-width:790px){
+ .game41.keep41.play44[open]{--shelf:max(265px,38vw)}
+ .game41.keep41.play44 .cards44{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .game41.keep41.play44 .card44 strong{font-size:13px}
+}
+@media(orientation:landscape) and (max-width:625px){
+ .game41.keep41.play44 .counters44 #hits41:not(.dueling46 *){display:none}
+ .game41.keep41.play44 #actions41 .mode44{display:none}
+ .game41.keep41.play44>header h2{font-size:14px}
+ .game41.keep41.play44 #keepStatus45{font-size:11px}
+}
+@media(orientation:portrait) and (max-width:900px) and (max-height:620px),
+      (orientation:landscape) and (max-height:350px){
+ .game41.keep41.play44 .cards44{gap:4px}
+ .game41.keep41.play44 .cards44 .card44{padding:2px 1px;gap:1px}
+ .game41.keep41.play44 .cards44 .card44 .face44{width:25px}
+ .game41.keep41.play44 .cards44 .card44 .price44{padding:0 3px;line-height:1.05}
+ .game41.keep41.play44 .cards44 .moves51 svg{width:24px;height:24px;margin-bottom:0}
+}
+@media(max-width:500px) and (orientation:landscape),(max-height:440px) and (orientation:portrait){
+ .game41.keep41.play44[open]{overflow:auto}
+ .game41.keep41.play44 .layout44{display:flex;flex-direction:column;flex:none}
+ .game41.keep41.play44 .shelf44{min-height:245px}
+ .game41.keep41.play44>header{flex-wrap:wrap}
+}
+/* Give phone users larger controls and readable fields without changing
+   precise map cells or the layout on larger screens. */
+@media(max-width:1020px){
+ #side39 :is(nav,.bottom39) :is(a,button),#side39 #subjects39 a,
+ #side39 .logo39 button,#header .crumb39 button,#header .right39 button,
+ html.home-mode38.has39 #header .tools38 :is(button,a){min-height:42px}
+ #side39 .logo39 button,#header .crumb39 button,#header .right39 button,
+ html.home-mode38.has39 #header .tools38 .pref38{min-width:42px}
+ #app .plans39 :is(.filters39 button,a.link39,li button,.days39 button,.agenda39 button),
+ #app :is(.progress38,.recent38) .row38 button.text38{min-height:40px}
+ #app .plans39 :is(.filters39,.monthbar39){flex-wrap:wrap}
+ #app .plans39 .monthbar39 button{min-width:40px;min-height:40px}
+ #app .plans39 .days39 button{height:40px}
+ #app .u-resources a{display:inline-flex;align-items:center;min-height:42px}
+ main#app .ar-shell :is(.peek31,.details32){min-height:42px;font-size:14px}
+ .game41 .close41,.game41 .help47,.game41 .play45 button{min-height:42px}
+ html.has39 :is(#app,dialog,#profile38) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select){font-size:max(16px,1rem)}
+}
+@media(max-width:360px){
+ #app .plans39 .calendar39{padding-inline:7px}
+ #app .plans39 .days39{gap:2px 1px}
+ #app .plans39 .monthbar39 b{flex:1 1 85px;line-height:1.15}
+}
